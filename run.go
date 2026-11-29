@@ -321,6 +321,9 @@ type Run struct {
 	Inputs map[string]interface{} `json:"inputs"`
 	// `inputs_preview` is a truncated plain-text preview of inputs.
 	InputsPreview string `json:"inputs_preview"`
+	// `inserted_at` is the server processing time of the run's stored data, when
+	// available.
+	InsertedAt time.Time `json:"inserted_at" format:"date-time"`
 	// `is_in_dataset` is true when this run is linked to a dataset example.
 	IsInDataset bool `json:"is_in_dataset"`
 	// `is_root` is true when this run has no parent (it is the trace root).
@@ -426,6 +429,7 @@ type runJSON struct {
 	FirstTokenTime         apijson.Field
 	Inputs                 apijson.Field
 	InputsPreview          apijson.Field
+	InsertedAt             apijson.Field
 	IsInDataset            apijson.Field
 	IsRoot                 apijson.Field
 	LastQueuedAt           apijson.Field
@@ -936,11 +940,12 @@ const (
 	RunSelectFieldShareURL               RunSelectField = "SHARE_URL"
 	RunSelectFieldFeedbackStats          RunSelectField = "FEEDBACK_STATS"
 	RunSelectFieldLsUserID               RunSelectField = "LS_USER_ID"
+	RunSelectFieldInsertedAt             RunSelectField = "INSERTED_AT"
 )
 
 func (r RunSelectField) IsKnown() bool {
 	switch r {
-	case RunSelectFieldID, RunSelectFieldName, RunSelectFieldRunType, RunSelectFieldStatus, RunSelectFieldStartTime, RunSelectFieldEndTime, RunSelectFieldLatencySeconds, RunSelectFieldFirstTokenTime, RunSelectFieldError, RunSelectFieldErrorPreview, RunSelectFieldExtra, RunSelectFieldMetadata, RunSelectFieldEvents, RunSelectFieldInputs, RunSelectFieldInputsPreview, RunSelectFieldOutputs, RunSelectFieldOutputsPreview, RunSelectFieldManifest, RunSelectFieldParentRunIDs, RunSelectFieldProjectID, RunSelectFieldTraceID, RunSelectFieldThreadID, RunSelectFieldDottedOrder, RunSelectFieldIsRoot, RunSelectFieldReferenceExampleID, RunSelectFieldReferenceDatasetID, RunSelectFieldTotalTokens, RunSelectFieldPromptTokens, RunSelectFieldCompletionTokens, RunSelectFieldTotalCost, RunSelectFieldPromptCost, RunSelectFieldCompletionCost, RunSelectFieldPromptTokenDetails, RunSelectFieldCompletionTokenDetails, RunSelectFieldPromptCostDetails, RunSelectFieldCompletionCostDetails, RunSelectFieldPriceModelID, RunSelectFieldTags, RunSelectFieldAppPath, RunSelectFieldAttachments, RunSelectFieldThreadEvaluationTime, RunSelectFieldIsInDataset, RunSelectFieldLastQueuedAt, RunSelectFieldShareURL, RunSelectFieldFeedbackStats, RunSelectFieldLsUserID:
+	case RunSelectFieldID, RunSelectFieldName, RunSelectFieldRunType, RunSelectFieldStatus, RunSelectFieldStartTime, RunSelectFieldEndTime, RunSelectFieldLatencySeconds, RunSelectFieldFirstTokenTime, RunSelectFieldError, RunSelectFieldErrorPreview, RunSelectFieldExtra, RunSelectFieldMetadata, RunSelectFieldEvents, RunSelectFieldInputs, RunSelectFieldInputsPreview, RunSelectFieldOutputs, RunSelectFieldOutputsPreview, RunSelectFieldManifest, RunSelectFieldParentRunIDs, RunSelectFieldProjectID, RunSelectFieldTraceID, RunSelectFieldThreadID, RunSelectFieldDottedOrder, RunSelectFieldIsRoot, RunSelectFieldReferenceExampleID, RunSelectFieldReferenceDatasetID, RunSelectFieldTotalTokens, RunSelectFieldPromptTokens, RunSelectFieldCompletionTokens, RunSelectFieldTotalCost, RunSelectFieldPromptCost, RunSelectFieldCompletionCost, RunSelectFieldPromptTokenDetails, RunSelectFieldCompletionTokenDetails, RunSelectFieldPromptCostDetails, RunSelectFieldCompletionCostDetails, RunSelectFieldPriceModelID, RunSelectFieldTags, RunSelectFieldAppPath, RunSelectFieldAttachments, RunSelectFieldThreadEvaluationTime, RunSelectFieldIsInDataset, RunSelectFieldLastQueuedAt, RunSelectFieldShareURL, RunSelectFieldFeedbackStats, RunSelectFieldLsUserID, RunSelectFieldInsertedAt:
 		return true
 	}
 	return false
@@ -1726,11 +1731,12 @@ const (
 	RunGetV2ParamsSelectShareURL               RunGetV2ParamsSelect = "SHARE_URL"
 	RunGetV2ParamsSelectFeedbackStats          RunGetV2ParamsSelect = "FEEDBACK_STATS"
 	RunGetV2ParamsSelectLsUserID               RunGetV2ParamsSelect = "LS_USER_ID"
+	RunGetV2ParamsSelectInsertedAt             RunGetV2ParamsSelect = "INSERTED_AT"
 )
 
 func (r RunGetV2ParamsSelect) IsKnown() bool {
 	switch r {
-	case RunGetV2ParamsSelectID, RunGetV2ParamsSelectName, RunGetV2ParamsSelectRunType, RunGetV2ParamsSelectStatus, RunGetV2ParamsSelectStartTime, RunGetV2ParamsSelectEndTime, RunGetV2ParamsSelectLatencySeconds, RunGetV2ParamsSelectFirstTokenTime, RunGetV2ParamsSelectError, RunGetV2ParamsSelectErrorPreview, RunGetV2ParamsSelectExtra, RunGetV2ParamsSelectMetadata, RunGetV2ParamsSelectEvents, RunGetV2ParamsSelectInputs, RunGetV2ParamsSelectInputsPreview, RunGetV2ParamsSelectOutputs, RunGetV2ParamsSelectOutputsPreview, RunGetV2ParamsSelectManifest, RunGetV2ParamsSelectParentRunIDs, RunGetV2ParamsSelectProjectID, RunGetV2ParamsSelectTraceID, RunGetV2ParamsSelectThreadID, RunGetV2ParamsSelectDottedOrder, RunGetV2ParamsSelectIsRoot, RunGetV2ParamsSelectReferenceExampleID, RunGetV2ParamsSelectReferenceDatasetID, RunGetV2ParamsSelectTotalTokens, RunGetV2ParamsSelectPromptTokens, RunGetV2ParamsSelectCompletionTokens, RunGetV2ParamsSelectTotalCost, RunGetV2ParamsSelectPromptCost, RunGetV2ParamsSelectCompletionCost, RunGetV2ParamsSelectPromptTokenDetails, RunGetV2ParamsSelectCompletionTokenDetails, RunGetV2ParamsSelectPromptCostDetails, RunGetV2ParamsSelectCompletionCostDetails, RunGetV2ParamsSelectPriceModelID, RunGetV2ParamsSelectTags, RunGetV2ParamsSelectAppPath, RunGetV2ParamsSelectAttachments, RunGetV2ParamsSelectThreadEvaluationTime, RunGetV2ParamsSelectIsInDataset, RunGetV2ParamsSelectLastQueuedAt, RunGetV2ParamsSelectShareURL, RunGetV2ParamsSelectFeedbackStats, RunGetV2ParamsSelectLsUserID:
+	case RunGetV2ParamsSelectID, RunGetV2ParamsSelectName, RunGetV2ParamsSelectRunType, RunGetV2ParamsSelectStatus, RunGetV2ParamsSelectStartTime, RunGetV2ParamsSelectEndTime, RunGetV2ParamsSelectLatencySeconds, RunGetV2ParamsSelectFirstTokenTime, RunGetV2ParamsSelectError, RunGetV2ParamsSelectErrorPreview, RunGetV2ParamsSelectExtra, RunGetV2ParamsSelectMetadata, RunGetV2ParamsSelectEvents, RunGetV2ParamsSelectInputs, RunGetV2ParamsSelectInputsPreview, RunGetV2ParamsSelectOutputs, RunGetV2ParamsSelectOutputsPreview, RunGetV2ParamsSelectManifest, RunGetV2ParamsSelectParentRunIDs, RunGetV2ParamsSelectProjectID, RunGetV2ParamsSelectTraceID, RunGetV2ParamsSelectThreadID, RunGetV2ParamsSelectDottedOrder, RunGetV2ParamsSelectIsRoot, RunGetV2ParamsSelectReferenceExampleID, RunGetV2ParamsSelectReferenceDatasetID, RunGetV2ParamsSelectTotalTokens, RunGetV2ParamsSelectPromptTokens, RunGetV2ParamsSelectCompletionTokens, RunGetV2ParamsSelectTotalCost, RunGetV2ParamsSelectPromptCost, RunGetV2ParamsSelectCompletionCost, RunGetV2ParamsSelectPromptTokenDetails, RunGetV2ParamsSelectCompletionTokenDetails, RunGetV2ParamsSelectPromptCostDetails, RunGetV2ParamsSelectCompletionCostDetails, RunGetV2ParamsSelectPriceModelID, RunGetV2ParamsSelectTags, RunGetV2ParamsSelectAppPath, RunGetV2ParamsSelectAttachments, RunGetV2ParamsSelectThreadEvaluationTime, RunGetV2ParamsSelectIsInDataset, RunGetV2ParamsSelectLastQueuedAt, RunGetV2ParamsSelectShareURL, RunGetV2ParamsSelectFeedbackStats, RunGetV2ParamsSelectLsUserID, RunGetV2ParamsSelectInsertedAt:
 		return true
 	}
 	return false
