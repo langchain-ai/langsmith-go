@@ -161,8 +161,13 @@ sections:
         note: Each of `--inputs`, `--outputs` and `--metadata` replaces the whole field; omit a flag to keep its current value.
   - title: Experiments
     intro: |
-      An experiment is one evaluation run over a dataset. List the experiments on a dataset, then read one for its per-example results and feedback scores. To choose between two experiments on the same dataset, compare them: it gives each feedback score, cost, latency, tokens and error rate in both with the change, and the examples that got worse.
+      An experiment is one evaluation run over a dataset. Create one by running your app over the dataset with `experiments run`, list the experiments on a dataset, then read one for its per-example results and feedback scores. To choose between two experiments on the same dataset, compare them: it gives each feedback score, cost, latency, tokens and error rate in both with the change, and the examples that got worse.
     commands:
+      - path: experiments run
+        flags: [--dataset, --name, --evaluator, --metadata, --concurrency, --timeout]
+        examples:
+          - langsmith experiments run --dataset my-dataset --name baseline --format json -- python app.py
+        note: The command after `--` runs once per example with the example's inputs as JSON on stdin and must print its outputs as JSON on stdout; a non-zero exit records that example as an error. The dataset's evaluators score the experiment asynchronously, so read the scores later with `experiments get`.
       - path: experiments list
         flags: [--dataset, --limit]
         examples:

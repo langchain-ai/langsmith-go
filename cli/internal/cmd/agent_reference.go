@@ -220,6 +220,10 @@ func checkExample(root *cobra.Command, ex string) error {
 	}
 	flags := commandFlags(c)
 	for _, w := range words[i:] {
+		if w == "--" {
+			// Words after -- belong to the command an example runs.
+			break
+		}
 		if !strings.HasPrefix(w, "-") || w == "-" {
 			continue
 		}

@@ -433,7 +433,28 @@ Each of `--inputs`, `--outputs` and `--metadata` replaces the whole field; omit 
 
 ## Experiments
 
-An experiment is one evaluation run over a dataset. List the experiments on a dataset, then read one for its per-example results and feedback scores. To choose between two experiments on the same dataset, compare them: it gives each feedback score, cost, latency, tokens and error rate in both with the change, and the examples that got worse.
+An experiment is one evaluation run over a dataset. Create one by running your app over the dataset with `experiments run`, list the experiments on a dataset, then read one for its per-example results and feedback scores. To choose between two experiments on the same dataset, compare them: it gives each feedback score, cost, latency, tokens and error rate in both with the change, and the examples that got worse.
+
+### `langsmith experiments run`
+
+Run a command over every example in a dataset and record the results as an experiment
+
+Usage: `langsmith experiments run --dataset DATASET -- COMMAND [ARGS...] [flags]`
+
+| Flag | Description |
+|---|---|
+| `--dataset string` | Dataset name or ID to run over (required) |
+| `--name string` | Experiment name (default: <dataset>-<random suffix>); must be unused |
+| `--evaluator stringArray` | Evaluator rule (name or ID) attached to the dataset to score with; repeatable (default: every enabled dataset evaluator) |
+| `--metadata stringArray` | Experiment metadata as key=value; repeatable |
+| `--concurrency int` | Number of examples to run at once |
+| `--timeout duration` | Time limit for each example's command (0 for none) |
+
+The command after `--` runs once per example with the example's inputs as JSON on stdin and must print its outputs as JSON on stdout; a non-zero exit records that example as an error. The dataset's evaluators score the experiment asynchronously, so read the scores later with `experiments get`.
+
+```bash
+langsmith experiments run --dataset my-dataset --name baseline --format json -- python app.py
+```
 
 ### `langsmith experiments list`
 
@@ -877,6 +898,7 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith experiments compare` | Compare two experiments on the same dataset |
 | `langsmith experiments get` | Get detailed results for a specific experiment |
 | `langsmith experiments list` | List experiments, optionally filtered by dataset (default: 20) |
+| `langsmith experiments run` | Run a command over every example in a dataset and record the results as an experiment |
 | `langsmith feedback configs delete` | Soft delete one feedback config by id, or every config of a feedback key. *(confirms)* |
 | `langsmith feedback create` | Create a new feedback. |
 | `langsmith feedback delete` | Delete a feedback. *(confirms)* |

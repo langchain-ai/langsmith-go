@@ -18,8 +18,8 @@ func newExperimentCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "experiments",
 		Aliases: []string{"experiment"},
-		Short:   "Query evaluation experiments and their results",
-		Long: `Query evaluation experiments and their results.
+		Short:   "Run evaluation experiments and query their results",
+		Long: `Run evaluation experiments and query their results.
 
 Experiments are evaluation runs that test your application against a
 dataset. Each experiment produces feedback scores and run statistics.
@@ -31,11 +31,13 @@ Examples:
   langsmith experiments list
   langsmith experiments list --dataset my-eval-dataset
   langsmith experiments get my-experiment-name
+  langsmith experiments run --dataset my-eval-dataset -- python app.py
   langsmith experiments compare baseline-experiment candidate-experiment`,
 	}
 
 	cmd.AddCommand(newExperimentListCmd())
 	cmd.AddCommand(newExperimentGetCmd())
+	cmd.AddCommand(newExperimentRunCmd())
 	cmd.AddCommand(newExperimentCompareCmd())
 	return cmd
 }
