@@ -285,13 +285,17 @@ func (r DirectorySelectorDirectoryCommitSelectorParam) implementsDirectorySelect
 type FileEntry struct {
 	Content string        `json:"content" api:"required"`
 	Type    FileEntryType `json:"type" api:"required"`
-	JSON    fileEntryJSON `json:"-"`
+	// base64 when content is base64-encoded bytes that are not UTF-8 text; omitted or
+	// utf-8 for text.
+	Encoding FileEntryEncoding `json:"encoding"`
+	JSON     fileEntryJSON     `json:"-"`
 }
 
 // fileEntryJSON contains the JSON metadata for the struct [FileEntry]
 type fileEntryJSON struct {
 	Content     apijson.Field
 	Type        apijson.Field
+	Encoding    apijson.Field
 	raw         string
 	ExtraFields map[string]apijson.Field
 }
@@ -320,9 +324,29 @@ func (r FileEntryType) IsKnown() bool {
 	return false
 }
 
+// base64 when content is base64-encoded bytes that are not UTF-8 text; omitted or
+// utf-8 for text.
+type FileEntryEncoding string
+
+const (
+	FileEntryEncodingUtf8   FileEntryEncoding = "utf-8"
+	FileEntryEncodingBase64 FileEntryEncoding = "base64"
+)
+
+func (r FileEntryEncoding) IsKnown() bool {
+	switch r {
+	case FileEntryEncodingUtf8, FileEntryEncodingBase64:
+		return true
+	}
+	return false
+}
+
 type FileEntryParam struct {
 	Content param.Field[string]        `json:"content" api:"required"`
 	Type    param.Field[FileEntryType] `json:"type" api:"required"`
+	// base64 when content is base64-encoded bytes that are not UTF-8 text; omitted or
+	// utf-8 for text.
+	Encoding param.Field[FileEntryEncoding] `json:"encoding"`
 }
 
 func (r FileEntryParam) MarshalJSON() (data []byte, err error) {
@@ -360,8 +384,11 @@ type RepoDirectoryListResponseFile struct {
 	Type       RepoDirectoryListResponseFilesType `json:"type" api:"required"`
 	CommitHash string                             `json:"commit_hash"`
 	Content    string                             `json:"content"`
-	Owner      string                             `json:"owner"`
-	RepoHandle string                             `json:"repo_handle"`
+	// base64 when content is base64-encoded bytes that are not UTF-8 text; omitted or
+	// utf-8 for text.
+	Encoding   RepoDirectoryListResponseFilesEncoding `json:"encoding"`
+	Owner      string                                 `json:"owner"`
+	RepoHandle string                                 `json:"repo_handle"`
 	// The authored selection policy for this linked directory.
 	Selector DirectorySelector                 `json:"selector"`
 	JSON     repoDirectoryListResponseFileJSON `json:"-"`
@@ -374,6 +401,7 @@ type repoDirectoryListResponseFileJSON struct {
 	Type        apijson.Field
 	CommitHash  apijson.Field
 	Content     apijson.Field
+	Encoding    apijson.Field
 	Owner       apijson.Field
 	RepoHandle  apijson.Field
 	Selector    apijson.Field
@@ -545,6 +573,23 @@ func (r RepoDirectoryListResponseFilesType) IsKnown() bool {
 	return false
 }
 
+// base64 when content is base64-encoded bytes that are not UTF-8 text; omitted or
+// utf-8 for text.
+type RepoDirectoryListResponseFilesEncoding string
+
+const (
+	RepoDirectoryListResponseFilesEncodingUtf8   RepoDirectoryListResponseFilesEncoding = "utf-8"
+	RepoDirectoryListResponseFilesEncodingBase64 RepoDirectoryListResponseFilesEncoding = "base64"
+)
+
+func (r RepoDirectoryListResponseFilesEncoding) IsKnown() bool {
+	switch r {
+	case RepoDirectoryListResponseFilesEncodingUtf8, RepoDirectoryListResponseFilesEncodingBase64:
+		return true
+	}
+	return false
+}
+
 type RepoDirectoryCommitResponse struct {
 	Commit RepoDirectoryCommitResponseCommit `json:"commit"`
 	JSON   repoDirectoryCommitResponseJSON   `json:"-"`
@@ -656,9 +701,12 @@ type RepoDirectoryCommitParamsFiles struct {
 	// and selector are mutually exclusive.
 	//
 	// Deprecated: deprecated
-	CommitID   param.Field[string] `json:"commit_id" format:"uuid"`
-	Content    param.Field[string] `json:"content"`
-	RepoHandle param.Field[string] `json:"repo_handle"`
+	CommitID param.Field[string] `json:"commit_id" format:"uuid"`
+	Content  param.Field[string] `json:"content"`
+	// base64 when content is base64-encoded bytes that are not UTF-8 text; omitted or
+	// utf-8 for text.
+	Encoding   param.Field[RepoDirectoryCommitParamsFilesEncoding] `json:"encoding"`
+	RepoHandle param.Field[string]                                 `json:"repo_handle"`
 	// How to select the linked commit. Omit this field to use LATEST.
 	Selector param.Field[DirectorySelectorUnionParam] `json:"selector"`
 }
@@ -758,6 +806,23 @@ const (
 func (r RepoDirectoryCommitParamsFilesType) IsKnown() bool {
 	switch r {
 	case RepoDirectoryCommitParamsFilesTypeFile, RepoDirectoryCommitParamsFilesTypeAgent, RepoDirectoryCommitParamsFilesTypeSkill:
+		return true
+	}
+	return false
+}
+
+// base64 when content is base64-encoded bytes that are not UTF-8 text; omitted or
+// utf-8 for text.
+type RepoDirectoryCommitParamsFilesEncoding string
+
+const (
+	RepoDirectoryCommitParamsFilesEncodingUtf8   RepoDirectoryCommitParamsFilesEncoding = "utf-8"
+	RepoDirectoryCommitParamsFilesEncodingBase64 RepoDirectoryCommitParamsFilesEncoding = "base64"
+)
+
+func (r RepoDirectoryCommitParamsFilesEncoding) IsKnown() bool {
+	switch r {
+	case RepoDirectoryCommitParamsFilesEncodingUtf8, RepoDirectoryCommitParamsFilesEncodingBase64:
 		return true
 	}
 	return false
