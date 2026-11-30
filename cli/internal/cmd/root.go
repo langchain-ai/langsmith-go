@@ -134,6 +134,7 @@ to use these now):
 	rootCmd.AddCommand(newProjectCmd())
 	rootCmd.AddCommand(newTraceCmd())
 	rootCmd.AddCommand(newAgentSetupCmd())
+	rootCmd.AddCommand(newMCPCmd())
 	rootCmd.AddCommand(newRunCmd())
 	rootCmd.AddCommand(newChartCmd())
 	rootCmd.AddCommand(newThreadCmd())

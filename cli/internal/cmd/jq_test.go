@@ -25,6 +25,7 @@ var commandsWithoutJSONOutput = []string{
 	"langsmith completion zsh",
 	"langsmith connector run",
 	"langsmith docs agents",
+	"langsmith mcp proxy",
 	"langsmith relay connect",
 	"langsmith sandboxes console",
 	"langsmith sandboxes exec",

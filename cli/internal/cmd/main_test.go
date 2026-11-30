@@ -12,6 +12,10 @@ import (
 // TestMain keeps tests off the developer's real keychain and config file.
 // Tests that need saved profiles point LANGSMITH_CONFIG_FILE at their own.
 func TestMain(m *testing.M) {
+	if os.Getenv(fakeMCPServerEnv) == "1" {
+		fakeMCPServer(os.Stdin, os.Stdout)
+		os.Exit(0)
+	}
 	keyring.MockInit()
 	_ = os.Unsetenv(lsconfig.SecretStoreEnv)
 	_ = os.Unsetenv("LANGSMITH_PROFILE")

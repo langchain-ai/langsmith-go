@@ -924,6 +924,7 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith insights list` | List insight reports for a project |
 | `langsmith insights run` | Run an existing Insights job configuration now |
 | `langsmith investigate` | Diagnose a project: health vs baseline, failures grouped by error, evidence traces |
+| `langsmith mcp proxy` | Proxy an MCP server and trace each tool call to LangSmith |
 | `langsmith online-evaluators bulk-delete` | Delete multiple evaluators by their IDs. *(confirms)* |
 | `langsmith online-evaluators create` | Create a new LLM or code evaluator for the current workspace. |
 | `langsmith online-evaluators spend` | Returns per-day LLM evaluator spend for the requested 7-day period, grouped by evaluator, resource, or run rule. |
