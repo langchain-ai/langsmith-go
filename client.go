@@ -39,6 +39,7 @@ type Client struct {
 	Public           *PublicService
 	AnnotationQueues *AnnotationQueueService
 	PromptWebhooks   *PromptWebhookService
+	DataPlanes       *DataPlaneService
 	Info             *InfoService
 	Workspaces       *WorkspaceService
 	WorkspaceSecrets *WorkspaceSecretService
@@ -114,6 +115,7 @@ func NewClient(opts ...option.RequestOption) (r *Client) {
 	r.Public = NewPublicService(opts...)
 	r.AnnotationQueues = NewAnnotationQueueService(opts...)
 	r.PromptWebhooks = NewPromptWebhookService(opts...)
+	r.DataPlanes = NewDataPlaneService(opts...)
 	r.Info = NewInfoService(opts...)
 	r.Workspaces = NewWorkspaceService(opts...)
 	r.WorkspaceSecrets = NewWorkspaceSecretService(opts...)
