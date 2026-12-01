@@ -286,6 +286,78 @@ func TestRoundTrip_BatchEmbedContents(t *testing.T) {
 	}
 }
 
+func TestRoundTrip_CreateCachedContent(t *testing.T) {
+	respBody := `{
+		"name": "cachedContents/abc123",
+		"model": "models/gemini-2.5-flash",
+		"usageMetadata": {"totalTokenCount": 1800}
+	}`
+	client, exporter := newTracedClient(t, []byte(respBody))
+	body := `{"model":"models/gemini-2.5-flash",
+		"systemInstruction":{"parts":[{"text":"You are terse."}]},
+		"contents":[{"role":"user","parts":[{"text":"A very long document"}]}],
+		"ttl":"3600s"}`
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost,
+		"https://generativelanguage.googleapis.com/v1beta/cachedContents", strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.ReadAll(resp.Body); err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+
+	spans := exporter.GetSpans()
+	if len(spans) != 1 {
+		t.Fatalf("expected one span, got %d", len(spans))
+	}
+	if spans[0].Name != "gemini.createCachedContent" {
+		t.Errorf("span name = %q", spans[0].Name)
+	}
+	if v, ok := getSpanAttr(spans, "gen_ai.operation.name"); !ok || v != "create_cached_content" {
+		t.Errorf("gen_ai.operation.name = %q, want 'create_cached_content'", v)
+	}
+	if v, ok := getSpanAttr(spans, "gen_ai.request.model"); !ok || v != "gemini-2.5-flash" {
+		t.Errorf("gen_ai.request.model = %q, want 'gemini-2.5-flash'", v)
+	}
+	if v, ok := getSpanAttr(spans, "gen_ai.prompt"); !ok ||
+		!strings.Contains(v, "You are terse.") || !strings.Contains(v, "A very long document") {
+		t.Errorf("gen_ai.prompt should contain the cached prompt: %q", v)
+	}
+	if _, ok := getSpanAttr(spans, "gen_ai.completion"); ok {
+		t.Error("cache create span should not record a completion")
+	}
+	if v, ok := getSpanAttrInt(spans, "gen_ai.usage.input_tokens"); !ok || v != 1800 {
+		t.Errorf("input_tokens = %d, want 1800", v)
+	}
+	if _, ok := getSpanAttrInt(spans, "gen_ai.usage.output_tokens"); ok {
+		t.Error("cache create span should not record output tokens")
+	}
+}
+
+// Only the create call stores a prompt and bills tokens; the rest of the
+// cachedContents resource is not traced.
+func TestRoundTrip_CachedContentsListPassesThrough(t *testing.T) {
+	client, exporter := newTracedClient(t, []byte(`{"cachedContents":[]}`))
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet,
+		"https://generativelanguage.googleapis.com/v1beta/cachedContents", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if n := len(exporter.GetSpans()); n != 0 {
+		t.Errorf("expected no spans, got %d", n)
+	}
+}
+
 func TestRoundTrip_PredictEmbeddings(t *testing.T) {
 	respBody := `{"predictions": [
 		{"embeddings": {"values": [0.1, 0.2], "statistics": {"truncated": false, "token_count": 4}}},

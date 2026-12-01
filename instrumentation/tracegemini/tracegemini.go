@@ -130,7 +130,8 @@ func newRoundTripper(base http.RoundTripper, tp trace.TracerProvider, runName st
 
 // RoundTrip intercepts requests/responses to add OpenTelemetry tracing.
 func (rt *roundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
-	if !isGeminiEndpoint(req.URL.Path) {
+	cachedContentCreate := isCachedContentCreate(req)
+	if !isGeminiEndpoint(req.URL.Path) && !cachedContentCreate {
 		return rt.base.RoundTrip(req)
 	}
 
@@ -153,6 +154,9 @@ func (rt *roundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
 	parentSpan := trace.SpanFromContext(ctx)
 
 	model, action := parseModelAction(req.URL.Path)
+	if cachedContentCreate {
+		action = "createCachedContent"
+	}
 	streaming := action == "streamGenerateContent"
 	embedding := isEmbedding(model, action)
 
@@ -169,6 +173,8 @@ func (rt *roundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
 		opName = "stream_generate_content"
 	case embedding:
 		opName = "embedding"
+	case cachedContentCreate:
+		opName = "create_cached_content"
 	}
 
 	// Detect Vertex AI vs Gemini API from the request host, matching the
@@ -217,6 +223,12 @@ func (rt *roundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
 
 	if len(requestBody) > 0 {
 		extractRequestAttributes(span, requestBody, withoutContent)
+		// A cache create names its model in the body, not the path.
+		if cachedContentCreate {
+			if m := cachedContentModel(requestBody); m != "" {
+				span.SetAttributes(semconv.GenAIRequestModel(m))
+			}
+		}
 	}
 
 	otel.GetTextMapPropagator().Inject(ctx, propagation.HeaderCarrier(req.Header))
@@ -344,6 +356,25 @@ const predictAction = "predict"
 
 func isEmbedding(model, action string) bool {
 	return embedActions[action] || (action == predictAction && strings.Contains(model, "embedding"))
+}
+
+// isCachedContentCreate reports an explicit context cache create
+// (POST .../cachedContents on the Gemini API or Vertex). The cache stores a
+// full prompt and its creation bills the cached tokens, so it is traced as a
+// run; list, get, update and delete on the same resource are not.
+func isCachedContentCreate(req *http.Request) bool {
+	return req.Method == http.MethodPost && strings.HasSuffix(req.URL.Path, "/cachedContents")
+}
+
+// cachedContentModel reads the model a cache create names, "models/<model>".
+func cachedContentModel(body []byte) string {
+	var req struct {
+		Model string `json:"model"`
+	}
+	if err := json.Unmarshal(body, &req); err != nil {
+		return ""
+	}
+	return strings.TrimPrefix(req.Model, "models/")
 }
 
 // isGeminiEndpoint returns true if the path matches a Gemini generateContent,
@@ -848,6 +879,10 @@ func buildUsageMetadata(usage map[string]any) (usageMetadata map[string]any, tot
 	totalTokens = getInt("totalTokenCount")
 	if totalTokens == 0 {
 		totalTokens = totalInput + outputTokens
+	}
+	// A usage that reports only a total (a cachedContents create) is all input.
+	if totalInput == 0 && outputTokens == 0 {
+		totalInput = totalTokens
 	}
 
 	// The long-context tier is a cliff keyed on the input prompt size; once
