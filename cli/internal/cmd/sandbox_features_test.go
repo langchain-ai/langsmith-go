@@ -88,7 +88,7 @@ func TestSandboxCreateParams_OmitsUnsetOptionalSettings(t *testing.T) {
 	body := marshalBody(t, params)
 
 	for _, field := range []string{
-		"preserve_memory_on_stop", "restore_memory", "persistent", "idle_ttl_seconds",
+		"preserve_memory_on_stop", "nested_virtualization", "restore_memory", "persistent", "idle_ttl_seconds",
 		"delete_after_stop_seconds", "env_vars", "labels", "volumes", "run_config", "mount_config",
 	} {
 		assert.NotContains(t, body, field)
@@ -109,6 +109,17 @@ func TestSandboxCreateParams_MemoryAndPersistence(t *testing.T) {
 
 	_, err = sandboxCreateParams("", &sandboxCreateInput{NoPersistent: true, PreserveMemoryOnStop: true, PreserveMemoryOnStopSet: true})
 	require.ErrorContains(t, err, "--no-persistent cannot be combined")
+}
+
+func TestSandboxCreateParams_NestedVirtualization(t *testing.T) {
+	params, err := sandboxCreateParams("", &sandboxCreateInput{NestedVirtualization: true, NestedVirtualizationSet: true})
+	require.NoError(t, err)
+	assert.Equal(t, true, marshalBody(t, params)["nested_virtualization"])
+
+	// An explicit false is sent, so it overrides a snapshot that asks for nested virtualization.
+	params, err = sandboxCreateParams("", &sandboxCreateInput{NestedVirtualizationSet: true})
+	require.NoError(t, err)
+	assert.Equal(t, false, marshalBody(t, params)["nested_virtualization"])
 }
 
 func TestSandboxCreateParams_RestoreMemory(t *testing.T) {
@@ -290,6 +301,7 @@ func TestSnapshotBuildCmd_WaitPollsUntilReady(t *testing.T) {
 			var body map[string]any
 			require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
 			assert.Equal(t, map[string]any{"team": "infra"}, body["labels"])
+			assert.Equal(t, true, body["nested_virtualization"])
 			_, _ = w.Write([]byte(`{"id":"snap-1","name":"my-snap","status":"building"}`))
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v2/sandboxes/snapshots/snap-1":
 			polls.Add(1)
@@ -300,7 +312,7 @@ func TestSnapshotBuildCmd_WaitPollsUntilReady(t *testing.T) {
 	})
 
 	out, err := executeCommand(t, "--api-key", "test-key", "--api-url", ts.URL, "sandbox", "snapshot", "build", "my-snap",
-		"--docker-image", "ubuntu:24.04", "--label", "team=infra", "--wait", "--format", "json")
+		"--docker-image", "ubuntu:24.04", "--label", "team=infra", "--nested-virtualization", "--wait", "--format", "json")
 	require.NoError(t, err)
 
 	assert.Equal(t, int32(1), polls.Load())

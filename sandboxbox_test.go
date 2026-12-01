@@ -120,6 +120,7 @@ func TestSandboxBoxNewWithOptionalParams(t *testing.T) {
 			}}),
 		}),
 		Name:                 langsmith.F("name"),
+		NestedVirtualization: langsmith.F(true),
 		Persistent:           langsmith.F(true),
 		PreserveMemoryOnStop: langsmith.F(true),
 		ProxyConfig: langsmith.F(langsmith.ProxyConfigParam{

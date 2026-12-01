@@ -136,6 +136,10 @@ type sandboxCreateInput struct {
 	// false overrides a snapshot that carries memory preservation.
 	PreserveMemoryOnStopSet bool
 	RestoreMemory           string
+	// NestedVirtualizationSet is true when --nested-virtualization was given, so an
+	// explicit false overrides a snapshot that asks for nested virtualization.
+	NestedVirtualization    bool
+	NestedVirtualizationSet bool
 
 	SandboxEnvVars []string
 	Labels         []string
@@ -180,6 +184,7 @@ var sandboxBoxDetailRender = structured.PropertyList{
 		{Label: "Delete after stop", Template: "{{if gt .DeleteAfterStopSeconds 0}}{{.DeleteAfterStopSeconds}}s{{end}}", OmitEmpty: true},
 		{Label: "Persistent", Template: "{{.Persistent}}"},
 		{Label: "Preserve memory", Template: "{{.PreserveMemoryOnStop}}"},
+		{Label: "Nested virtualization", Template: "{{.NestedVirtualization}}"},
 		{Label: "Labels", Template: "{{formatKV .Labels}}", OmitEmpty: true},
 		{Label: "Run as", Template: "{{with .RunConfig.User}}{{.}}{{end}}{{with .RunConfig.WorkDir}} in {{.}}{{end}}", OmitEmpty: true},
 		{
@@ -267,6 +272,9 @@ func sandboxCreateParams(name string, in *sandboxCreateInput) (langsmith.Sandbox
 	}
 	if in.PreserveMemoryOnStopSet {
 		params.PreserveMemoryOnStop = langsmith.F(in.PreserveMemoryOnStop)
+	}
+	if in.NestedVirtualizationSet {
+		params.NestedVirtualization = langsmith.F(in.NestedVirtualization)
 	}
 	switch in.RestoreMemory {
 	case "", "if-present":
@@ -458,6 +466,7 @@ Examples:
 		cmd.Flags().BoolVar(&in.NoPersistent, "no-persistent", in.NoPersistent, "Discard the filesystem's writes on every stop; each start boots fresh from the snapshot")
 		cmd.Flags().BoolVar(&in.PreserveMemoryOnStop, "preserve-memory-on-stop", in.PreserveMemoryOnStop, "Save memory on stop so the next start resumes where it left off")
 		cmd.Flags().StringVar(&in.RestoreMemory, "restore-memory", in.RestoreMemory, "Snapshot memory on boot: if-present (default), always or never")
+		cmd.Flags().BoolVar(&in.NestedVirtualization, "nested-virtualization", in.NestedVirtualization, "Let the sandbox run virtual machines of its own, such as with KVM (the organization must have nested virtualization enabled; default: the snapshot's setting)")
 		cmd.Flags().StringArrayVar(&in.SandboxEnvVars, "env-var", nil, "Environment variable for every command in the sandbox (KEY=VALUE, repeatable)")
 		cmd.Flags().StringArrayVar(&in.Labels, "label", nil, "Label to set on the sandbox (KEY=VALUE, repeatable)")
 		cmd.Flags().StringArrayVar(&in.TagValueIDs, "tag-value-id", nil, "Resource tag value ID to attach (repeatable)")
@@ -493,6 +502,7 @@ Examples:
 		}
 
 		in.PreserveMemoryOnStopSet = cmd.Flags().Changed("preserve-memory-on-stop")
+		in.NestedVirtualizationSet = cmd.Flags().Changed("nested-virtualization")
 		if in.TagValueIDs, err = withResourceTags(ctx, c, in.TagValueIDs, in.ResourceTags); err != nil {
 			return nil, err
 		}

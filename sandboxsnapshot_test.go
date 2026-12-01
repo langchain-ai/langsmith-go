@@ -35,7 +35,8 @@ func TestSandboxSnapshotNewWithOptionalParams(t *testing.T) {
 		Labels: langsmith.F(map[string]string{
 			"foo": "string",
 		}),
-		RegistryID: langsmith.F("registry_id"),
+		NestedVirtualization: langsmith.F(true),
+		RegistryID:           langsmith.F("registry_id"),
 		RunConfig: langsmith.F(langsmith.SandboxSnapshotNewParamsRunConfig{
 			EnvVars: langsmith.F(map[string]string{
 				"foo": "string",

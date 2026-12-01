@@ -176,8 +176,12 @@ type SandboxSnapshotNewParams struct {
 	Description param.Field[string] `json:"description"`
 	// Labels seed the snapshot's labels, overriding any label of the same key derived
 	// from the Docker image.
-	Labels     param.Field[map[string]string] `json:"labels"`
-	RegistryID param.Field[string]            `json:"registry_id"`
+	Labels param.Field[map[string]string] `json:"labels"`
+	// NestedVirtualization, when true, makes sandboxes created from this snapshot ask
+	// to run virtual machines of their own, unless their create request says
+	// otherwise. Default false.
+	NestedVirtualization param.Field[bool]   `json:"nested_virtualization"`
+	RegistryID           param.Field[string] `json:"registry_id"`
 	// RunConfig overrides the runtime configuration taken from the Docker image. Every
 	// sandbox created from the snapshot runs as the image's USER, in its WORKDIR, with
 	// its ENV beneath the sandbox's own env_vars; user and work_dir given here replace

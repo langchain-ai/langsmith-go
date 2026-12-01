@@ -409,6 +409,11 @@ type SandboxBoxNewParams struct {
 	MemBytes    param.Field[int64]                   `json:"mem_bytes"`
 	MountConfig param.Field[SandboxMountConfigParam] `json:"mount_config"`
 	Name        param.Field[string]                  `json:"name"`
+	// NestedVirtualization, when true, lets the sandbox run virtual machines of its
+	// own, for example with KVM. It requires an organization with nested
+	// virtualization enabled; a create that asks for it without that is rejected. When
+	// omitted, the sandbox takes its snapshot's setting, which defaults to false.
+	NestedVirtualization param.Field[bool] `json:"nested_virtualization"`
 	// Persistent keeps the sandbox's filesystem across stops (the default, true). Set
 	// it to false for a disposable sandbox: its writes are discarded whenever it
 	// stops, the next start boots it fresh from its snapshot, and it is never charged

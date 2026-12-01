@@ -4953,6 +4953,10 @@ type SandboxResponse struct {
 	MemBytes               int64                           `json:"mem_bytes"`
 	MountConfig            SandboxMountConfig              `json:"mount_config"`
 	Name                   string                          `json:"name"`
+	// NestedVirtualization reports whether the sandbox asked to run virtual machines
+	// of its own. It takes effect only while its organization has nested
+	// virtualization enabled, from the sandbox's next start.
+	NestedVirtualization bool `json:"nested_virtualization"`
 	// Persistent reports whether the sandbox keeps its filesystem across stops. When
 	// false, its writes are discarded whenever it stops and it is not charged for
 	// storage.
@@ -4991,6 +4995,7 @@ type sandboxResponseJSON struct {
 	MemBytes               apijson.Field
 	MountConfig            apijson.Field
 	Name                   apijson.Field
+	NestedVirtualization   apijson.Field
 	Persistent             apijson.Field
 	PreserveMemoryOnStop   apijson.Field
 	ProxyConfig            apijson.Field
@@ -5249,6 +5254,10 @@ type SnapshotResponse struct {
 	// captured with include "mounts" or "all" from a sandbox that had mounts.
 	MountConfig SandboxMountConfig `json:"mount_config"`
 	Name        string             `json:"name"`
+	// NestedVirtualization reports whether sandboxes created from this snapshot ask to
+	// run virtual machines of their own when their create request leaves it unset. A
+	// snapshot captured from a sandbox takes that sandbox's setting.
+	NestedVirtualization bool `json:"nested_virtualization"`
 	// The proxy_config sandboxes created from this snapshot start with when their
 	// create request has none, with secret values redacted. Present only on snapshots
 	// captured with include "proxy_config" or "all".
@@ -5283,6 +5292,7 @@ type snapshotResponseJSON struct {
 	MemorySnapshotSizeBytes apijson.Field
 	MountConfig             apijson.Field
 	Name                    apijson.Field
+	NestedVirtualization    apijson.Field
 	ProxyConfig             apijson.Field
 	RegistryID              apijson.Field
 	RunConfig               apijson.Field

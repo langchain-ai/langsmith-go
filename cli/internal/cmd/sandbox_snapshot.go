@@ -170,6 +170,9 @@ type snapshotBuildInput struct {
 	Labels      []string
 	RunConfig   sandboxRunConfigInput
 	Wait        bool
+	// NestedVirtualization makes sandboxes created from the snapshot ask to run
+	// virtual machines of their own.
+	NestedVirtualization bool
 
 	Dockerfile string
 	Context    string
@@ -193,6 +196,9 @@ func snapshotImageBuildParams(in *snapshotBuildInput, name, tag string, capBytes
 	}
 	if in.RegistryID != "" {
 		params.RegistryID = langsmith.F(in.RegistryID)
+	}
+	if in.NestedVirtualization {
+		params.NestedVirtualization = langsmith.F(true)
 	}
 	if in.Description != "" {
 		params.Description = langsmith.F(in.Description)
@@ -270,6 +276,7 @@ extra vCPU speeds up cold builds.
 		cmd.Flags().StringVar(&in.RegistryID, "registry-id", in.RegistryID, "Registry ID for private images (--docker-image only)")
 		cmd.Flags().StringVar(&in.Description, "description", in.Description, "What the snapshot's image can do, for handing to an agent (max 1024 chars)")
 		cmd.Flags().StringArrayVar(&in.Labels, "label", nil, "Label to set on the snapshot (KEY=VALUE, repeatable; --docker-image only)")
+		cmd.Flags().BoolVar(&in.NestedVirtualization, "nested-virtualization", in.NestedVirtualization, "Let sandboxes created from the snapshot run virtual machines of their own, such as with KVM (--docker-image only)")
 		addSandboxRunConfigFlags(cmd, &in.RunConfig, "Environment variable for sandboxes created from the snapshot (KEY=VALUE, repeatable; --docker-image only)")
 		cmd.Flags().BoolVar(&in.Wait, "wait", in.Wait, "Wait until a --docker-image build finishes before printing the snapshot (Dockerfile builds always wait)")
 		cmd.Flags().StringVar(&in.Dockerfile, "dockerfile", in.Dockerfile, "Local Dockerfile to build from, relative to the current directory (default <context>/Dockerfile)")
@@ -298,7 +305,7 @@ extra vCPU speeds up cold builds.
 		}
 
 		if in.Dockerfile != "" {
-			for _, flag := range []string{"registry-id", "label", "user", "work-dir", "env-var"} {
+			for _, flag := range []string{"registry-id", "label", "nested-virtualization", "user", "work-dir", "env-var"} {
 				if cmd.Flags().Changed(flag) {
 					return nil, fmt.Errorf("--%s applies to --docker-image only", flag)
 				}
