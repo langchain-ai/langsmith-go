@@ -108,7 +108,7 @@ func TestAnnotationQueuesItemsList(t *testing.T) {
 			"annotation-queues:items", "list",
 			"--max-items", "10",
 			"--queue-id", "queue_id",
-			"--status", "needs_my_review",
+			"--status", "open",
 			"--agreement", "disagreed",
 			"--cursor", "cursor",
 			"--direction", "forward",

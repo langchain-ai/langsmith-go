@@ -103,7 +103,7 @@ func TestAnnotationQueueItemListWithOptionalParams(t *testing.T) {
 		context.TODO(),
 		"queue_id",
 		langsmith.AnnotationQueueItemListParams{
-			Status:            langsmith.F(langsmith.AnnotationQueueItemListParamsStatusNeedsMyReview),
+			Status:            langsmith.F(langsmith.AnnotationQueueItemListParamsStatusOpen),
 			Agreement:         langsmith.F(langsmith.AnnotationQueueItemListParamsAgreementDisagreed),
 			Cursor:            langsmith.F("cursor"),
 			Direction:         langsmith.F(langsmith.AnnotationQueueItemListParamsDirectionForward),

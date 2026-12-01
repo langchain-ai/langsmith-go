@@ -75,7 +75,10 @@ func (r *AnnotationQueueItemService) Update(ctx context.Context, queueID string,
 // the page. Optional min_start_time/max_start_time bound the item's trace start
 // time; items with no start time are excluded when either bound is set.
 // direction=backward returns items before the supplied cursor. The response
-// contains item metadata only, not expanded run or thread payloads.
+// contains item metadata only, not expanded run or thread payloads. status=open
+// returns every open item in the queue, oldest first, whoever it waits on.
+// status=waiting_on_others returns the active items outside the caller's
+// needs_my_review, oldest first, including items dealt only to other reviewers.
 // status=archived returns items whose queue review requirements have been
 // satisfied, not merely items the caller personally marked completed.
 func (r *AnnotationQueueItemService) List(ctx context.Context, queueID string, query AnnotationQueueItemListParams, opts ...option.RequestOption) (res *pagination.ItemsCursorGetPagination[AnnotationQueueItemListResponse], err error) {
@@ -104,7 +107,10 @@ func (r *AnnotationQueueItemService) List(ctx context.Context, queueID string, q
 // the page. Optional min_start_time/max_start_time bound the item's trace start
 // time; items with no start time are excluded when either bound is set.
 // direction=backward returns items before the supplied cursor. The response
-// contains item metadata only, not expanded run or thread payloads.
+// contains item metadata only, not expanded run or thread payloads. status=open
+// returns every open item in the queue, oldest first, whoever it waits on.
+// status=waiting_on_others returns the active items outside the caller's
+// needs_my_review, oldest first, including items dealt only to other reviewers.
 // status=archived returns items whose queue review requirements have been
 // satisfied, not merely items the caller personally marked completed.
 func (r *AnnotationQueueItemService) ListAutoPaging(ctx context.Context, queueID string, query AnnotationQueueItemListParams, opts ...option.RequestOption) *pagination.ItemsCursorGetPaginationAutoPager[AnnotationQueueItemListResponse] {
@@ -176,9 +182,10 @@ func (r *AnnotationQueueItemService) GetCount(ctx context.Context, queueID strin
 }
 
 // Resolve a RUN or THREAD item to its current review section and zero-based
-// position for deep linking. The returned cursor counts RUN and THREAD items
-// together, so it is only valid for a list request with no item_type or start-time
-// filter.
+// position for deep linking. An active item outside the caller's needs_my_review
+// and needs_others_review, such as one dealt only to other reviewers, resolves to
+// waiting_on_others. The returned cursor counts RUN and THREAD items together, so
+// it is only valid for a list request with no item_type or start-time filter.
 func (r *AnnotationQueueItemService) GetPlacement(ctx context.Context, queueID string, itemID string, opts ...option.RequestOption) (res *AnnotationQueueItemGetPlacementResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if queueID == "" {
@@ -658,18 +665,23 @@ type AnnotationQueueItemGetPlacementResponse struct {
 	ItemType AnnotationQueueItemGetPlacementResponseItemType `json:"item_type"`
 	Position int64                                           `json:"position"`
 	Section  AnnotationQueueItemGetPlacementResponseSection  `json:"section"`
-	JSON     annotationQueueItemGetPlacementResponseJSON     `json:"-"`
+	// For an item in needs_others_review, the cursor that opens it in
+	// waiting_on_others instead, for clients that show that list in its place. Null
+	// opens the first page; null for every other section.
+	WaitingOnOthersCursor string                                      `json:"waiting_on_others_cursor" api:"nullable"`
+	JSON                  annotationQueueItemGetPlacementResponseJSON `json:"-"`
 }
 
 // annotationQueueItemGetPlacementResponseJSON contains the JSON metadata for the
 // struct [AnnotationQueueItemGetPlacementResponse]
 type annotationQueueItemGetPlacementResponseJSON struct {
-	Cursor      apijson.Field
-	ItemType    apijson.Field
-	Position    apijson.Field
-	Section     apijson.Field
-	raw         string
-	ExtraFields map[string]apijson.Field
+	Cursor                apijson.Field
+	ItemType              apijson.Field
+	Position              apijson.Field
+	Section               apijson.Field
+	WaitingOnOthersCursor apijson.Field
+	raw                   string
+	ExtraFields           map[string]apijson.Field
 }
 
 func (r *AnnotationQueueItemGetPlacementResponse) UnmarshalJSON(data []byte) (err error) {
@@ -700,12 +712,13 @@ type AnnotationQueueItemGetPlacementResponseSection string
 const (
 	AnnotationQueueItemGetPlacementResponseSectionNeedsMyReview     AnnotationQueueItemGetPlacementResponseSection = "needs_my_review"
 	AnnotationQueueItemGetPlacementResponseSectionNeedsOthersReview AnnotationQueueItemGetPlacementResponseSection = "needs_others_review"
+	AnnotationQueueItemGetPlacementResponseSectionWaitingOnOthers   AnnotationQueueItemGetPlacementResponseSection = "waiting_on_others"
 	AnnotationQueueItemGetPlacementResponseSectionArchived          AnnotationQueueItemGetPlacementResponseSection = "archived"
 )
 
 func (r AnnotationQueueItemGetPlacementResponseSection) IsKnown() bool {
 	switch r {
-	case AnnotationQueueItemGetPlacementResponseSectionNeedsMyReview, AnnotationQueueItemGetPlacementResponseSectionNeedsOthersReview, AnnotationQueueItemGetPlacementResponseSectionArchived:
+	case AnnotationQueueItemGetPlacementResponseSectionNeedsMyReview, AnnotationQueueItemGetPlacementResponseSectionNeedsOthersReview, AnnotationQueueItemGetPlacementResponseSectionWaitingOnOthers, AnnotationQueueItemGetPlacementResponseSectionArchived:
 		return true
 	}
 	return false
@@ -859,7 +872,8 @@ func (r AnnotationQueueItemUpdateParams) MarshalJSON() (data []byte, err error) 
 }
 
 type AnnotationQueueItemListParams struct {
-	// Review section: needs_my_review, needs_others_review, or archived
+	// Review section: open, waiting_on_others, needs_my_review, needs_others_review,
+	// or archived
 	Status param.Field[AnnotationQueueItemListParamsStatus] `query:"status" api:"required"`
 	// Only completed items whose reviewers disagreed on at least one rubric key.
 	// Returns 501 unless multi-reviewer queues are on for the workspace. Requires
@@ -895,10 +909,13 @@ func (r AnnotationQueueItemListParams) URLQuery() (v url.Values) {
 	})
 }
 
-// Review section: needs_my_review, needs_others_review, or archived
+// Review section: open, waiting_on_others, needs_my_review, needs_others_review,
+// or archived
 type AnnotationQueueItemListParamsStatus string
 
 const (
+	AnnotationQueueItemListParamsStatusOpen              AnnotationQueueItemListParamsStatus = "open"
+	AnnotationQueueItemListParamsStatusWaitingOnOthers   AnnotationQueueItemListParamsStatus = "waiting_on_others"
 	AnnotationQueueItemListParamsStatusNeedsMyReview     AnnotationQueueItemListParamsStatus = "needs_my_review"
 	AnnotationQueueItemListParamsStatusNeedsOthersReview AnnotationQueueItemListParamsStatus = "needs_others_review"
 	AnnotationQueueItemListParamsStatusArchived          AnnotationQueueItemListParamsStatus = "archived"
@@ -906,7 +923,7 @@ const (
 
 func (r AnnotationQueueItemListParamsStatus) IsKnown() bool {
 	switch r {
-	case AnnotationQueueItemListParamsStatusNeedsMyReview, AnnotationQueueItemListParamsStatusNeedsOthersReview, AnnotationQueueItemListParamsStatusArchived:
+	case AnnotationQueueItemListParamsStatusOpen, AnnotationQueueItemListParamsStatusWaitingOnOthers, AnnotationQueueItemListParamsStatusNeedsMyReview, AnnotationQueueItemListParamsStatusNeedsOthersReview, AnnotationQueueItemListParamsStatusArchived:
 		return true
 	}
 	return false
@@ -994,7 +1011,8 @@ func (r AnnotationQueueItemDeleteAllParams) MarshalJSON() (data []byte, err erro
 }
 
 type AnnotationQueueItemGetCountParams struct {
-	// Count bucket: all, needs_my_review, needs_others_review, or archived.
+	// Count bucket: open, all (the same open items, kept for existing callers),
+	// waiting_on_others, needs_my_review, needs_others_review, or archived.
 	Status param.Field[string] `query:"status" api:"required"`
 	// Count only completed items whose reviewers disagreed on at least one rubric key.
 	// Returns 501 unless multi-reviewer queues are on for the workspace. Requires

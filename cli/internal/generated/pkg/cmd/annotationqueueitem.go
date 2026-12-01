@@ -103,7 +103,7 @@ var annotationQueuesItemsUpdate = cli.Command{
 
 var annotationQueuesItemsList = cli.Command{
 	Name:    "list",
-	Usage:   "List RUN and THREAD items in a single annotation queue for one review status\nsection, with opaque cursor pagination. Optional item_type=RUN|THREAD filters\nthe page. Optional min_start_time/max_start_time bound the item's trace start\ntime; items with no start time are excluded when either bound is set.\ndirection=backward returns items before the supplied cursor. The response\ncontains item metadata only, not expanded run or thread payloads.\nstatus=archived returns items whose queue review requirements have been\nsatisfied, not merely items the caller personally marked completed.",
+	Usage:   "List RUN and THREAD items in a single annotation queue for one review status\nsection, with opaque cursor pagination. Optional item_type=RUN|THREAD filters\nthe page. Optional min_start_time/max_start_time bound the item's trace start\ntime; items with no start time are excluded when either bound is set.\ndirection=backward returns items before the supplied cursor. The response\ncontains item metadata only, not expanded run or thread payloads. status=open\nreturns every open item in the queue, oldest first, whoever it waits on.\nstatus=waiting_on_others returns the active items outside the caller's\nneeds_my_review, oldest first, including items dealt only to other reviewers.\nstatus=archived returns items whose queue review requirements have been\nsatisfied, not merely items the caller personally marked completed.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -113,7 +113,7 @@ var annotationQueuesItemsList = cli.Command{
 		},
 		&requestflag.Flag[string]{
 			Name:      "status",
-			Usage:     "Review section: needs_my_review, needs_others_review, or archived",
+			Usage:     "Review section: open, waiting_on_others, needs_my_review, needs_others_review, or archived",
 			Required:  true,
 			QueryPath: "status",
 		},
@@ -223,7 +223,7 @@ var annotationQueuesItemsRetrieveCount = cli.Command{
 		},
 		&requestflag.Flag[string]{
 			Name:      "status",
-			Usage:     "Count bucket: all, needs_my_review, needs_others_review, or archived.",
+			Usage:     "Count bucket: open, all (the same open items, kept for existing callers), waiting_on_others, needs_my_review, needs_others_review, or archived.",
 			Required:  true,
 			QueryPath: "status",
 		},
@@ -264,7 +264,7 @@ var annotationQueuesItemsRetrieveCount = cli.Command{
 
 var annotationQueuesItemsRetrievePlacement = cli.Command{
 	Name:    "retrieve-placement",
-	Usage:   "Resolve a RUN or THREAD item to its current review section and zero-based\nposition for deep linking. The returned cursor counts RUN and THREAD items\ntogether, so it is only valid for a list request with no item_type or start-time\nfilter.",
+	Usage:   "Resolve a RUN or THREAD item to its current review section and zero-based\nposition for deep linking. An active item outside the caller's needs_my_review\nand needs_others_review, such as one dealt only to other reviewers, resolves to\nwaiting_on_others. The returned cursor counts RUN and THREAD items together, so\nit is only valid for a list request with no item_type or start-time filter.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{

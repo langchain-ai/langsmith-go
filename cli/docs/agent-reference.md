@@ -741,7 +741,7 @@ List RUN and THREAD items in a single annotation queue for one review status sec
 | Flag | Description |
 |---|---|
 | `--queue-id string` | — |
-| `--status string` | Review section: needs_my_review, needs_others_review, or archived |
+| `--status string` | Review section: open, waiting_on_others, needs_my_review, needs_others_review, or archived |
 | `--item-type string` | Filter to RUN or THREAD |
 | `--page-size int` | Page size (max 100) |
 | `--cursor string` | Opaque pagination cursor |
