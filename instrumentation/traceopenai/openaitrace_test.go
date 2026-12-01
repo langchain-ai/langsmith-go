@@ -1707,6 +1707,26 @@ func TestBuildOpenAIUsage(t *testing.T) {
 			},
 		},
 		{
+			name: "responses API shape with cache writes",
+			usage: map[string]any{
+				"input_tokens":  float64(3592),
+				"output_tokens": float64(10),
+				"input_tokens_details": map[string]any{
+					"cached_tokens":      float64(0),
+					"cache_write_tokens": float64(3590),
+				},
+			},
+			want: usageInfo{
+				InputTokens: 3592, OutputTokens: 10, TotalTokens: 3602, HasUsage: true,
+				UsageMetadata: map[string]any{
+					"input_tokens":        3592,
+					"output_tokens":       10,
+					"total_tokens":        3602,
+					"input_token_details": map[string]any{"cache_write": 3590},
+				},
+			},
+		},
+		{
 			name: "plain usage, no details",
 			usage: map[string]any{
 				"prompt_tokens":     float64(10),
@@ -1755,6 +1775,28 @@ func TestBuildOpenAIUsage(t *testing.T) {
 					"total_tokens":         301_000,
 					"input_token_details":  map[string]any{"flex_long_context_cache_read": 50_000, "flex_long_context": 250_000},
 					"output_token_details": map[string]any{"flex_long_context_reasoning": 200, "flex_long_context": 800},
+				},
+			},
+		},
+		{
+			name: "priority cache writes stay in tier remainder",
+			usage: map[string]any{
+				"prompt_tokens":     float64(1000),
+				"completion_tokens": float64(10),
+				"prompt_tokens_details": map[string]any{
+					"cached_tokens":      float64(600),
+					"cache_write_tokens": float64(300),
+				},
+			},
+			serviceTier: "priority",
+			want: usageInfo{
+				InputTokens: 1000, OutputTokens: 10, TotalTokens: 1010, HasUsage: true, ServiceTier: "priority",
+				UsageMetadata: map[string]any{
+					"input_tokens":         1000,
+					"output_tokens":        10,
+					"total_tokens":         1010,
+					"input_token_details":  map[string]any{"priority_cache_read": 600, "priority": 400},
+					"output_token_details": map[string]any{"priority": 10},
 				},
 			},
 		},

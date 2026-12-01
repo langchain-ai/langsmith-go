@@ -940,7 +940,7 @@ func openAIUsageDetailKey(bucket, suffix string) string {
 }
 
 // setOpenAIUsageRemainder records tokens billed at the pricing-bucket rate after
-// specialized buckets (cache_read, reasoning) are accounted for.
+// specialized buckets (cache_read, cache_write, reasoning) are accounted for.
 func setOpenAIUsageRemainder(details map[string]any, bucket string, total, accounted int) {
 	if bucket == "" {
 		return
@@ -975,7 +975,7 @@ func setOpenAIUsageRemainder(details map[string]any, bucket string, total, accou
 //
 //	"usage": {
 //	  "input_tokens": 2006,
-//	  "input_tokens_details": {"cached_tokens": 1920},
+//	  "input_tokens_details": {"cached_tokens": 1920, "cache_write_tokens": 64},
 //	  "output_tokens": 300,
 //	  "output_tokens_details": {"reasoning_tokens": 64},
 //	  "total_tokens": 2306
@@ -1019,11 +1019,18 @@ func buildOpenAIUsage(usageMap map[string]any, serviceTier string) usageInfo {
 	// completion_tokens and have no distinct price dimension, so the cost engine
 	// charges them at the default output rate via the remainder.
 	inputTokenDetails := map[string]any{}
-	var cacheRead, reasoning int
+	var cacheRead, cacheWrite, reasoning int
 	if d := getNested(inDetailsKey); d != nil {
 		if v := getInt(d, "cached_tokens"); v > 0 {
 			cacheRead = v
 			inputTokenDetails[cacheReadKey] = v
+		}
+		// ponytail: tiered writes stay in the tier remainder because price maps
+		// often lack <tier>_cache_write and the cost engine would fall back to
+		// the base rate. Emit them once the cost engine falls back to the tier.
+		if v := getInt(d, "cache_write_tokens"); v > 0 && bucket == "" {
+			cacheWrite = v
+			inputTokenDetails["cache_write"] = v
 		}
 		if v := getInt(d, "audio_tokens"); v > 0 {
 			inputTokenDetails["audio"] = v
@@ -1039,7 +1046,7 @@ func buildOpenAIUsage(usageMap map[string]any, serviceTier string) usageInfo {
 			outputTokenDetails["audio"] = v
 		}
 	}
-	setOpenAIUsageRemainder(inputTokenDetails, bucket, input, cacheRead)
+	setOpenAIUsageRemainder(inputTokenDetails, bucket, input, cacheRead+cacheWrite)
 	setOpenAIUsageRemainder(outputTokenDetails, bucket, output, reasoning)
 
 	um := map[string]any{}
