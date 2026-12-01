@@ -616,11 +616,12 @@ const (
 	OnlineEvaluatorTypeLlm           OnlineEvaluatorType = "llm"
 	OnlineEvaluatorTypeCode          OnlineEvaluatorType = "code"
 	OnlineEvaluatorTypeDecisionModel OnlineEvaluatorType = "decision_model"
+	OnlineEvaluatorTypeTrajectory    OnlineEvaluatorType = "trajectory"
 )
 
 func (r OnlineEvaluatorType) IsKnown() bool {
 	switch r {
-	case OnlineEvaluatorTypeLlm, OnlineEvaluatorTypeCode, OnlineEvaluatorTypeDecisionModel:
+	case OnlineEvaluatorTypeLlm, OnlineEvaluatorTypeCode, OnlineEvaluatorTypeDecisionModel, OnlineEvaluatorTypeTrajectory:
 		return true
 	}
 	return false
@@ -892,8 +893,8 @@ type OnlineEvaluatorSpendParams struct {
 	// Filter grouped results to evaluators, projects, or datasets tagged with all
 	// supplied tag value IDs. Only valid with group_by.
 	TagValueID param.Field[[]string] `query:"tag_value_id"`
-	// Filter grouped results by evaluator type: 'llm', 'code' or 'decision_model'.
-	// Only valid with group_by.
+	// Filter grouped results by evaluator type: 'llm', 'code', 'decision_model' or
+	// 'trajectory'. Only valid with group_by.
 	Type param.Field[string] `query:"type"`
 }
 

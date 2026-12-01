@@ -37,7 +37,7 @@ var onlineEvaluatorsCreate = requestflag.WithInnerFlags(cli.Command{
 		},
 		&requestflag.Flag[string]{
 			Name:     "type",
-			Usage:    `Allowed values: "llm", "code", "decision_model".`,
+			Usage:    `Allowed values: "llm", "code", "decision_model", "trajectory".`,
 			BodyPath: "type",
 		},
 	},
@@ -278,7 +278,7 @@ var onlineEvaluatorsSpend = cli.Command{
 		},
 		&requestflag.Flag[string]{
 			Name:      "type",
-			Usage:     "Filter grouped results by evaluator type: 'llm', 'code' or 'decision_model'. Only valid with group_by.",
+			Usage:     "Filter grouped results by evaluator type: 'llm', 'code', 'decision_model' or 'trajectory'. Only valid with group_by.",
 			QueryPath: "type",
 		},
 	},
