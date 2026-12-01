@@ -99,7 +99,7 @@ func run() error {
 	// Example 1: Simple message
 	fmt.Println("1. Simple message:")
 	msg1, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-		Model: anthropic.Model("claude-sonnet-4-5-20250929"),
+		Model: anthropic.Model("claude-haiku-4-5-20251001"),
 		Messages: []anthropic.MessageParam{
 			anthropic.NewUserMessage(anthropic.ContentBlockParamUnion{
 				OfText: &anthropic.TextBlockParam{
@@ -125,7 +125,7 @@ func run() error {
 	// Example 2: Message with system prompt
 	fmt.Println("2. Message with system prompt:")
 	msg2, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-		Model: anthropic.Model("claude-sonnet-4-5-20250929"),
+		Model: anthropic.Model("claude-haiku-4-5-20251001"),
 		System: []anthropic.TextBlockParam{
 			{Text: "You are a helpful assistant that provides concise answers."},
 		},

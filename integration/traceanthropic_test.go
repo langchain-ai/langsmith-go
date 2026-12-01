@@ -17,7 +17,7 @@ import (
 	"github.com/langchain-ai/langsmith-go/instrumentation/traceanthropic"
 )
 
-const testAnthropicModel = "claude-sonnet-4-5-20250929"
+const testAnthropicModel = "claude-haiku-4-5-20251001"
 
 // Hardcoded run names per test type for identifying traces in the shared integration project.
 const (
