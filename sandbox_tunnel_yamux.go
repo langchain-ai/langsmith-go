@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -16,14 +17,30 @@ type yamuxSession struct {
 	writeMu   sync.Mutex
 	closed    bool
 	closeOnce sync.Once
+	done      chan struct{}
+
+	// The WebSocket below sends no pings of its own, so a connection cut
+	// without a close (proxy restart, sandbox migration) is only noticed when
+	// no frame, including PING ACKs, arrives for interval + timeout.
+	keepAliveInterval time.Duration
+	keepAliveTimeout  time.Duration
+	lastRecv          atomic.Int64 // UnixNano of the last frame received
 }
 
 func newYamuxSession(conn io.ReadWriteCloser) *yamuxSession {
+	return newYamuxSessionWithKeepAlive(conn, 30*time.Second, 20*time.Second)
+}
+
+func newYamuxSessionWithKeepAlive(conn io.ReadWriteCloser, interval, timeout time.Duration) *yamuxSession {
 	s := &yamuxSession{
-		conn:    conn,
-		streams: make(map[uint32]*yamuxStream),
-		nextID:  1,
+		conn:              conn,
+		streams:           make(map[uint32]*yamuxStream),
+		nextID:            1,
+		done:              make(chan struct{}),
+		keepAliveInterval: interval,
+		keepAliveTimeout:  timeout,
 	}
+	s.lastRecv.Store(time.Now().UnixNano())
 	go s.readLoop()
 	go s.keepAliveLoop()
 	return s
@@ -53,7 +70,14 @@ func (s *yamuxSession) openStream() (*yamuxStream, error) {
 	return stream, nil
 }
 
-func (s *yamuxSession) close() {
+// close shuts the session down gracefully, sending GO_AWAY first.
+func (s *yamuxSession) close() { s.shutdown(true) }
+
+// abort shuts down a dead session without writing to it: a write on a dead
+// connection can block, and nothing may wait on it.
+func (s *yamuxSession) abort() { s.shutdown(false) }
+
+func (s *yamuxSession) shutdown(graceful bool) {
 	s.closeOnce.Do(func() {
 		s.mu.Lock()
 		s.closed = true
@@ -61,7 +85,12 @@ func (s *yamuxSession) close() {
 			stream.receiveRST()
 		}
 		s.mu.Unlock()
-		_ = s.sendFrame(yamuxTypeGoAway, 0, 0, 0)
+		close(s.done)
+		if graceful {
+			_ = s.sendFrame(yamuxTypeGoAway, 0, 0, 0)
+		} else if a, ok := s.conn.(interface{ abort() }); ok {
+			a.abort() // unblocks pending reads and writes
+		}
 		_ = s.conn.Close()
 	})
 }
@@ -70,9 +99,10 @@ func (s *yamuxSession) readLoop() {
 	header := make([]byte, yamuxHeaderSize)
 	for {
 		if _, err := io.ReadFull(s.conn, header); err != nil {
-			s.close()
+			s.abort()
 			return
 		}
+		s.lastRecv.Store(time.Now().UnixNano())
 		msgType := header[1]
 		flags := binary.BigEndian.Uint16(header[2:4])
 		streamID := binary.BigEndian.Uint32(header[4:8])
@@ -83,7 +113,7 @@ func (s *yamuxSession) readLoop() {
 			payload := make([]byte, length)
 			if length > 0 {
 				if _, err := io.ReadFull(s.conn, payload); err != nil {
-					s.close()
+					s.abort()
 					return
 				}
 			}
@@ -95,7 +125,7 @@ func (s *yamuxSession) readLoop() {
 				_ = s.sendFrame(yamuxTypePing, yamuxFlagACK, 0, length)
 			}
 		case yamuxTypeGoAway:
-			s.close()
+			s.abort()
 			return
 		}
 	}
@@ -134,17 +164,39 @@ func (s *yamuxSession) handleWindowUpdate(flags uint16, streamID uint32, delta u
 }
 
 func (s *yamuxSession) keepAliveLoop() {
-	ticker := time.NewTicker(30 * time.Second)
-	defer ticker.Stop()
 	var ping uint32
-	for range ticker.C {
-		if s.isClosed() {
+	var pingInFlight atomic.Bool
+	nextPing := time.Now().Add(s.keepAliveInterval)
+	for {
+		// Wake for the next PING or the moment the session would count as
+		// dead, whichever comes first.
+		deadline := time.Unix(0, s.lastRecv.Load()).Add(s.keepAliveInterval + s.keepAliveTimeout)
+		wake := nextPing
+		if deadline.Before(wake) {
+			wake = deadline
+		}
+		select {
+		case <-s.done:
+			return
+		case <-time.After(time.Until(wake)):
+		}
+		now := time.Now()
+		if now.After(time.Unix(0, s.lastRecv.Load()).Add(s.keepAliveInterval + s.keepAliveTimeout)) {
+			s.abort()
 			return
 		}
-		ping++
-		if err := s.sendFrame(yamuxTypePing, yamuxFlagSYN, 0, ping); err != nil {
-			s.close()
-			return
+		if now.Before(nextPing) {
+			continue
+		}
+		nextPing = now.Add(s.keepAliveInterval)
+		// Send off this goroutine so a PING stuck behind a blocked write
+		// cannot stop the deadline check.
+		if pingInFlight.CompareAndSwap(false, true) {
+			ping++
+			go func(id uint32) {
+				defer pingInFlight.Store(false)
+				_ = s.sendFrame(yamuxTypePing, yamuxFlagSYN, 0, id)
+			}(ping)
 		}
 	}
 }

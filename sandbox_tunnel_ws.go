@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"time"
 
 	"golang.org/x/net/websocket"
 )
@@ -65,4 +66,10 @@ func (s *webSocketByteStream) Write(p []byte) (int, error) {
 
 func (s *webSocketByteStream) Close() error {
 	return s.ws.Close()
+}
+
+// abort makes pending and future reads and writes fail at once, without
+// waiting for a writer stuck on a dead connection.
+func (s *webSocketByteStream) abort() {
+	_ = s.ws.SetDeadline(time.Now())
 }
