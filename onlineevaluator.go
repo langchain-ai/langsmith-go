@@ -633,6 +633,8 @@ type OnlineLlmEvaluator struct {
 	CorrectionsDatasetID string `json:"corrections_dataset_id"`
 	EvaluatorID          string `json:"evaluator_id"`
 	NumFewShotExamples   int64  `json:"num_few_shot_examples"`
+	// Model Configuration ID
+	PlaygroundSettingsID string `json:"playground_settings_id"`
 	PromptID             string `json:"prompt_id"`
 	PromptRepoHandle     string `json:"prompt_repo_handle"`
 	// Derived from the evaluator's run rules — shared across all rules on this
@@ -651,6 +653,7 @@ type onlineLlmEvaluatorJSON struct {
 	CorrectionsDatasetID  apijson.Field
 	EvaluatorID           apijson.Field
 	NumFewShotExamples    apijson.Field
+	PlaygroundSettingsID  apijson.Field
 	PromptID              apijson.Field
 	PromptRepoHandle      apijson.Field
 	UseCorrectionsDataset apijson.Field
