@@ -1015,7 +1015,7 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith sandboxes snapshot get` | Get a snapshot by ID or Docker-style reference |
 | `langsmith sandboxes snapshot list` | List snapshots |
 | `langsmith sandboxes snapshots retrieve-by-name` | Get a snapshot name and every tag under it, with the snapshot each tag resolves to. |
-| `langsmith sandboxes ssh-setup` | Upload your SSH public key and configure ~/.ssh/config for a sandbox |
+| `langsmith sandboxes ssh-setup` | Add your SSH public key to a sandbox and configure ~/.ssh/config |
 | `langsmith sandboxes start` | Start a stopped sandbox |
 | `langsmith sandboxes stop` | Stop a running sandbox (preserves data) |
 | `langsmith sandboxes tunnel` | Create a TCP tunnel to a service inside a sandbox |

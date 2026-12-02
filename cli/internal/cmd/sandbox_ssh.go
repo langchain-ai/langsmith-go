@@ -21,13 +21,17 @@ type sandboxSSHSetupInput struct {
 
 var sandboxSSHSetupCommand = structured.Command[*sandboxSSHSetupInput]{
 	Use:   "ssh-setup <name>",
-	Short: "Upload your SSH public key and configure ~/.ssh/config for a sandbox",
-	Long: `Upload your SSH public key to a running sandbox so you can connect
+	Short: "Add your SSH public key to a sandbox and configure ~/.ssh/config",
+	Long: `Add your SSH public key to a running sandbox so you can connect
 with standard SSH tools (ssh, scp, rsync, sftp).
 
-This command uploads your key, fetches the host key, writes a
-~/.ssh/config block, and configures known_hosts — so you can
-immediately connect with: ssh sandbox-<name>
+This command adds your key to /root/.ssh/authorized_keys, fetches the
+host key, writes a ~/.ssh/config block, and configures known_hosts — so
+you can immediately connect with: ssh sandbox-<name>
+
+Keys already in authorized_keys are kept, so several people or services
+can set up SSH to the same sandbox, and running it again with the same
+key changes nothing.
 
 Examples:
   langsmith sandboxes ssh-setup my-sandbox
@@ -74,9 +78,8 @@ func runSSHSetup(cmd *cobra.Command, name, identity string) error {
 		fmt.Fprintln(os.Stderr, "Warning: sshd does not appear to be running in the sandbox. SSH connections will likely not work.")
 	}
 
-	// Upload to /root/.ssh/authorized_keys via the sandbox upload endpoint.
-	if err := uploadAuthorizedKeys(ctx, c, name, pubkey); err != nil {
-		return fmt.Errorf("uploading public key: %w", err)
+	if err := authorizeKey(ctx, c, name, pubkey); err != nil {
+		return fmt.Errorf("adding public key: %w", err)
 	}
 
 	// Fetch the host key from the sandbox.
@@ -107,7 +110,7 @@ func runSSHSetup(cmd *cobra.Command, name, identity string) error {
 		return fmt.Errorf("updating ssh config: %w", err)
 	}
 
-	fmt.Fprintf(os.Stderr, "Key uploaded (%s). Connect with:\n  ssh %s\n", pubkeyPath, hostAlias)
+	fmt.Fprintf(os.Stderr, "Key added (%s). Connect with:\n  ssh %s\n", pubkeyPath, hostAlias)
 
 	return nil
 }
@@ -270,10 +273,50 @@ func resolvePublicKey(explicit string) (string, error) {
 		strings.Join(candidates, ", "))
 }
 
-// uploadAuthorizedKeys uploads the public key to the sandbox's
-// /root/.ssh/authorized_keys via the SDK runtime file helper.
-func uploadAuthorizedKeys(ctx context.Context, c *client.Client, name string, pubkey []byte) error {
-	return c.SDK.Sandboxes.Boxes.WriteFile(ctx, name, "/root/.ssh/authorized_keys", pubkey)
+// sandboxSSHDir is the SSH directory of the user the ~/.ssh/config block
+// logs in as (root).
+const sandboxSSHDir = "/root/.ssh"
+
+// authorizeKeyScript adds the key $1 to authorized_keys in the directory $2.
+// It keeps the keys already there and skips a key that is already present,
+// so callers setting up SSH to the same
+// sandbox don't lock each other out. The key is an argument, never part of
+// the script text. flock serializes concurrent writers where the image has it.
+const authorizeKeyScript = `set -eu
+key="$1"; dir="$2"; f="$dir/authorized_keys"
+umask 077
+mkdir -p "$dir"
+chmod 700 "$dir"
+if command -v flock >/dev/null 2>&1; then
+  exec 9>"$dir/.authorized_keys.lock"
+  flock -w 30 9 || true
+fi
+touch "$f"
+if ! grep -qxF -- "$key" "$f"; then
+  if [ -s "$f" ] && [ -n "$(tail -c 1 "$f")" ]; then printf '\n' >> "$f"; fi
+  printf '%s\n' "$key" >> "$f"
+fi
+chmod 600 "$f"`
+
+// authorizeKeyCommand returns the argv that adds pubkey to authorized_keys
+// in dir.
+func authorizeKeyCommand(pubkey []byte, dir string) []string {
+	return []string{"sh", "-c", authorizeKeyScript, "sh", string(pubkey), dir}
+}
+
+// authorizeKey adds the public key to the sandbox's /root/.ssh/authorized_keys.
+func authorizeKey(ctx context.Context, c *client.Client, name string, pubkey []byte) error {
+	if len(pubkey) == 0 || bytes.ContainsAny(pubkey, "\r\n") {
+		return fmt.Errorf("public key must be a single non-empty line")
+	}
+	result, err := sandboxExec(ctx, c, name, authorizeKeyCommand(pubkey, sandboxSSHDir))
+	if err != nil {
+		return err
+	}
+	if result.ExitCode != 0 {
+		return fmt.Errorf("exit code %d: %s", result.ExitCode, strings.TrimSpace(result.Stderr))
+	}
+	return nil
 }
 
 // isSSHDRunning checks whether sshd is listening on port 22 inside the sandbox.
@@ -294,7 +337,11 @@ type execResult struct {
 // sandboxExec runs a command inside the sandbox via the /execute endpoint.
 func sandboxExec(ctx context.Context, c *client.Client, name string, command []string) (*execResult, error) {
 	result, err := c.SDK.Sandboxes.Boxes.Run(ctx, name, langsmith.SandboxBoxRunParams{
-		Command: langsmith.F(sandboxShellCommand(command)),
+		// Argv runs the program directly, so images without bash work. SSH
+		// setup acts for the root login the ~/.ssh/config block uses, whatever
+		// the sandbox's default user is, so it runs as uid 0.
+		Argv:      langsmith.F(command),
+		RunConfig: langsmith.F(langsmith.SandboxRunConfig{User: langsmith.F("0")}),
 	})
 	if err != nil {
 		return nil, err
