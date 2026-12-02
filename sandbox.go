@@ -26,12 +26,14 @@ import (
 // automatically. You should not instantiate this service directly, and instead use
 // the [NewSandboxService] method instead.
 type SandboxService struct {
-	Options    []option.RequestOption
-	Boxes      *SandboxBoxService
-	Volumes    *SandboxVolumeService
-	Registries *SandboxRegistryService
-	Snapshots  *SandboxSnapshotService
-	Browsers   *SandboxBrowserService
+	Options        []option.RequestOption
+	CommandHistory *SandboxCommandHistoryService
+	NetworkLogs    *SandboxNetworkLogService
+	Boxes          *SandboxBoxService
+	Volumes        *SandboxVolumeService
+	Registries     *SandboxRegistryService
+	Snapshots      *SandboxSnapshotService
+	Browsers       *SandboxBrowserService
 }
 
 // NewSandboxService generates a new service that applies the given options to each
@@ -40,6 +42,8 @@ type SandboxService struct {
 func NewSandboxService(opts ...option.RequestOption) (r *SandboxService) {
 	r = &SandboxService{}
 	r.Options = opts
+	r.CommandHistory = NewSandboxCommandHistoryService(opts...)
+	r.NetworkLogs = NewSandboxNetworkLogService(opts...)
 	r.Boxes = NewSandboxBoxService(opts...)
 	r.Volumes = NewSandboxVolumeService(opts...)
 	r.Registries = NewSandboxRegistryService(opts...)
