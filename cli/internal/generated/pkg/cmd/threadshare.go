@@ -37,7 +37,7 @@ var threadsShareCreate = cli.Command{
 
 var threadsShareRetrieve = cli.Command{
 	Name:    "retrieve",
-	Usage:   "Returns the share token for a thread. The token is omitted when the thread is\nnot shared. Gated on runs:share so the control's state matches the control's\npermission.",
+	Usage:   "Returns the share token for a thread. The token is omitted when the thread is\nnot shared. Gated on runs:create-public-link so the control's state matches the\ncontrol's permission.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{

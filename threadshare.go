@@ -50,8 +50,8 @@ func (r *ThreadShareService) New(ctx context.Context, threadID string, body Thre
 }
 
 // Returns the share token for a thread. The token is omitted when the thread is
-// not shared. Gated on runs:share so the control's state matches the control's
-// permission.
+// not shared. Gated on runs:create-public-link so the control's state matches the
+// control's permission.
 func (r *ThreadShareService) Get(ctx context.Context, threadID string, query ThreadShareGetParams, opts ...option.RequestOption) (res *ThreadShareGetResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if threadID == "" {
