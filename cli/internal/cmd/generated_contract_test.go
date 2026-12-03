@@ -163,28 +163,33 @@ func TestGeneratedCommandContracts(t *testing.T) {
 	for _, resource := range generatedResources() {
 		for _, c := range tests[resource.Name].Contract {
 			t.Run(resource.Name+"/"+c.Name, func(t *testing.T) {
-				const caseEnv = "LANGSMITH_CLI_CONTRACT_CASE"
-				if os.Getenv(caseEnv) == t.Name() {
-					runGeneratedContractCase(t, resource.Name, c)
-					return
-				}
-
-				// Each CLI invocation starts with fresh generated flag state.
-				executable, err := os.Executable()
-				if err != nil {
-					t.Fatal(err)
-				}
-				parts := strings.Split(t.Name(), "/")
-				for i, part := range parts {
-					parts[i] = "^" + regexp.QuoteMeta(part) + "$"
-				}
-				child := exec.CommandContext(t.Context(), executable, "-test.run="+strings.Join(parts, "/"))
-				child.Env = append(os.Environ(), caseEnv+"="+t.Name())
-				if out, err := child.CombinedOutput(); err != nil {
-					t.Fatalf("contract case: %v\n%s", err, out)
-				}
+				inFreshProcess(t, func(t *testing.T) { runGeneratedContractCase(t, resource.Name, c) })
 			})
 		}
+	}
+}
+
+// inFreshProcess runs body in a child test process, so the generated tree's
+// global flag state starts fresh, as it does for each CLI invocation.
+func inFreshProcess(t *testing.T, body func(t *testing.T)) {
+	t.Helper()
+	const childEnv = "LANGSMITH_CLI_CHILD_TEST"
+	if os.Getenv(childEnv) == t.Name() {
+		body(t)
+		return
+	}
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := strings.Split(t.Name(), "/")
+	for i, part := range parts {
+		parts[i] = "^" + regexp.QuoteMeta(part) + "$"
+	}
+	child := exec.CommandContext(t.Context(), executable, "-test.run="+strings.Join(parts, "/"))
+	child.Env = append(os.Environ(), childEnv+"="+t.Name())
+	if out, err := child.CombinedOutput(); err != nil {
+		t.Fatalf("child test: %v\n%s", err, out)
 	}
 }
 

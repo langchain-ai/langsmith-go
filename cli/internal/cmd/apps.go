@@ -81,8 +81,10 @@ var appsExcludedFiles = map[string]bool{
 
 func newAppsCmd() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "apps",
-		Short: "Build, upload, and manage Custom Apps",
+		Use: "apps",
+		// The generated custom-apps commands (get) mount here.
+		Aliases: []string{"custom-apps"},
+		Short:   "Build, upload, and manage Custom Apps",
 		Long: `Build, upload, and manage Custom Apps — UIs you build locally against the
 LangSmith API and run inside LangSmith.
 
@@ -96,10 +98,11 @@ Examples:
   langsmith apps push
   langsmith apps pull my-app
   langsmith apps list
+  langsmith apps get my-app --include-files
   langsmith apps delete my-app --yes
 
 "init" and "pull" create a new directory named after the app. Except
-init/pull/list/delete, these act on the current directory — cd into your
+init/pull/list/get/delete, these act on the current directory — cd into your
 app's directory first.
 
 Apps shared with your organization are visible from every workspace in it.

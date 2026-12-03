@@ -48,6 +48,7 @@ type Client struct {
 	Commits          *CommitService
 	Settings         *SettingService
 	Issues           *IssueService
+	CustomApps       *CustomAppService
 	Sandboxes        *SandboxService
 
 	tracingClient *langsmithtracing.TracingClient
@@ -124,6 +125,7 @@ func NewClient(opts ...option.RequestOption) (r *Client) {
 	r.Commits = NewCommitService(opts...)
 	r.Settings = NewSettingService(opts...)
 	r.Issues = NewIssueService(opts...)
+	r.CustomApps = NewCustomAppService(opts...)
 	r.Sandboxes = NewSandboxService(opts...)
 
 	return

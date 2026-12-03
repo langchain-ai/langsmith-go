@@ -42,11 +42,13 @@ func generatedResources() []*cli.Command {
 const generatedAnnotation = "langsmith/generated-resource"
 
 // generatedOperationNames gives a command name to generated operations named
-// after an SDK method that reads badly as a command, keyed by
-// "<resource> <operation>". The SDK method keeps its name.
+// after an SDK method that reads badly as a command, or that doesn't match the
+// hand-written group they mount under, keyed by "<resource> <operation>". The
+// SDK method keeps its name.
 var generatedOperationNames = map[string]string{
 	"annotation-queues annotation-queues":          "create",
 	"annotation-queues retrieve-annotation-queues": "list",
+	"custom-apps retrieve":                         "get",
 }
 
 // operationCommandName returns the command name of a generated operation.
@@ -490,9 +492,13 @@ func applyGeneratedJSONFlag(args []string, valueFlags map[string]bool) ([]string
 // With ifNotExists, a create operation the API rejects with 409 instead runs
 // its lookup from generatedIfNotExists and prints the existing resource. When
 // the lookup fails too, the 409 is reported.
+//
+// `apps get` also takes an app name, which resolveGeneratedCustomApp turns
+// into its ID.
 func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest []string, flags globalFlags, jq string, ifNotExists bool) error {
 	argv := []string{"langsmith"}
 	help := isHelpInvocation(rest)
+	customAppName := ""
 	if !help {
 		opts, err := resolveAuthenticatedOptions(flags)
 		if err != nil {
@@ -511,6 +517,9 @@ func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest [
 			}
 		}
 		if rest, err = resolveGeneratedProject(cmd.Context(), resource, rest, opts); err != nil {
+			return err
+		}
+		if rest, customAppName, err = resolveGeneratedCustomApp(cmd.Context(), resource, rest, opts); err != nil {
 			return err
 		}
 	}
@@ -546,7 +555,8 @@ func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest [
 	}
 	if err != nil {
 		printGeneratedError(cmd.ErrOrStderr(), err)
-		if hint := generatedNotFoundHint(cmd.Root(), err, resource, path, rest); hint != "" {
+		hint := generatedNotFoundHint(cmd.Root(), err, resource, path, rest)
+		if hint = customAppsGetNotFoundHint(hint, err, resource, rest, customAppName); hint != "" {
 			fmt.Fprintln(cmd.ErrOrStderr(), "hint: "+hint)
 		}
 		exitGenerated(generatedExitCode(cmd.ErrOrStderr(), err, jq != "" || argsRequestJSON(rest)))

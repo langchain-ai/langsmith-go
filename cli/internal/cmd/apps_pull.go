@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
+	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
 	"github.com/langchain-ai/langsmith-go/cli/internal/output"
 	"github.com/spf13/cobra"
 )
@@ -110,11 +111,31 @@ func resolveCustomApp(ctx context.Context, c *client.Client, nameOrID string) (*
 	return resolveCustomAppInScope(ctx, c, nameOrID, "")
 }
 
+// resolveCustomAppIncludingUndeployed is resolveCustomApp that also finds apps
+// saved but never deployed, which the default list leaves out. Deployed apps
+// are matched first, so a name means the same app as in `apps list`,
+// `apps pull` and `apps delete`; a draft is found only when no deployed app
+// matches. Servers that predate deployment state ignore the parameter and list
+// every app.
+func resolveCustomAppIncludingUndeployed(ctx context.Context, c *client.Client, nameOrID string) (*customApp, error) {
+	app, err := resolveCustomApp(ctx, c, nameOrID)
+	// Retry only when the list matched nothing, not when the request failed.
+	if err == nil || exitcode.For(err) != exitcode.NotFound || client.HTTPStatus(err) != 0 {
+		return app, err
+	}
+	return resolveCustomAppFromList(ctx, c, c.CustomAppsPath()+"?include_undeployed=true", nameOrID, "")
+}
+
 // resolveCustomAppInScope filters by tier.
 // Workspace tier is preferred.
 func resolveCustomAppInScope(ctx context.Context, c *client.Client, nameOrID, scope string) (*customApp, error) {
+	return resolveCustomAppFromList(ctx, c, c.CustomAppsPath(), nameOrID, scope)
+}
+
+// resolveCustomAppFromList matches nameOrID against the apps listPath returns.
+func resolveCustomAppFromList(ctx context.Context, c *client.Client, listPath, nameOrID, scope string) (*customApp, error) {
 	var apps []customApp
-	if err := c.RawGet(ctx, c.CustomAppsPath(), &apps); err != nil {
+	if err := c.RawGet(ctx, listPath, &apps); err != nil {
 		return nil, fmt.Errorf("looking up custom app %q: %w", nameOrID, err)
 	}
 

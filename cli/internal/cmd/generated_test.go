@@ -639,6 +639,7 @@ func TestGeneratedNotFoundNamesListCommand(t *testing.T) {
 		{"get by ID", []string{"datasets", "update", "--dataset-id", "11111111-1111-1111-1111-111111111111", "--name", "x"}, true, "Run `langsmith datasets list` to find valid IDs."},
 		{"standalone resource", []string{"prompt-webhooks", "retrieve", "--webhook-id", "11111111-1111-1111-1111-111111111111"}, true, "Run `langsmith prompt-webhooks list` to find valid IDs."},
 		{"list with required flags", []string{"annotation-queues", "items", "update", "--queue-id", "22222222-2222-2222-2222-222222222222", "--item-id", "11111111-1111-1111-1111-111111111111"}, true, "Run `langsmith annotation-queues items list --queue-id 22222222-2222-2222-2222-222222222222 --status <status>` to find valid IDs."},
+		{"hand-written list", []string{"apps", "get", "--custom-app-id", "11111111-1111-1111-1111-111111111111"}, true, "Run `langsmith apps list` to find valid IDs. A self-hosted release from before the v2 custom apps routes also answers 404 here."},
 		{"list", []string{"prompt-webhooks", "list"}, false, ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

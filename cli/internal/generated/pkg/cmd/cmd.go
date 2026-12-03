@@ -413,6 +413,14 @@ func init() {
 				},
 			},
 			{
+				Name:     "custom-apps",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&customAppsRetrieve,
+				},
+			},
+			{
 				Name:     "sandboxes",
 				Category: "API RESOURCE",
 				Suggest:  true,

@@ -869,6 +869,7 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith api ls` | List available API endpoints from the OpenAPI spec |
 | `langsmith apps delete` | Delete a custom app by ID or name *(confirms)* |
 | `langsmith apps dev` | Run the current directory's custom app locally in a real sandbox |
+| `langsmith apps get` | Returns a custom app without its files. |
 | `langsmith apps init` | Scaffold a starter custom app in a new directory named after the app |
 | `langsmith apps list` | List custom apps |
 | `langsmith apps pull` | Download a custom app's source into a new directory *(confirms)* |
