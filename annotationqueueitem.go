@@ -662,10 +662,17 @@ func (r annotationQueueItemGetCountResponseJSON) RawJSON() string {
 }
 
 type AnnotationQueueItemGetPlacementResponse struct {
-	Cursor   string                                          `json:"cursor"`
-	ItemType AnnotationQueueItemGetPlacementResponseItemType `json:"item_type"`
-	Position int64                                           `json:"position"`
-	Section  AnnotationQueueItemGetPlacementResponseSection  `json:"section"`
+	// Cursor for the items list with status=archived and, when has_unresolved_keys is
+	// true, agreement=disagreed&has_unresolved_keys=true, otherwise
+	// has_unresolved_keys=false. Null opens the first page.
+	AgreementCursor string `json:"agreement_cursor" api:"nullable"`
+	Cursor          string `json:"cursor"`
+	// Whether an archived item has a disagreed rubric key with no final answer.
+	// Omitted unless the item is archived and multi-reviewer queues are on.
+	HasUnresolvedKeys bool                                            `json:"has_unresolved_keys"`
+	ItemType          AnnotationQueueItemGetPlacementResponseItemType `json:"item_type"`
+	Position          int64                                           `json:"position"`
+	Section           AnnotationQueueItemGetPlacementResponseSection  `json:"section"`
 	// For an item in needs_others_review, the cursor that opens it in
 	// waiting_on_others instead, for clients that show that list in its place. Null
 	// opens the first page; null for every other section.
@@ -676,7 +683,9 @@ type AnnotationQueueItemGetPlacementResponse struct {
 // annotationQueueItemGetPlacementResponseJSON contains the JSON metadata for the
 // struct [AnnotationQueueItemGetPlacementResponse]
 type annotationQueueItemGetPlacementResponseJSON struct {
+	AgreementCursor       apijson.Field
 	Cursor                apijson.Field
+	HasUnresolvedKeys     apijson.Field
 	ItemType              apijson.Field
 	Position              apijson.Field
 	Section               apijson.Field
@@ -884,10 +893,9 @@ type AnnotationQueueItemListParams struct {
 	Cursor param.Field[string] `query:"cursor"`
 	// Pagination direction. backward requires cursor
 	Direction param.Field[AnnotationQueueItemListParamsDirection] `query:"direction"`
-	// Only completed items that do (true) or do not (false) still have a disagreed
-	// rubric key with no final answer. Items with no agreement result match neither
-	// value. Returns 501 unless multi-reviewer queues are on for the workspace.
-	// Requires status=archived
+	// true: only completed items with a disagreed rubric key that has no final answer.
+	// false: every other completed item. Returns 501 unless multi-reviewer queues are
+	// on for the workspace. Requires status=archived
 	HasUnresolvedKeys param.Field[bool] `query:"has_unresolved_keys"`
 	// Filter to RUN or THREAD
 	ItemType param.Field[AnnotationQueueItemListParamsItemType] `query:"item_type"`
@@ -1021,10 +1029,9 @@ type AnnotationQueueItemGetCountParams struct {
 	Agreement param.Field[AnnotationQueueItemGetCountParamsAgreement] `query:"agreement"`
 	// Archived strictly before this time. Only used when status=archived
 	EndTime param.Field[string] `query:"end_time"`
-	// Count only completed items that do (true) or do not (false) still have a
-	// disagreed rubric key with no final answer. Items with no agreement result match
-	// neither value. Returns 501 unless multi-reviewer queues are on for the
-	// workspace. Requires status=archived
+	// true: count only completed items with a disagreed rubric key that has no final
+	// answer. false: count every other completed item. Returns 501 unless
+	// multi-reviewer queues are on for the workspace. Requires status=archived
 	HasUnresolvedKeys param.Field[bool] `query:"has_unresolved_keys"`
 	// Trace started at or before this time
 	MaxStartTime param.Field[time.Time] `query:"max_start_time" format:"date-time"`

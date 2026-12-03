@@ -135,7 +135,7 @@ var annotationQueuesItemsList = cli.Command{
 		},
 		&requestflag.Flag[bool]{
 			Name:      "has-unresolved-keys",
-			Usage:     "Only completed items that do (true) or do not (false) still have a disagreed rubric key with no final answer. Items with no agreement result match neither value. Returns 501 unless multi-reviewer queues are on for the workspace. Requires status=archived",
+			Usage:     "true: only completed items with a disagreed rubric key that has no final answer. false: every other completed item. Returns 501 unless multi-reviewer queues are on for the workspace. Requires status=archived",
 			QueryPath: "has_unresolved_keys",
 		},
 		&requestflag.Flag[string]{
@@ -239,7 +239,7 @@ var annotationQueuesItemsRetrieveCount = cli.Command{
 		},
 		&requestflag.Flag[bool]{
 			Name:      "has-unresolved-keys",
-			Usage:     "Count only completed items that do (true) or do not (false) still have a disagreed rubric key with no final answer. Items with no agreement result match neither value. Returns 501 unless multi-reviewer queues are on for the workspace. Requires status=archived",
+			Usage:     "true: count only completed items with a disagreed rubric key that has no final answer. false: count every other completed item. Returns 501 unless multi-reviewer queues are on for the workspace. Requires status=archived",
 			QueryPath: "has_unresolved_keys",
 		},
 		&requestflag.Flag[any]{
