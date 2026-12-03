@@ -185,7 +185,7 @@ langsmith traces stats --project my-app --last-n-minutes 1440 --compare-last-n-m
 
 ## Debug a failure
 
-Start with `investigate`: one call returns the project's health against a baseline, failures grouped by step and error with evidence trace IDs, related open issues, and the next commands to run (`.next`). After a fix ships, `verify` checks that those failures stopped. To dig in by hand, list failed traces, open one with its inputs, outputs and errors, then drill into the failing run. For a conversation, read the thread's messages. To keep a failing case as a regression test, add its run to a dataset with `examples create --from-run <run-id> --skip-duplicates` (see [Datasets and examples](#datasets-and-examples)).
+Start with `investigate`: one call returns the project's health against a baseline, failures grouped by step and error with evidence trace IDs, related open issues, and the next commands to run (`.next`). Before shipping a fix, `replay` re-runs a finding's failed traces against your app; after it ships, `verify` checks that those failures stopped. To dig in by hand, list failed traces, open one with its inputs, outputs and errors, then drill into the failing run. For a conversation, read the thread's messages. To keep a failing case as a regression test, add its run to a dataset with `examples create --from-run <run-id> --skip-duplicates` (see [Datasets and examples](#datasets-and-examples)).
 
 ### `langsmith investigate`
 
@@ -226,6 +226,28 @@ Usage: `langsmith verify [flags]`
 
 ```bash
 langsmith verify --project my-app --since 2026-11-10T14:00:00Z --match RateLimitError --format json
+```
+
+### `langsmith replay`
+
+Re-run failed production traces against your app to check a fix before shipping it
+
+Usage: `langsmith replay -- COMMAND [ARGS...] [flags]`
+
+| Flag | Description |
+|---|---|
+| `--project-id string` | Project (session) UUID; skips the name lookup. Mutually exclusive with --project; overrides $LANGSMITH_PROJECT |
+| `--finding int` | Replay only this finding, numbered as in investigate |
+| `--trace-ids stringSlice` | Replay these traces instead of findings (comma-separated) |
+| `--dry-run` | List the cases and their input sizes without running anything |
+| `--fail-on string` | Exit 1 when the verdict is this bad or worse: partially_fixed or not_fixed |
+| `--trace-project string` | Set LANGSMITH_PROJECT for the command so its runs are traced there |
+
+Runs the command after `--` once per evidence trace, with the trace's root inputs as JSON on stdin and LANGSMITH_REPLAY=1. Each case is fixed (the production root failed and the command now exits 0), passes, still_failing, fails_differently, timed_out or skipped. `--fail-on partially_fixed` exits 1 for CI. List the cases with `--dry-run` first: it runs your app for real.
+
+```bash
+langsmith replay --project my-app --finding 1 --dry-run --format json
+langsmith replay --project my-app --finding 1 --format json -- python replay.py
 ```
 
 ### `langsmith traces get`
@@ -971,6 +993,7 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith public runs query` | Returns all runs within the trace identified by the share token. |
 | `langsmith public runs retrieve` | Returns one run within the trace identified by the share token. |
 | `langsmith relay connect` | Serve a LangSmith relay from this machine |
+| `langsmith replay` | Re-run failed production traces against your app to check a fix before shipping it |
 | `langsmith report` | Submit feedback about the LangSmith CLI |
 | `langsmith runs create` | Queues a single run for ingestion. |
 | `langsmith runs export` | Export runs to a JSONL file (one JSON object per line) |

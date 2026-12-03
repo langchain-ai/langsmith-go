@@ -150,6 +150,7 @@ to use these now):
 	rootCmd.AddCommand(newInsightsCmd())
 	rootCmd.AddCommand(newInvestigateCmd())
 	rootCmd.AddCommand(newVerifyCmd())
+	rootCmd.AddCommand(newReplayCmd())
 	rootCmd.AddCommand(newHubCmd())
 	rootCmd.AddCommand(newAppsCmd())
 	rootCmd.AddCommand(newPromptCmd())

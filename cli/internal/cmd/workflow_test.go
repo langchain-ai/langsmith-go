@@ -29,6 +29,8 @@ type fakeWorkflowAPI struct {
 	stepErrorRates map[string][2]float64
 	issues         []map[string]any
 	issuesStatus   int
+	// roots answers run queries by ID (replay's root-run reads), keyed by run ID.
+	roots map[string]map[string]any
 	// issuesProbeStatus fails only the one-issue read past the issue cap.
 	issuesProbeStatus int
 
@@ -74,6 +76,14 @@ func (f *fakeWorkflowAPI) server() *httptest.Server {
 				h = f.healthAfter
 			}
 			_ = json.NewEncoder(w).Encode(h)
+		case r.URL.Path == "/api/v2/runs/query" && body["ids"] != nil:
+			items := []map[string]any{}
+			for _, id := range body["ids"].([]any) {
+				if root, ok := f.roots[id.(string)]; ok {
+					items = append(items, root)
+				}
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"items": items})
 		case r.URL.Path == "/api/v2/runs/query":
 			items := f.failsBefore
 			if f.isAfter(body, "min_start_time") {

@@ -89,7 +89,7 @@ sections:
           - langsmith traces stats --project my-app --last-n-minutes 1440 --compare-last-n-minutes 1440 --format json
   - title: Debug a failure
     intro: |
-      Start with `investigate`: one call returns the project's health against a baseline, failures grouped by step and error with evidence trace IDs, related open issues, and the next commands to run (`.next`). After a fix ships, `verify` checks that those failures stopped. To dig in by hand, list failed traces, open one with its inputs, outputs and errors, then drill into the failing run. For a conversation, read the thread's messages. To keep a failing case as a regression test, add its run to a dataset with `examples create --from-run <run-id> --skip-duplicates` (see [Datasets and examples](#datasets-and-examples)).
+      Start with `investigate`: one call returns the project's health against a baseline, failures grouped by step and error with evidence trace IDs, related open issues, and the next commands to run (`.next`). Before shipping a fix, `replay` re-runs a finding's failed traces against your app; after it ships, `verify` checks that those failures stopped. To dig in by hand, list failed traces, open one with its inputs, outputs and errors, then drill into the failing run. For a conversation, read the thread's messages. To keep a failing case as a regression test, add its run to a dataset with `examples create --from-run <run-id> --skip-duplicates` (see [Datasets and examples](#datasets-and-examples)).
     commands:
       - path: investigate
         flags: [--project-id, --last-n-minutes, --since, --baseline, --filter]
@@ -102,6 +102,12 @@ sections:
         note: "`--since` is when the fix went live. Each targeted failure is still_failing, fixed, inconclusive (too few runs to tell) or no_traffic; rerun an inconclusive check later."
         examples:
           - langsmith verify --project my-app --since 2026-11-10T14:00:00Z --match RateLimitError --format json
+      - path: replay
+        flags: [--project-id, --finding, --trace-ids, --dry-run, --fail-on, --trace-project]
+        note: "Runs the command after `--` once per evidence trace, with the trace's root inputs as JSON on stdin and LANGSMITH_REPLAY=1. Each case is fixed (the production root failed and the command now exits 0), passes, still_failing, fails_differently, timed_out or skipped. `--fail-on partially_fixed` exits 1 for CI. List the cases with `--dry-run` first: it runs your app for real."
+        examples:
+          - langsmith replay --project my-app --finding 1 --dry-run --format json
+          - langsmith replay --project my-app --finding 1 --format json -- python replay.py
       - path: traces get
         flags: [--project, --full, --include-io, --output]
         note: Prints every run in the trace. Use `-o` for large traces and read the file.
