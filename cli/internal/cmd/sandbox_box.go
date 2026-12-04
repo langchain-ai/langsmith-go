@@ -140,6 +140,7 @@ type sandboxCreateInput struct {
 	// explicit false overrides a snapshot that asks for nested virtualization.
 	NestedVirtualization    bool
 	NestedVirtualizationSet bool
+	Architecture            string
 
 	SandboxEnvVars []string
 	Labels         []string
@@ -179,6 +180,7 @@ var sandboxBoxDetailRender = structured.PropertyList{
 		{Label: "Memory", Template: "{{formatBytesOrDash .MemBytes}}"},
 		{Label: "Rootfs", Template: "{{formatBytesOrDash .FsCapacityBytes}}"},
 		{Label: "Snapshot", Template: "{{shortID .SnapshotID}}"},
+		{Label: "Architecture", Template: "{{.Architecture}}", OmitEmpty: true},
 		{Label: "Status message", Template: "{{.StatusMessage}}", OmitEmpty: true},
 		{Label: "Idle TTL", Template: "{{formatCount .IdleTtlSeconds}}s"},
 		{Label: "Delete after stop", Template: "{{if gt .DeleteAfterStopSeconds 0}}{{.DeleteAfterStopSeconds}}s{{end}}", OmitEmpty: true},
@@ -275,6 +277,13 @@ func sandboxCreateParams(name string, in *sandboxCreateInput) (langsmith.Sandbox
 	}
 	if in.NestedVirtualizationSet {
 		params.NestedVirtualization = langsmith.F(in.NestedVirtualization)
+	}
+	if in.Architecture != "" {
+		arch := langsmith.SandboxBoxNewParamsArchitecture(in.Architecture)
+		if !arch.IsKnown() {
+			return langsmith.SandboxBoxNewParams{}, fmt.Errorf("--architecture must be amd64 or arm64 (got %q)", in.Architecture)
+		}
+		params.Architecture = langsmith.F(arch)
 	}
 	switch in.RestoreMemory {
 	case "", "if-present":
@@ -467,6 +476,7 @@ Examples:
 		cmd.Flags().BoolVar(&in.PreserveMemoryOnStop, "preserve-memory-on-stop", in.PreserveMemoryOnStop, "Save memory on stop so the next start resumes where it left off")
 		cmd.Flags().StringVar(&in.RestoreMemory, "restore-memory", in.RestoreMemory, "Snapshot memory on boot: if-present (default), always or never")
 		cmd.Flags().BoolVar(&in.NestedVirtualization, "nested-virtualization", in.NestedVirtualization, "Let the sandbox run virtual machines of its own, such as with KVM (the organization must have nested virtualization enabled; default: the snapshot's setting)")
+		cmd.Flags().StringVar(&in.Architecture, "architecture", in.Architecture, "CPU architecture to run on: amd64 or arm64 (default: the snapshot's, or the deployment's for a system snapshot)")
 		cmd.Flags().StringArrayVar(&in.SandboxEnvVars, "env-var", nil, "Environment variable for every command in the sandbox (KEY=VALUE, repeatable)")
 		cmd.Flags().StringArrayVar(&in.Labels, "label", nil, "Label to set on the sandbox (KEY=VALUE, repeatable)")
 		cmd.Flags().StringArrayVar(&in.TagValueIDs, "tag-value-id", nil, "Resource tag value ID to attach (repeatable)")

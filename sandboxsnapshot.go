@@ -171,6 +171,12 @@ type SandboxSnapshotNewParams struct {
 	DockerImage     param.Field[string] `json:"docker_image" api:"required"`
 	FsCapacityBytes param.Field[int64]  `json:"fs_capacity_bytes" api:"required"`
 	Name            param.Field[string] `json:"name" api:"required"`
+	// Architecture is the CPU architecture to build the snapshot for: amd64 (x86-64)
+	// or arm64. The image must have a build for it, and sandboxes created from the
+	// snapshot run on it. Omitted, the snapshot is built for the deployment's default
+	// architecture. A deployment with no hosts of the architecture rejects the
+	// request.
+	Architecture param.Field[SandboxSnapshotNewParamsArchitecture] `json:"architecture"`
 	// Description says what this snapshot's image can do, so a caller can hand it to
 	// an agent as a capability summary. At most 1024 characters.
 	Description param.Field[string] `json:"description"`
@@ -193,6 +199,26 @@ type SandboxSnapshotNewParams struct {
 
 func (r SandboxSnapshotNewParams) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
+}
+
+// Architecture is the CPU architecture to build the snapshot for: amd64 (x86-64)
+// or arm64. The image must have a build for it, and sandboxes created from the
+// snapshot run on it. Omitted, the snapshot is built for the deployment's default
+// architecture. A deployment with no hosts of the architecture rejects the
+// request.
+type SandboxSnapshotNewParamsArchitecture string
+
+const (
+	SandboxSnapshotNewParamsArchitectureAmd64 SandboxSnapshotNewParamsArchitecture = "amd64"
+	SandboxSnapshotNewParamsArchitectureArm64 SandboxSnapshotNewParamsArchitecture = "arm64"
+)
+
+func (r SandboxSnapshotNewParamsArchitecture) IsKnown() bool {
+	switch r {
+	case SandboxSnapshotNewParamsArchitectureAmd64, SandboxSnapshotNewParamsArchitectureArm64:
+		return true
+	}
+	return false
 }
 
 // RunConfig overrides the runtime configuration taken from the Docker image. Every

@@ -4945,18 +4945,22 @@ type SandboxResponse struct {
 	ID string `json:"id"`
 	// AccessDelegation is the LangSmith access this sandbox was granted, absent when
 	// it has none. It is reported exactly as it was requested at create.
-	AccessDelegation       SandboxResponseAccessDelegation `json:"access_delegation"`
-	CPUMillicores          int64                           `json:"cpu_millicores"`
-	CreatedAt              string                          `json:"created_at"`
-	CreatedBy              string                          `json:"created_by"`
-	DataplaneURL           string                          `json:"dataplane_url"`
-	DeleteAfterStopSeconds int64                           `json:"delete_after_stop_seconds"`
-	FsCapacityBytes        int64                           `json:"fs_capacity_bytes"`
-	IdleTtlSeconds         int64                           `json:"idle_ttl_seconds"`
-	Labels                 map[string]string               `json:"labels"`
-	MemBytes               int64                           `json:"mem_bytes"`
-	MountConfig            SandboxMountConfig              `json:"mount_config"`
-	Name                   string                          `json:"name"`
+	AccessDelegation SandboxResponseAccessDelegation `json:"access_delegation"`
+	// Architecture is the CPU architecture the sandbox runs on, that of the snapshot
+	// it was created from. Absent when that snapshot predates recording its
+	// architecture or no longer exists.
+	Architecture           SandboxResponseArchitecture `json:"architecture"`
+	CPUMillicores          int64                       `json:"cpu_millicores"`
+	CreatedAt              string                      `json:"created_at"`
+	CreatedBy              string                      `json:"created_by"`
+	DataplaneURL           string                      `json:"dataplane_url"`
+	DeleteAfterStopSeconds int64                       `json:"delete_after_stop_seconds"`
+	FsCapacityBytes        int64                       `json:"fs_capacity_bytes"`
+	IdleTtlSeconds         int64                       `json:"idle_ttl_seconds"`
+	Labels                 map[string]string           `json:"labels"`
+	MemBytes               int64                       `json:"mem_bytes"`
+	MountConfig            SandboxMountConfig          `json:"mount_config"`
+	Name                   string                      `json:"name"`
 	// NestedVirtualization reports whether the sandbox asked to run virtual machines
 	// of its own. It takes effect only while its organization has nested
 	// virtualization enabled, from the sandbox's next start.
@@ -4988,6 +4992,7 @@ type SandboxResponse struct {
 type sandboxResponseJSON struct {
 	ID                     apijson.Field
 	AccessDelegation       apijson.Field
+	Architecture           apijson.Field
 	CPUMillicores          apijson.Field
 	CreatedAt              apijson.Field
 	CreatedBy              apijson.Field
@@ -5059,6 +5064,24 @@ const (
 func (r SandboxResponseAccessDelegationMode) IsKnown() bool {
 	switch r {
 	case SandboxResponseAccessDelegationModeExplicit:
+		return true
+	}
+	return false
+}
+
+// Architecture is the CPU architecture the sandbox runs on, that of the snapshot
+// it was created from. Absent when that snapshot predates recording its
+// architecture or no longer exists.
+type SandboxResponseArchitecture string
+
+const (
+	SandboxResponseArchitectureAmd64 SandboxResponseArchitecture = "amd64"
+	SandboxResponseArchitectureArm64 SandboxResponseArchitecture = "arm64"
+)
+
+func (r SandboxResponseArchitecture) IsKnown() bool {
+	switch r {
+	case SandboxResponseArchitectureAmd64, SandboxResponseArchitectureArm64:
 		return true
 	}
 	return false
@@ -5234,9 +5257,13 @@ func (r snapshotListResponseJSON) RawJSON() string {
 }
 
 type SnapshotResponse struct {
-	ID        string `json:"id"`
-	CreatedAt string `json:"created_at"`
-	CreatedBy string `json:"created_by"`
+	ID string `json:"id"`
+	// Architecture is the CPU architecture the snapshot is built for, which sandboxes
+	// created from it run on. A snapshot captured from a sandbox takes that sandbox's.
+	// Absent on snapshots that predate recording it.
+	Architecture SnapshotResponseArchitecture `json:"architecture"`
+	CreatedAt    string                       `json:"created_at"`
+	CreatedBy    string                       `json:"created_by"`
 	// Description says what this snapshot's image can do, so a caller can hand it to
 	// an agent as a capability summary.
 	Description     string `json:"description"`
@@ -5284,6 +5311,7 @@ type SnapshotResponse struct {
 // [SnapshotResponse]
 type snapshotResponseJSON struct {
 	ID                      apijson.Field
+	Architecture            apijson.Field
 	CreatedAt               apijson.Field
 	CreatedBy               apijson.Field
 	Description             apijson.Field
@@ -5315,6 +5343,24 @@ func (r *SnapshotResponse) UnmarshalJSON(data []byte) (err error) {
 
 func (r snapshotResponseJSON) RawJSON() string {
 	return r.raw
+}
+
+// Architecture is the CPU architecture the snapshot is built for, which sandboxes
+// created from it run on. A snapshot captured from a sandbox takes that sandbox's.
+// Absent on snapshots that predate recording it.
+type SnapshotResponseArchitecture string
+
+const (
+	SnapshotResponseArchitectureAmd64 SnapshotResponseArchitecture = "amd64"
+	SnapshotResponseArchitectureArm64 SnapshotResponseArchitecture = "arm64"
+)
+
+func (r SnapshotResponseArchitecture) IsKnown() bool {
+	switch r {
+	case SnapshotResponseArchitectureAmd64, SnapshotResponseArchitectureArm64:
+		return true
+	}
+	return false
 }
 
 type SnapshotResponseIncluded string

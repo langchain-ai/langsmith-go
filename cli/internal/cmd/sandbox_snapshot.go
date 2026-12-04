@@ -155,6 +155,7 @@ Examples:
 			{Header: "Tags", Template: "{{joinOrDash .Tags}}"},
 			{Header: "Image", Template: "{{dash .DockerImage}}"},
 			{Header: "Status", Template: "{{.Status}}"},
+			{Header: "Arch", Template: "{{dash (print .Architecture)}}"},
 			{Header: "Size", Template: "{{formatBytesOrDash .FsUsedBytes}}"},
 			{Header: "Memory", Template: "{{formatBytesOrDash .MemorySnapshotSizeBytes}}"},
 			{Header: "Created", Template: "{{formatTime .CreatedAt}}"},
@@ -173,6 +174,8 @@ type snapshotBuildInput struct {
 	// NestedVirtualization makes sandboxes created from the snapshot ask to run
 	// virtual machines of their own.
 	NestedVirtualization bool
+	// Architecture is the CPU architecture to build the snapshot for.
+	Architecture string
 
 	Dockerfile string
 	Context    string
@@ -199,6 +202,13 @@ func snapshotImageBuildParams(in *snapshotBuildInput, name, tag string, capBytes
 	}
 	if in.NestedVirtualization {
 		params.NestedVirtualization = langsmith.F(true)
+	}
+	if in.Architecture != "" {
+		arch := langsmith.SandboxSnapshotNewParamsArchitecture(in.Architecture)
+		if !arch.IsKnown() {
+			return langsmith.SandboxSnapshotNewParams{}, fmt.Errorf("--architecture must be amd64 or arm64 (got %q)", in.Architecture)
+		}
+		params.Architecture = langsmith.F(arch)
 	}
 	if in.Description != "" {
 		params.Description = langsmith.F(in.Description)
@@ -277,6 +287,7 @@ extra vCPU speeds up cold builds.
 		cmd.Flags().StringVar(&in.Description, "description", in.Description, "What the snapshot's image can do, for handing to an agent (max 1024 chars)")
 		cmd.Flags().StringArrayVar(&in.Labels, "label", nil, "Label to set on the snapshot (KEY=VALUE, repeatable; --docker-image only)")
 		cmd.Flags().BoolVar(&in.NestedVirtualization, "nested-virtualization", in.NestedVirtualization, "Let sandboxes created from the snapshot run virtual machines of their own, such as with KVM (--docker-image only)")
+		cmd.Flags().StringVar(&in.Architecture, "architecture", in.Architecture, "CPU architecture to build the snapshot for: amd64 or arm64 (default: the deployment's)")
 		addSandboxRunConfigFlags(cmd, &in.RunConfig, "Environment variable for sandboxes created from the snapshot (KEY=VALUE, repeatable; --docker-image only)")
 		cmd.Flags().BoolVar(&in.Wait, "wait", in.Wait, "Wait until a --docker-image build finishes before printing the snapshot (Dockerfile builds always wait)")
 		cmd.Flags().StringVar(&in.Dockerfile, "dockerfile", in.Dockerfile, "Local Dockerfile to build from, relative to the current directory (default <context>/Dockerfile)")
@@ -386,6 +397,12 @@ func snapshotDockerfileParams(cmd *cobra.Command, in *snapshotBuildInput, name, 
 		return params, fmt.Errorf("--vcpus must be positive")
 	}
 	params.Vcpus = int64(in.VCPUs)
+	if in.Architecture != "" {
+		params.Architecture = langsmith.SandboxBoxNewParamsArchitecture(in.Architecture)
+		if !params.Architecture.IsKnown() {
+			return params, fmt.Errorf("--architecture must be amd64 or arm64 (got %q)", in.Architecture)
+		}
+	}
 	if in.Memory != "" {
 		memBytes, err := parseByteSize(in.Memory)
 		if err != nil {

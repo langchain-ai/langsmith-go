@@ -49,6 +49,7 @@ func TestSandboxBoxNewWithOptionalParams(t *testing.T) {
 			Mode:        langsmith.F(langsmith.SandboxBoxNewParamsAccessDelegationModeExplicit),
 			Permissions: langsmith.F([]string{"string"}),
 		}),
+		Architecture:           langsmith.F(langsmith.SandboxBoxNewParamsArchitectureAmd64),
 		CPUMillicores:          langsmith.F(int64(0)),
 		DeleteAfterStopSeconds: langsmith.F(int64(0)),
 		EnvVars: langsmith.F(map[string]string{

@@ -58,6 +58,10 @@ type SnapshotDockerfileParams struct {
 	// MemBytes sizes the temporary builder sandbox's memory. Zero uses the
 	// server default.
 	MemBytes int64
+	// Architecture is the CPU architecture to build the snapshot for. The
+	// builder sandbox runs on it, so the image and the snapshot are built for it.
+	// Empty uses the deployment's default.
+	Architecture SandboxBoxNewParamsArchitecture
 	// Timeout bounds each step: starting the builder, uploading the context,
 	// running the build, and waiting for the snapshot. Zero means 10 minutes.
 	Timeout time.Duration
@@ -109,6 +113,9 @@ func (r *SandboxSnapshotService) NewFromDockerfile(ctx context.Context, params S
 	}
 	if params.FsCapacityBytes > 0 {
 		builderParams.FsCapacityBytes = F(params.FsCapacityBytes)
+	}
+	if params.Architecture != "" {
+		builderParams.Architecture = F(params.Architecture)
 	}
 	builder, err := boxes.NewSandbox(ctx, builderParams, opts...)
 	if err != nil {

@@ -122,6 +122,19 @@ func TestSandboxCreateParams_NestedVirtualization(t *testing.T) {
 	assert.Equal(t, false, marshalBody(t, params)["nested_virtualization"])
 }
 
+func TestSandboxCreateParams_Architecture(t *testing.T) {
+	params, err := sandboxCreateParams("", &sandboxCreateInput{Architecture: "arm64"})
+	require.NoError(t, err)
+	assert.Equal(t, "arm64", marshalBody(t, params)["architecture"])
+
+	params, err = sandboxCreateParams("", &sandboxCreateInput{})
+	require.NoError(t, err)
+	assert.NotContains(t, marshalBody(t, params), "architecture")
+
+	_, err = sandboxCreateParams("", &sandboxCreateInput{Architecture: "x86_64"})
+	require.ErrorContains(t, err, "--architecture must be amd64 or arm64")
+}
+
 func TestSandboxCreateParams_RestoreMemory(t *testing.T) {
 	tests := []struct {
 		value string
@@ -238,6 +251,22 @@ func TestSandboxListCmd_FiltersAndLimit(t *testing.T) {
 	assert.Len(t, got, 2)
 }
 
+func TestSnapshotListCmd_ShowsArchitecture(t *testing.T) {
+	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, "/api/v2/sandboxes/snapshots", r.URL.Path)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"items":[{"id":"s1","name":"arm","status":"ready","architecture":"arm64"},` +
+			`{"id":"s2","name":"old","status":"ready"}],"next_cursor":null}`))
+	})
+
+	out, err := executeCommand(t, "--api-key", "test-key", "--api-url", ts.URL, "sandbox", "snapshot", "list",
+		"--format", "pretty")
+	require.NoError(t, err)
+
+	assert.Regexp(t, `arm\s.*\barm64\b`, out)
+	assert.Regexp(t, `old\s.*\s-\s`, out)
+}
+
 func TestSnapshotCaptureParams(t *testing.T) {
 	params, err := snapshotCaptureParams("warm:v1", &snapshotCaptureInput{
 		BoxName:             "my-vm",
@@ -302,6 +331,7 @@ func TestSnapshotBuildCmd_WaitPollsUntilReady(t *testing.T) {
 			require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
 			assert.Equal(t, map[string]any{"team": "infra"}, body["labels"])
 			assert.Equal(t, true, body["nested_virtualization"])
+			assert.Equal(t, "arm64", body["architecture"])
 			_, _ = w.Write([]byte(`{"id":"snap-1","name":"my-snap","status":"building"}`))
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v2/sandboxes/snapshots/snap-1":
 			polls.Add(1)
@@ -312,7 +342,7 @@ func TestSnapshotBuildCmd_WaitPollsUntilReady(t *testing.T) {
 	})
 
 	out, err := executeCommand(t, "--api-key", "test-key", "--api-url", ts.URL, "sandbox", "snapshot", "build", "my-snap",
-		"--docker-image", "ubuntu:24.04", "--label", "team=infra", "--nested-virtualization", "--wait", "--format", "json")
+		"--docker-image", "ubuntu:24.04", "--label", "team=infra", "--nested-virtualization", "--architecture", "arm64", "--wait", "--format", "json")
 	require.NoError(t, err)
 
 	assert.Equal(t, int32(1), polls.Load())

@@ -158,10 +158,11 @@ func TestSnapshotBuildFromDockerfileSizesBuilder(t *testing.T) {
 	_, err := executeCommand(t, "sandboxes", "snapshot", "build", "my-snap:v2",
 		"--api-key", "test-api-key", "--api-url", ts.URL,
 		"--context", contextDir,
-		"--capacity", "8gb", "--vcpus", "2", "--memory", "8gb")
+		"--capacity", "8gb", "--vcpus", "2", "--memory", "8gb", "--architecture", "arm64")
 
 	assert.ErrorContains(t, err, "building snapshot from Dockerfile")
 	assert.Equal(t, float64(2), createBody["vcpus"])
+	assert.Equal(t, "arm64", createBody["architecture"], "the builder runs on the architecture the snapshot is built for")
 	assert.Equal(t, float64(8<<30), createBody["mem_bytes"])
 	assert.Equal(t, float64(8<<30), createBody["fs_capacity_bytes"])
 }
