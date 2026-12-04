@@ -39,7 +39,7 @@ var evaluatorsCreateDecisionModel = cli.Command{
 		},
 		&requestflag.Flag[*string]{
 			Name:     "model-base-url",
-			Usage:    "Call this endpoint directly instead of through the LangSmith gateway, with the workspace's TYPESAFE_API_KEY or OPENAI_API_KEY secret. Required for typesafe_compatible.",
+			Usage:    "Call this endpoint directly instead of through the LangSmith gateway, with the workspace's TYPESAFE_API_KEY or OPENAI_API_KEY secret. Required for typesafe_compatible. For azure_openai_decisions, the Azure OpenAI resource endpoint (required), called with the AZURE_OPENAI_API_KEY secret.",
 			BodyPath: "base_url",
 		},
 		&requestflag.Flag[*string]{
@@ -59,12 +59,12 @@ var evaluatorsCreateDecisionModel = cli.Command{
 		},
 		&requestflag.Flag[*int64]{
 			Name:     "max-retries",
-			Usage:    "How many times to retry a failed model call. openai_decisions only.",
+			Usage:    "How many times to retry a failed model call. openai_decisions and azure_openai_decisions only.",
 			BodyPath: "max_retries",
 		},
 		&requestflag.Flag[*string]{
 			Name:     "model",
-			Usage:    "Defaults to jev-latest for typesafe and gpt-6-luna for openai_decisions. Use semif-qwen3.5-4b for SemIf.",
+			Usage:    "Defaults to jev-latest for typesafe and gpt-6-luna for openai_decisions. Use semif-qwen3.5-4b for SemIf. For azure_openai_decisions, the deployment name (required).",
 			BodyPath: "model",
 		},
 		&requestflag.Flag[map[string]any]{
@@ -79,7 +79,7 @@ var evaluatorsCreateDecisionModel = cli.Command{
 		},
 		&requestflag.Flag[string]{
 			Name:     "provider",
-			Usage:    "typesafe for Jev and SemIf, typesafe_compatible for a TypeSafe-compatible endpoint, or openai_decisions.",
+			Usage:    "typesafe for Jev and SemIf, typesafe_compatible for a TypeSafe-compatible endpoint, openai_decisions, or azure_openai_decisions for the Decisions API on an Azure OpenAI resource.",
 			Default:  "typesafe",
 			BodyPath: "provider",
 		},
@@ -102,7 +102,7 @@ var evaluatorsCreateDecisionModel = cli.Command{
 		},
 		&requestflag.Flag[*int64]{
 			Name:     "timeout-seconds",
-			Usage:    "Seconds to wait for each model call. openai_decisions only.",
+			Usage:    "Seconds to wait for each model call. openai_decisions and azure_openai_decisions only.",
 			BodyPath: "timeout_seconds",
 		},
 		&requestflag.Flag[map[string]any]{

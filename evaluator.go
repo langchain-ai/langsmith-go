@@ -957,7 +957,8 @@ type EvaluatorNewDecisionModelParams struct {
 	Questions param.Field[map[string]EvaluatorNewDecisionModelParamsQuestions] `json:"questions" api:"required"`
 	// Call this endpoint directly instead of through the LangSmith gateway, with the
 	// workspace's TYPESAFE_API_KEY or OPENAI_API_KEY secret. Required for
-	// typesafe_compatible.
+	// typesafe_compatible. For azure_openai_decisions, the Azure OpenAI resource
+	// endpoint (required), called with the AZURE_OPENAI_API_KEY secret.
 	BaseURL param.Field[string] `json:"base_url"`
 	// The dataset whose experiments to evaluate.
 	DatasetID param.Field[string] `json:"dataset_id" format:"uuid"`
@@ -966,10 +967,12 @@ type EvaluatorNewDecisionModelParams struct {
 	// Set to thread_id to evaluate each thread once it goes idle, instead of each run.
 	// Requires session_id. Decision models don't support trajectory_id.
 	GroupBy param.Field[EvaluatorNewDecisionModelParamsGroupBy] `json:"group_by"`
-	// How many times to retry a failed model call. openai_decisions only.
+	// How many times to retry a failed model call. openai_decisions and
+	// azure_openai_decisions only.
 	MaxRetries param.Field[int64] `json:"max_retries"`
 	// Defaults to jev-latest for typesafe and gpt-6-luna for openai_decisions. Use
-	// semif-qwen3.5-4b for SemIf.
+	// semif-qwen3.5-4b for SemIf. For azure_openai_decisions, the deployment name
+	// (required).
 	Model param.Field[string] `json:"model"`
 	// Headers sent with each model call. They are saved in the evaluator's prompt as
 	// given, so do not put API keys here.
@@ -978,14 +981,16 @@ type EvaluatorNewDecisionModelParams struct {
 	// apply unless set here.
 	PlaygroundSettingsID param.Field[string] `json:"playground_settings_id" format:"uuid"`
 	// typesafe for Jev and SemIf, typesafe_compatible for a TypeSafe-compatible
-	// endpoint, or openai_decisions.
+	// endpoint, openai_decisions, or azure_openai_decisions for the Decisions API on
+	// an Azure OpenAI resource.
 	Provider param.Field[EvaluatorNewDecisionModelParamsProvider] `json:"provider"`
 	// The fraction of runs to evaluate.
 	SamplingRate param.Field[float64] `json:"sampling_rate"`
 	// The tracing project to evaluate.
 	SessionID      param.Field[string]                                        `json:"session_id" format:"uuid"`
 	TemplateFormat param.Field[EvaluatorNewDecisionModelParamsTemplateFormat] `json:"template_format"`
-	// Seconds to wait for each model call. openai_decisions only.
+	// Seconds to wait for each model call. openai_decisions and azure_openai_decisions
+	// only.
 	TimeoutSeconds param.Field[int64] `json:"timeout_seconds"`
 	// Maps the prompt's variables to run fields.
 	VariableMapping param.Field[map[string]string] `json:"variable_mapping"`
@@ -1068,18 +1073,20 @@ func (r EvaluatorNewDecisionModelParamsGroupBy) IsKnown() bool {
 }
 
 // typesafe for Jev and SemIf, typesafe_compatible for a TypeSafe-compatible
-// endpoint, or openai_decisions.
+// endpoint, openai_decisions, or azure_openai_decisions for the Decisions API on
+// an Azure OpenAI resource.
 type EvaluatorNewDecisionModelParamsProvider string
 
 const (
-	EvaluatorNewDecisionModelParamsProviderTypesafe           EvaluatorNewDecisionModelParamsProvider = "typesafe"
-	EvaluatorNewDecisionModelParamsProviderTypesafeCompatible EvaluatorNewDecisionModelParamsProvider = "typesafe_compatible"
-	EvaluatorNewDecisionModelParamsProviderOpenAIDecisions    EvaluatorNewDecisionModelParamsProvider = "openai_decisions"
+	EvaluatorNewDecisionModelParamsProviderTypesafe             EvaluatorNewDecisionModelParamsProvider = "typesafe"
+	EvaluatorNewDecisionModelParamsProviderTypesafeCompatible   EvaluatorNewDecisionModelParamsProvider = "typesafe_compatible"
+	EvaluatorNewDecisionModelParamsProviderOpenAIDecisions      EvaluatorNewDecisionModelParamsProvider = "openai_decisions"
+	EvaluatorNewDecisionModelParamsProviderAzureOpenAIDecisions EvaluatorNewDecisionModelParamsProvider = "azure_openai_decisions"
 )
 
 func (r EvaluatorNewDecisionModelParamsProvider) IsKnown() bool {
 	switch r {
-	case EvaluatorNewDecisionModelParamsProviderTypesafe, EvaluatorNewDecisionModelParamsProviderTypesafeCompatible, EvaluatorNewDecisionModelParamsProviderOpenAIDecisions:
+	case EvaluatorNewDecisionModelParamsProviderTypesafe, EvaluatorNewDecisionModelParamsProviderTypesafeCompatible, EvaluatorNewDecisionModelParamsProviderOpenAIDecisions, EvaluatorNewDecisionModelParamsProviderAzureOpenAIDecisions:
 		return true
 	}
 	return false
