@@ -1054,7 +1054,7 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith self-update` | Update langsmith to the latest version |
 | `langsmith settings list` | Get the current workspace. |
 | `langsmith setup` | Install LangSmith skills and the LangSmith MCP server into your coding agents |
-| `langsmith sql query` | Beta: may change without notice. |
+| `langsmith sql query` | Beta: run a read-only SQL query against the specified tracing projects. |
 | `langsmith threads aggregate-stats` | Returns aggregate statistics for threads in a tracing project. |
 | `langsmith threads get` | Fetch all runs (turns) in a single conversation thread |
 | `langsmith threads list` | List conversation threads in a project (default: 20, newest first) |

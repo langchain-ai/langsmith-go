@@ -16,7 +16,7 @@ import (
 
 var sqlQuery = cli.Command{
 	Name:    "query",
-	Usage:   "**Beta:** This endpoint is in active development and may change without notice.",
+	Usage:   "Beta: run a read-only SQL query against the specified tracing projects.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[[]string]{
