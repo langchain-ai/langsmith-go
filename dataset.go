@@ -118,7 +118,7 @@ func (r *DatasetService) Delete(ctx context.Context, datasetID string, opts ...o
 // IDs, a source or target that is not found can return an empty list instead of an
 // error.
 func (r *DatasetService) Clone(ctx context.Context, body DatasetCloneParams, opts ...option.RequestOption) (res *[]DatasetCloneResponse, err error) {
-	opts = slices.Concat(r.Options, opts)
+	opts = slices.Concat(r.Options, []option.RequestOption{option.WithMaxRetries(0)}, opts)
 	path := "api/v1/datasets/clone"
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
