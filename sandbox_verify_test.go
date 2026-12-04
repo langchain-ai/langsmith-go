@@ -13,6 +13,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -119,12 +120,20 @@ func callbackTestClaims(body []byte, overrides map[string]any) map[string]any {
 	return claims
 }
 
+// jwksTestServer serves the sandbox callback JWKS at its path and the platform
+// JWKS at every other path.
 type jwksTestServer struct {
 	*httptest.Server
-	mu       sync.Mutex
-	body     any
-	delay    time.Duration
-	requests atomic.Int32
+	mu   sync.Mutex
+	body any
+	// sandbox is the sandbox callback JWKS; nil answers 404, as a LangSmith
+	// version that does not serve it does.
+	sandbox any
+	// sandboxStatus, if set, is the status the sandbox callback JWKS answers.
+	sandboxStatus   int
+	delay           time.Duration
+	requests        atomic.Int32
+	sandboxRequests atomic.Int32
 }
 
 func newJWKSTestServer(t *testing.T, keys ...verifyTestKey) *jwksTestServer {
@@ -132,11 +141,26 @@ func newJWKSTestServer(t *testing.T, keys ...verifyTestKey) *jwksTestServer {
 	s := &jwksTestServer{}
 	s.serveKeys(keys...)
 	s.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		s.requests.Add(1)
 		s.mu.Lock()
-		body, delay := s.body, s.delay
+		body, status, delay := s.body, http.StatusOK, s.delay
+		if r.URL.Path == sandboxCallbackJWKSPath {
+			s.sandboxRequests.Add(1)
+			body = s.sandbox
+			switch {
+			case s.sandboxStatus != 0:
+				status = s.sandboxStatus
+			case s.sandbox == nil:
+				status = http.StatusNotFound
+			}
+		} else {
+			s.requests.Add(1)
+		}
 		s.mu.Unlock()
 		time.Sleep(delay)
+		if status != http.StatusOK {
+			w.WriteHeader(status)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		assert.NoError(t, json.NewEncoder(w).Encode(body))
 	}))
@@ -144,18 +168,28 @@ func newJWKSTestServer(t *testing.T, keys ...verifyTestKey) *jwksTestServer {
 	return s
 }
 
-func (s *jwksTestServer) serveKeys(keys ...verifyTestKey) {
+func jwksTestBody(keys ...verifyTestKey) map[string]any {
 	jwks := make([]map[string]any, len(keys))
 	for i, k := range keys {
 		jwks[i] = k.jwk()
 	}
-	s.serve(map[string]any{"keys": jwks})
+	return map[string]any{"keys": jwks}
+}
+
+func (s *jwksTestServer) serveKeys(keys ...verifyTestKey) {
+	s.serve(jwksTestBody(keys...))
 }
 
 func (s *jwksTestServer) serve(body any) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.body = body
+}
+
+func (s *jwksTestServer) serveSandboxKeys(keys ...verifyTestKey) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.sandbox = jwksTestBody(keys...)
 }
 
 func (s *jwksTestServer) verifier(t *testing.T) *SandboxTokenVerifier {
@@ -336,6 +370,7 @@ func TestSandboxVerifierCachesJWKS(t *testing.T) {
 		require.NoError(t, err)
 	}
 	assert.EqualValues(t, 1, srv.requests.Load())
+	assert.EqualValues(t, 1, srv.sandboxRequests.Load(), "a 404 from the sandbox callback JWKS is cached too")
 }
 
 func TestSandboxVerifierRefetchesForRotatedKey(t *testing.T) {
@@ -352,9 +387,9 @@ func TestSandboxVerifierRefetchesForRotatedKey(t *testing.T) {
 	requireVerificationError(t, err, "unknown signing key")
 	assert.EqualValues(t, 1, srv.requests.Load(), "unknown kid inside the throttle window must not refetch")
 
-	v.mu.Lock()
-	v.fetchedAt = v.fetchedAt.Add(-time.Minute)
-	v.mu.Unlock()
+	v.platform.mu.Lock()
+	v.platform.fetchedAt = v.platform.fetchedAt.Add(-time.Minute)
+	v.platform.mu.Unlock()
 	user, err := v.VerifyUserToken(t.Context(), unknown, SandboxUserTokenOptions{Audience: verifyTestServiceHost})
 	require.NoError(t, err)
 	assert.Equal(t, "user-123", user.Subject)
@@ -380,6 +415,7 @@ func TestSandboxVerifierConcurrentMissesShareOneFetch(t *testing.T) {
 	wg.Wait()
 	require.NoError(t, errors.Join(errs...))
 	assert.EqualValues(t, 1, srv.requests.Load())
+	assert.EqualValues(t, 1, srv.sandboxRequests.Load())
 }
 
 func TestSandboxVerifierRejectsMalformedJWKS(t *testing.T) {
@@ -399,6 +435,151 @@ func TestSandboxVerifierSkipsUnusableJWKSEntries(t *testing.T) {
 	user, err := srv.verifier(t).VerifyUserToken(t.Context(), key.sign(t, userTestClaims(nil)), SandboxUserTokenOptions{Audience: verifyTestServiceHost})
 	require.NoError(t, err)
 	assert.Equal(t, "user-123", user.Subject)
+}
+
+// Callbacks verify against the sandbox callback JWKS, and a user token signed
+// with one of its keys is refused even while the platform JWKS lists that key
+// too.
+func TestSandboxVerifierCallbackJWKS(t *testing.T) {
+	login := newVerifyTestKey(t, "login")
+	callback := newVerifyTestKey(t, "callback")
+	body := callbackTestBody(t, nil)
+	callbackOpts := SandboxCallbackOptions{Audience: ExactAudience(verifyTestCallbackURL)}
+	userOpts := SandboxUserTokenOptions{Audience: verifyTestServiceHost}
+
+	t.Run("callback verifies against the sandbox JWKS", func(t *testing.T) {
+		srv := newJWKSTestServer(t, login)
+		srv.serveSandboxKeys(callback)
+		cb, err := srv.verifier(t).VerifyCallback(t.Context(), body, callback.sign(t, callbackTestClaims(body, nil)), callbackOpts)
+		require.NoError(t, err)
+		assert.Equal(t, "api.github.com", cb.Host)
+		assert.EqualValues(t, 1, srv.sandboxRequests.Load())
+		assert.EqualValues(t, 0, srv.requests.Load())
+	})
+
+	t.Run("callback signed with a platform-only key is refused", func(t *testing.T) {
+		srv := newJWKSTestServer(t, login, callback)
+		srv.serveSandboxKeys(callback)
+		_, err := srv.verifier(t).VerifyCallback(t.Context(), body, login.sign(t, callbackTestClaims(body, nil)), callbackOpts)
+		requireVerificationError(t, err, "unknown signing key login")
+	})
+
+	t.Run("user token signed with a callback key is refused", func(t *testing.T) {
+		srv := newJWKSTestServer(t, login, callback)
+		srv.serveSandboxKeys(callback)
+		v := srv.verifier(t)
+		_, err := v.VerifyUserToken(t.Context(), callback.sign(t, userTestClaims(nil)), userOpts)
+		requireVerificationError(t, err, "token is signed with a sandbox callback key")
+		user, err := v.VerifyUserToken(t.Context(), login.sign(t, userTestClaims(nil)), userOpts)
+		require.NoError(t, err)
+		assert.Equal(t, "user-123", user.Subject)
+	})
+
+	// Older LangSmith versions answer 401: the path falls into their
+	// authenticated sandbox routes.
+	for _, status := range []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound} {
+		t.Run(fmt.Sprintf("sandbox JWKS %d falls back to the platform JWKS", status), func(t *testing.T) {
+			srv := newJWKSTestServer(t, login, callback)
+			srv.mu.Lock()
+			srv.sandboxStatus = status
+			srv.mu.Unlock()
+			v := srv.verifier(t)
+			_, err := v.VerifyCallback(t.Context(), body, callback.sign(t, callbackTestClaims(body, nil)), callbackOpts)
+			require.NoError(t, err)
+			// The platform JWKS does not tell callback keys apart, so no user
+			// token is refused for its key.
+			for _, key := range []verifyTestKey{login, callback} {
+				user, err := v.VerifyUserToken(t.Context(), key.sign(t, userTestClaims(nil)), userOpts)
+				require.NoError(t, err)
+				assert.Equal(t, "user-123", user.Subject)
+			}
+			assert.EqualValues(t, 1, srv.sandboxRequests.Load())
+			assert.EqualValues(t, 1, srv.requests.Load())
+		})
+	}
+
+	t.Run("sandbox JWKS failure fails closed", func(t *testing.T) {
+		srv := newJWKSTestServer(t, login, callback)
+		srv.mu.Lock()
+		srv.sandboxStatus = http.StatusInternalServerError
+		srv.mu.Unlock()
+		v := srv.verifier(t)
+		_, err := v.VerifyUserToken(t.Context(), login.sign(t, userTestClaims(nil)), userOpts)
+		requireVerificationError(t, err, "HTTP 500")
+		_, err = v.VerifyCallback(t.Context(), body, callback.sign(t, callbackTestClaims(body, nil)), callbackOpts)
+		requireVerificationError(t, err, "HTTP 500")
+		assert.EqualValues(t, 0, srv.requests.Load())
+	})
+}
+
+// TestNewSandboxTokenVerifierCallbackJWKSURL checks which URLs a callback
+// verification fetches: the sandbox callback JWKS, then the platform JWKS when
+// that answers 404.
+func TestNewSandboxTokenVerifierCallbackJWKSURL(t *testing.T) {
+	const (
+		callbackJWKS = "https://ls.example.com/api/v2/sandboxes/jwks.json"
+		platformJWKS = "https://ls.example.com/.well-known/jwks.json"
+	)
+	fetchedURLs := func(t *testing.T, opts SandboxTokenVerifierOptions) []string {
+		t.Helper()
+		var urls []string
+		opts.HTTPClient = &http.Client{Transport: tracingTransportFunc(func(r *http.Request) (*http.Response, error) {
+			urls = append(urls, r.URL.String())
+			return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody, Request: r}, nil
+		})}
+		v, err := NewSandboxTokenVerifier(opts)
+		require.NoError(t, err)
+		key := newVerifyTestKey(t, verifyTestKID)
+		body := callbackTestBody(t, nil)
+		_, err = v.VerifyCallback(t.Context(), body, key.sign(t, callbackTestClaims(body, nil)), SandboxCallbackOptions{
+			Audience: ExactAudience(verifyTestCallbackURL),
+		})
+		requireVerificationError(t, err, "HTTP 404")
+		return urls
+	}
+
+	for name, tc := range map[string]struct {
+		opts SandboxTokenVerifierOptions
+		want []string
+	}{
+		"APIURL with /api/v1": {
+			SandboxTokenVerifierOptions{APIURL: "https://ls.example.com/api/v1"},
+			[]string{callbackJWKS, platformJWKS},
+		},
+		"APIURL with /api and a path prefix": {
+			SandboxTokenVerifierOptions{APIURL: "https://ls.example.com/langsmith/api/"},
+			[]string{"https://ls.example.com/langsmith/api/v2/sandboxes/jwks.json", platformJWKS},
+		},
+		"JWKSURL at the well-known path": {
+			SandboxTokenVerifierOptions{JWKSURL: platformJWKS},
+			[]string{callbackJWKS, platformJWKS},
+		},
+		"JWKSURL at another path": {
+			SandboxTokenVerifierOptions{JWKSURL: "https://ls.example.com/keys.json"},
+			[]string{"https://ls.example.com/keys.json"},
+		},
+		"JWKSURL and APIURL": {
+			SandboxTokenVerifierOptions{APIURL: "https://ls.example.com/api/v1", JWKSURL: "https://keys.example.com/keys.json"},
+			[]string{callbackJWKS, "https://keys.example.com/keys.json"},
+		},
+		"CallbackJWKSURL": {
+			SandboxTokenVerifierOptions{APIURL: "https://ls.example.com/api/v1", CallbackJWKSURL: "https://keys.example.com/callback.json"},
+			[]string{"https://keys.example.com/callback.json", platformJWKS},
+		},
+		"CallbackJWKSURL equal to JWKSURL": {
+			SandboxTokenVerifierOptions{JWKSURL: platformJWKS, CallbackJWKSURL: platformJWKS},
+			[]string{platformJWKS},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, tc.want, fetchedURLs(t, tc.opts))
+		})
+	}
+
+	t.Run("LANGSMITH_ENDPOINT", func(t *testing.T) {
+		t.Setenv("LANGSMITH_ENDPOINT", "https://ls.example.com/api/v1/")
+		assert.Equal(t, []string{callbackJWKS, platformJWKS}, fetchedURLs(t, SandboxTokenVerifierOptions{}))
+	})
 }
 
 func TestNewSandboxTokenVerifierJWKSURL(t *testing.T) {
@@ -424,10 +605,11 @@ func TestNewSandboxTokenVerifierJWKSURL(t *testing.T) {
 	}
 
 	for name, opts := range map[string]SandboxTokenVerifierOptions{
-		"http jwks url":         {JWKSURL: "http://langsmith.internal/.well-known/jwks.json"},
-		"http api url":          {APIURL: "http://langsmith.internal/api/v1"},
-		"loopback-looking name": {JWKSURL: "http://127.example.com/.well-known/jwks.json"},
-		"ftp":                   {JWKSURL: "ftp://langsmith.internal/jwks.json"},
+		"http jwks url":          {JWKSURL: "http://langsmith.internal/.well-known/jwks.json"},
+		"http api url":           {APIURL: "http://langsmith.internal/api/v1"},
+		"loopback-looking name":  {JWKSURL: "http://127.example.com/.well-known/jwks.json"},
+		"ftp":                    {JWKSURL: "ftp://langsmith.internal/jwks.json"},
+		"http callback jwks url": {APIURL: "https://langsmith.example.com", CallbackJWKSURL: "http://langsmith.internal/callback.json"},
 	} {
 		t.Run("rejects "+name, func(t *testing.T) {
 			_, err := NewSandboxTokenVerifier(opts)
@@ -444,6 +626,10 @@ func TestNewSandboxTokenVerifierJWKSURL(t *testing.T) {
 	t.Run("AllowInsecureJWKS opts out", func(t *testing.T) {
 		_, err := NewSandboxTokenVerifier(SandboxTokenVerifierOptions{
 			JWKSURL: "http://langsmith.internal/.well-known/jwks.json", AllowInsecureJWKS: true,
+		})
+		require.NoError(t, err)
+		_, err = NewSandboxTokenVerifier(SandboxTokenVerifierOptions{
+			APIURL: "https://langsmith.example.com", CallbackJWKSURL: "http://langsmith.internal/callback.json", AllowInsecureJWKS: true,
 		})
 		require.NoError(t, err)
 	})

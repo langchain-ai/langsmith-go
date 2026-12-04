@@ -38,7 +38,9 @@ const (
 
 	sandboxCallbackSubject = "langsmith-sandbox-callback"
 	sandboxJWKSPath        = "/.well-known/jwks.json"
-	sandboxJWKSTTL         = 5 * time.Minute
+	// Serves only the sandbox callback keys, below the sandbox API base.
+	sandboxCallbackJWKSPath = "/api/v2/sandboxes/jwks.json"
+	sandboxJWKSTTL          = 5 * time.Minute
 	// Bounds refetches when a token names a kid the cached set lacks.
 	sandboxJWKSMinRefresh = 30 * time.Second
 	sandboxTokenLeeway    = 30 * time.Second
@@ -181,14 +183,25 @@ type SandboxCallback struct {
 
 // SandboxTokenVerifierOptions configures a [SandboxTokenVerifier].
 type SandboxTokenVerifierOptions struct {
-	// APIURL is the LangSmith API URL whose origin serves the JWKS. Defaults to
-	// LANGSMITH_ENDPOINT.
+	// APIURL is the LangSmith API URL. Its origin serves the platform JWKS, and
+	// its API base (the URL without a trailing /api/v1 or /api) serves the
+	// sandbox callback JWKS at /api/v2/sandboxes/jwks.json.
+	// Defaults to LANGSMITH_ENDPOINT.
 	APIURL string
-	// JWKSURL is the full JWKS URL; it overrides APIURL.
+	// JWKSURL is the full URL of the platform JWKS, which user tokens verify
+	// against; it overrides APIURL for that list. Without APIURL or
+	// CallbackJWKSURL, a JWKSURL whose path is /.well-known/jwks.json also
+	// locates the sandbox callback JWKS on the same origin. Any other path
+	// leaves the verifier without a separate callback list: callbacks verify
+	// against JWKSURL and user tokens are not checked against callback keys.
 	JWKSURL string
+	// CallbackJWKSURL is the full URL of the sandbox callback JWKS, which lists
+	// only the keys sandbox hosts sign proxy callbacks with. It overrides the
+	// URL derived from APIURL or JWKSURL.
+	CallbackJWKSURL string
 	// HTTPClient fetches the JWKS. Defaults to a client with a 10s timeout.
 	HTTPClient *http.Client
-	// AllowInsecureJWKS allows fetching the JWKS over plain HTTP from a
+	// AllowInsecureJWKS allows fetching either JWKS over plain HTTP from a
 	// non-loopback host. Anyone who can tamper with that traffic can forge
 	// tokens this verifier accepts.
 	AllowInsecureJWKS bool
@@ -222,8 +235,18 @@ func ExactAudience(want string) func(string) bool {
 
 // SandboxTokenVerifier verifies tokens LangSmith signs for code running in or
 // behind a sandbox: the X-Langsmith-User-Token header of service URL requests
-// and the X-LangSmith-Signature-JWT header of proxy callbacks. Keys are fetched
-// from LangSmith's JWKS endpoint and cached. It is safe for concurrent use.
+// and the X-LangSmith-Signature-JWT header of proxy callbacks. It is safe for
+// concurrent use.
+//
+// Keys are fetched from two JWKS endpoints and cached. User tokens verify
+// against the platform JWKS (<origin>/.well-known/jwks.json), which lists
+// LangSmith's login keys. Callbacks verify against the sandbox callback JWKS
+// (/api/v2/sandboxes/jwks.json), which lists only the keys sandbox
+// hosts sign callbacks with, and a user token signed with one of those keys is
+// refused. A LangSmith version that does not serve the sandbox callback JWKS
+// answers it with HTTP 401 (the path falls into its authenticated sandbox
+// routes), 403 or 404; callbacks then verify against the platform JWKS and user
+// tokens are not checked against callback keys.
 //
 // Code that knows it is running in a sandbox can instead trust the unsigned
 // X-Langsmith-User-Id and X-Langsmith-User-Email headers on requests that
@@ -231,22 +254,18 @@ func ExactAudience(want string) func(string) bool {
 // requests and sets itself. TCP tunnels and other processes in the sandbox
 // calling the port over localhost bypass that stripping.
 type SandboxTokenVerifier struct {
-	jwksURL string
-	client  *http.Client
-	// Serializes JWKS fetches so concurrent cache misses share one request.
-	fetchSem chan struct{}
-
-	mu        sync.Mutex
-	keys      map[string]sandboxKey
-	fetchedAt time.Time
+	platform *sandboxJWKS
+	// callback holds the sandbox callback keys. It is platform when the
+	// verifier has no separate callback list.
+	callback *sandboxJWKS
 }
 
-// NewSandboxTokenVerifier returns a verifier. It fails if the JWKS URL is not
-// HTTPS, unless the host is loopback or opts.AllowInsecureJWKS is set.
+// NewSandboxTokenVerifier returns a verifier. It fails if either JWKS URL is
+// not HTTPS, unless the host is loopback or opts.AllowInsecureJWKS is set.
 func NewSandboxTokenVerifier(opts SandboxTokenVerifierOptions) (*SandboxTokenVerifier, error) {
+	apiURL := cmp.Or(opts.APIURL, os.Getenv("LANGSMITH_ENDPOINT"), "https://api.smith.langchain.com")
 	jwksURL := opts.JWKSURL
 	if jwksURL == "" {
-		apiURL := cmp.Or(opts.APIURL, os.Getenv("LANGSMITH_ENDPOINT"), "https://api.smith.langchain.com")
 		u, err := url.Parse(apiURL)
 		if err != nil {
 			return nil, fmt.Errorf("sandbox token verifier: parse API URL: %w", err)
@@ -256,15 +275,45 @@ func NewSandboxTokenVerifier(opts SandboxTokenVerifierOptions) (*SandboxTokenVer
 	if err := checkSandboxJWKSURL(jwksURL, opts.AllowInsecureJWKS); err != nil {
 		return nil, err
 	}
+	callbackURL, err := sandboxCallbackJWKSURL(opts, apiURL)
+	if err != nil {
+		return nil, err
+	}
 	client := opts.HTTPClient
 	if client == nil {
 		client = &http.Client{Timeout: 10 * time.Second}
 	}
-	return &SandboxTokenVerifier{
-		jwksURL:  jwksURL,
-		client:   client,
-		fetchSem: make(chan struct{}, 1),
-	}, nil
+	platform := newSandboxJWKS(jwksURL, client, nil)
+	v := &SandboxTokenVerifier{platform: platform, callback: platform}
+	if callbackURL != "" && callbackURL != jwksURL {
+		if err := checkSandboxJWKSURL(callbackURL, opts.AllowInsecureJWKS); err != nil {
+			return nil, err
+		}
+		v.callback = newSandboxJWKS(callbackURL, client, platform)
+	}
+	return v, nil
+}
+
+// sandboxCallbackJWKSURL returns the URL of the sandbox callback JWKS, or ""
+// when the verifier has no separate callback list. apiURL is opts.APIURL or its
+// default.
+func sandboxCallbackJWKSURL(opts SandboxTokenVerifierOptions, apiURL string) (string, error) {
+	switch {
+	case opts.CallbackJWKSURL != "":
+		return opts.CallbackJWKSURL, nil
+	case opts.JWKSURL == "" || opts.APIURL != "":
+		// The sandbox client's /api/v2/sandboxes base: the API URL without a
+		// trailing /api/v1 or /api.
+		return normalizeConfigURL(apiURL) + sandboxCallbackJWKSPath, nil
+	}
+	u, err := url.Parse(opts.JWKSURL)
+	if err != nil {
+		return "", fmt.Errorf("sandbox token verifier: parse JWKS URL: %w", err)
+	}
+	if u.Path != sandboxJWKSPath {
+		return "", nil
+	}
+	return u.Scheme + "://" + u.Host + sandboxCallbackJWKSPath, nil
 }
 
 func checkSandboxJWKSURL(raw string, allowInsecure bool) error {
@@ -292,7 +341,9 @@ func isLoopbackHost(host string) bool {
 
 // VerifyUserToken verifies the X-Langsmith-User-Token header of a request made
 // through a LangSmith-login service URL. The token may use any JOSE asymmetric
-// algorithm (RS*, PS*, ES*, EdDSA), chosen by the JWKS key its kid names.
+// algorithm (RS*, PS*, ES*, EdDSA), chosen by the platform JWKS key its kid
+// names. A token whose kid the sandbox callback JWKS lists is refused, and so
+// is every token while that list cannot be fetched.
 func (v *SandboxTokenVerifier) VerifyUserToken(ctx context.Context, token string, opts SandboxUserTokenOptions) (*SandboxUser, error) {
 	if opts.Audience == "" {
 		return nil, errors.New("sandbox token verifier: SandboxUserTokenOptions.Audience is required")
@@ -301,7 +352,7 @@ func (v *SandboxTokenVerifier) VerifyUserToken(ctx context.Context, token string
 	if err != nil {
 		return nil, err
 	}
-	claims, err := v.verify(ctx, token, nil, ExactAudience(host), opts.Issuer)
+	claims, err := v.verify(ctx, token, v.userKey, nil, ExactAudience(host), opts.Issuer)
 	if err != nil {
 		return nil, err
 	}
@@ -318,12 +369,14 @@ func (v *SandboxTokenVerifier) VerifyUserToken(ctx context.Context, token string
 
 // VerifyCallback verifies a proxy callback request and returns its parsed
 // payload. body must be the raw request body, exactly as received, and
-// signature the X-LangSmith-Signature-JWT header value.
+// signature the X-LangSmith-Signature-JWT header value. The signing key is
+// looked up in the sandbox callback JWKS, or in the platform JWKS when
+// LangSmith does not serve that list.
 func (v *SandboxTokenVerifier) VerifyCallback(ctx context.Context, body []byte, signature string, opts SandboxCallbackOptions) (*SandboxCallback, error) {
 	if opts.Audience == nil {
 		return nil, errors.New("sandbox token verifier: SandboxCallbackOptions.Audience is required")
 	}
-	claims, err := v.verify(ctx, signature, []string{"EdDSA"}, opts.Audience, opts.Issuer)
+	claims, err := v.verify(ctx, signature, v.callbackKey, []string{"EdDSA"}, opts.Audience, opts.Issuer)
 	if err != nil {
 		return nil, err
 	}
@@ -392,9 +445,10 @@ func (a *sandboxAudience) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// verify checks a token's signature and claims. algs restricts the accepted
+// verify checks a token's signature and claims. lookup returns the key a kid
+// names, or a zero key if there is none. algs restricts the accepted
 // algorithms; nil accepts any supported one.
-func (v *SandboxTokenVerifier) verify(ctx context.Context, token string, algs []string, audience func(string) bool, issuer string) (*sandboxTokenClaims, error) {
+func (v *SandboxTokenVerifier) verify(ctx context.Context, token string, lookup func(context.Context, string) (sandboxKey, error), algs []string, audience func(string) bool, issuer string) (*sandboxTokenClaims, error) {
 	parts := strings.Split(token, ".")
 	if len(parts) != 3 {
 		return nil, verificationError("malformed token", nil)
@@ -418,9 +472,12 @@ func (v *SandboxTokenVerifier) verify(ctx context.Context, token string, algs []
 		return nil, verificationError("token has no kid", nil)
 	}
 
-	key, err := v.key(ctx, header.Kid)
+	key, err := lookup(ctx, header.Kid)
 	if err != nil {
 		return nil, err
+	}
+	if key.pub == nil {
+		return nil, verificationError("unknown signing key "+header.Kid, nil)
 	}
 	if key.alg != header.Alg {
 		return nil, verificationError(fmt.Sprintf("unexpected signing algorithm %q for key %s", header.Alg, header.Kid), nil)
@@ -473,69 +530,146 @@ func decodeSandboxTokenSegment(segment string, into any) error {
 	return json.Unmarshal(raw, into)
 }
 
-func (v *SandboxTokenVerifier) cachedKey(kid string, now time.Time) (sandboxKey, bool) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	key, ok := v.keys[kid]
-	age := now.Sub(v.fetchedAt)
-	fresh := v.keys != nil && age < sandboxJWKSTTL
-	if ok && fresh {
-		return key, false
+// userKey returns the platform key kid names, refusing a kid the sandbox
+// callback JWKS lists.
+func (v *SandboxTokenVerifier) userKey(ctx context.Context, kid string) (sandboxKey, error) {
+	if v.callback != v.platform {
+		key, fromFallback, err := v.callback.lookup(ctx, kid)
+		if err != nil {
+			return sandboxKey{}, err
+		}
+		// Keys read from the fallback are the platform's own list, which
+		// cannot tell callback keys apart.
+		if key.pub != nil && !fromFallback {
+			return sandboxKey{}, verificationError("token is signed with a sandbox callback key", nil)
+		}
 	}
-	return key, v.keys == nil || !fresh || age >= sandboxJWKSMinRefresh
+	key, _, err := v.platform.lookup(ctx, kid)
+	return key, err
 }
 
-func (v *SandboxTokenVerifier) key(ctx context.Context, kid string) (sandboxKey, error) {
-	key, refresh := v.cachedKey(kid, time.Now())
+// callbackKey returns the sandbox callback key kid names.
+func (v *SandboxTokenVerifier) callbackKey(ctx context.Context, kid string) (sandboxKey, error) {
+	key, _, err := v.callback.lookup(ctx, kid)
+	return key, err
+}
+
+// sandboxJWKS caches the keys published at one JWKS URL. It is safe for
+// concurrent use.
+type sandboxJWKS struct {
+	url    string
+	client *http.Client
+	// fallback, if set, serves lookups while url is not served (see
+	// sandboxJWKSNotServed).
+	fallback *sandboxJWKS
+	// Serializes fetches so concurrent cache misses share one request.
+	fetchSem chan struct{}
+
+	mu   sync.Mutex
+	keys map[string]sandboxKey
+	// notFound records that url was not served at fetchedAt, so lookups go
+	// to fallback.
+	notFound  bool
+	fetchedAt time.Time
+}
+
+func newSandboxJWKS(jwksURL string, client *http.Client, fallback *sandboxJWKS) *sandboxJWKS {
+	return &sandboxJWKS{url: jwksURL, client: client, fallback: fallback, fetchSem: make(chan struct{}, 1)}
+}
+
+// cached returns the cached key for kid, whether url was last not served, and
+// whether the set must be refetched first.
+func (c *sandboxJWKS) cached(kid string, now time.Time) (key sandboxKey, notFound, refresh bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	age := now.Sub(c.fetchedAt)
+	if (c.keys == nil && !c.notFound) || age >= sandboxJWKSTTL {
+		return sandboxKey{}, false, true
+	}
+	if c.notFound {
+		return sandboxKey{}, true, false
+	}
+	key, ok := c.keys[kid]
+	return key, false, !ok && age >= sandboxJWKSMinRefresh
+}
+
+// lookup returns the key kid names, or a zero key if the set lacks it, and
+// whether it was looked up in the fallback because url was not served.
+func (c *sandboxJWKS) lookup(ctx context.Context, kid string) (key sandboxKey, fromFallback bool, err error) {
+	key, notFound, refresh := c.cached(kid, time.Now())
 	if refresh {
-		select {
-		case v.fetchSem <- struct{}{}:
-		case <-ctx.Done():
-			return sandboxKey{}, verificationError("waiting for JWKS", ctx.Err())
-		}
-		defer func() { <-v.fetchSem }()
-		now := time.Now()
-		if key, refresh = v.cachedKey(kid, now); refresh {
-			keys, err := v.fetchKeys(ctx)
-			if err != nil {
-				return sandboxKey{}, err
-			}
-			v.mu.Lock()
-			v.keys, v.fetchedAt = keys, now
-			v.mu.Unlock()
-			key = keys[kid]
+		if key, notFound, err = c.refresh(ctx, kid); err != nil {
+			return sandboxKey{}, false, err
 		}
 	}
-	if key.pub == nil {
-		return sandboxKey{}, verificationError("unknown signing key "+kid, nil)
+	if notFound {
+		key, _, err = c.fallback.lookup(ctx, kid)
+		return key, true, err
 	}
-	return key, nil
+	return key, false, nil
 }
 
-func (v *SandboxTokenVerifier) fetchKeys(ctx context.Context) (map[string]sandboxKey, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, v.jwksURL, nil)
-	if err != nil {
-		return nil, verificationError("build JWKS request", err)
+// refresh refetches the set, unless a concurrent lookup already did, and
+// returns what [sandboxJWKS.cached] then reports for kid.
+func (c *sandboxJWKS) refresh(ctx context.Context, kid string) (sandboxKey, bool, error) {
+	select {
+	case c.fetchSem <- struct{}{}:
+	case <-ctx.Done():
+		return sandboxKey{}, false, verificationError("waiting for JWKS", ctx.Err())
 	}
-	resp, err := v.client.Do(req)
+	defer func() { <-c.fetchSem }()
+	now := time.Now()
+	key, notFound, refresh := c.cached(kid, now)
+	if !refresh {
+		return key, notFound, nil
+	}
+	keys, notFound, err := c.fetch(ctx)
 	if err != nil {
-		return nil, verificationError("fetch JWKS from "+v.jwksURL, err)
+		return sandboxKey{}, false, err
+	}
+	c.mu.Lock()
+	c.keys, c.notFound, c.fetchedAt = keys, notFound, now
+	c.mu.Unlock()
+	return keys[kid], notFound, nil
+}
+
+// sandboxJWKSNotServed reports whether status means the server does not serve
+// the requested JWKS. LangSmith versions without the sandbox callback JWKS
+// answer 401 for it, because the path falls into their authenticated sandbox
+// routes; 403 and 404 mean the same from proxies and other setups.
+func sandboxJWKSNotServed(status int) bool {
+	return status == http.StatusUnauthorized || status == http.StatusForbidden || status == http.StatusNotFound
+}
+
+// fetch reads the key set from c.url. It reports notFound, with no keys or
+// error, when c.url is not served and c has a fallback.
+func (c *sandboxJWKS) fetch(ctx context.Context) (keys map[string]sandboxKey, notFound bool, err error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.url, nil)
+	if err != nil {
+		return nil, false, verificationError("build JWKS request", err)
+	}
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, false, verificationError("fetch JWKS from "+c.url, err)
 	}
 	defer resp.Body.Close()
+	if sandboxJWKSNotServed(resp.StatusCode) && c.fallback != nil {
+		return nil, true, nil
+	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, verificationError(fmt.Sprintf("fetch JWKS from %s: HTTP %d", v.jwksURL, resp.StatusCode), nil)
+		return nil, false, verificationError(fmt.Sprintf("fetch JWKS from %s: HTTP %d", c.url, resp.StatusCode), nil)
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, sandboxJWKSMaxBytes))
 	if err != nil {
-		return nil, verificationError("read JWKS", err)
+		return nil, false, verificationError("read JWKS", err)
 	}
 	var set struct {
 		Keys []json.RawMessage `json:"keys"`
 	}
 	if err := json.Unmarshal(raw, &set); err != nil || set.Keys == nil {
-		return nil, verificationError("invalid JWKS: expected an object with a keys array", err)
+		return nil, false, verificationError("invalid JWKS: expected an object with a keys array", err)
 	}
-	keys := make(map[string]sandboxKey, len(set.Keys))
+	keys = make(map[string]sandboxKey, len(set.Keys))
 	for _, entry := range set.Keys {
 		var jwk struct {
 			Kty string `json:"kty"`
@@ -592,5 +726,5 @@ func (v *SandboxTokenVerifier) fetchKeys(ctx context.Context) (map[string]sandbo
 			keys[jwk.Kid] = sandboxKey{alg: alg, pub: pub}
 		}
 	}
-	return keys, nil
+	return keys, false, nil
 }
