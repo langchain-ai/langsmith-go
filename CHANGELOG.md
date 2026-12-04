@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.35.0](https://github.com/langchain-ai/langsmith-go/compare/v0.34.0...v0.35.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** sandboxes ssh-setup adds the key instead of overwriting authorized_keys
+
+### Features
+
+* **annotation-queues:** record finals as feedback on the item's run ([00c9c5f](https://github.com/langchain-ai/langsmith-go/commit/00c9c5fbec9d3e8bb2a19800978b15d4bb76eca8))
+* **annotation-queues:** separate Disagreed from Completed in the review sidebar and queue Overview ([a5cf9d6](https://github.com/langchain-ai/langsmith-go/commit/a5cf9d671d4e1c7a3c0600b22870c31db230d343))
+* **authz:** switch checks to the renamed permissions [resolves ENT-2053] ([3bd4176](https://github.com/langchain-ai/langsmith-go/commit/3bd4176c678c52646976ac69badaf9b0a6cfe284))
+* **cli:** add replay to re-run failed production traces against a fix ([c8d8688](https://github.com/langchain-ai/langsmith-go/commit/c8d868835029cf253a6c8fb3914dd94eac60b561))
+* **custom-apps:** generate the Go SDK for custom apps and add `langsmith apps get` ([a67e066](https://github.com/langchain-ai/langsmith-go/commit/a67e066700f803a699557d773f9dbb31cefb4acd))
+* **mcp:** let agents set up online evaluation and automation rules ([689ac84](https://github.com/langchain-ai/langsmith-go/commit/689ac8488c4fe58f1d896caaed0f68314ba0b054))
+* **sql:** stream SQL query results on request ([93eb0a5](https://github.com/langchain-ai/langsmith-go/commit/93eb0a5d1080c142c30e0d61d7aa3f503f156b69))
+
+
+### Bug Fixes
+
+* **cli:** sandboxes ssh-setup adds the key instead of overwriting authorized_keys ([bc1e781](https://github.com/langchain-ai/langsmith-go/commit/bc1e781f076316e5dda8d69ff594e76a9721fd3b))
+* **sandbox:** verify proxy callbacks against LangSmith's sandbox callback keys, and refuse user tokens signed with them ([76a037f](https://github.com/langchain-ai/langsmith-go/commit/76a037fd1c26d3095fb16887fad3544fa8abee2c))
+* **sdk-python,sdk-go:** close dead sandbox tunnel sessions via yamux keepalive ([c35b391](https://github.com/langchain-ai/langsmith-go/commit/c35b3912e9128ddd0f3642bfec7c4827366e216f))
+* **sdk:** don't retry datasets clone ([619d8b1](https://github.com/langchain-ai/langsmith-go/commit/619d8b1109f76525e59f825fc3eb6b427f96630e))
+
+
+### Chores
+
+* **deps:** bump six Go SDK dependencies ([8c5e9d9](https://github.com/langchain-ai/langsmith-go/commit/8c5e9d9663b144e0a9a5c7e100707f08f14b0a32))
+
+
+### Documentation
+
+* document v2 query filter syntax ([970fe0a](https://github.com/langchain-ai/langsmith-go/commit/970fe0a63c600c274fc06218f0e1776048199fe3))
+
 ## [0.34.0](https://github.com/langchain-ai/langsmith-go/compare/v0.33.1...v0.34.0) (2026-12-02)
 
 
