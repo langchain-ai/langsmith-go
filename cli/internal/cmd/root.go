@@ -69,7 +69,7 @@ Common workflows:
     langsmith experiments list --dataset my-eval-dataset
     langsmith experiments get my-experiment
 
-Coding agents: run 'langsmith docs agents' for task-by-task usage.
+Coding agents: run 'langsmith docs agents --index' for the basics and a list of topics, then 'langsmith docs agents <topic>' for one task.
 
 	Output:
 	  --format pretty  Human-readable tables, trees, and syntax-highlighted JSON (default).

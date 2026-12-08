@@ -33,6 +33,45 @@ func TestAgentReferenceIsCurrent(t *testing.T) {
 	}
 }
 
+// `docs agents --index` prints the basics and a topic list, so an agent reads
+// only the section it needs; with no topic it prints the whole reference.
+func TestDocsAgentsTopics(t *testing.T) {
+	run := func(args ...string) (string, error) {
+		root := NewRootCmd("dev", "dev")
+		var out bytes.Buffer
+		root.SetOut(&out)
+		root.SetErr(&bytes.Buffer{})
+		root.SetArgs(append([]string{"docs", "agents"}, args...))
+		err := root.Execute()
+		return out.String(), err
+	}
+
+	full, err := run()
+	require.NoError(t, err)
+	require.Contains(t, full, "## All commands")
+	index, err := run("--index")
+	require.NoError(t, err)
+	require.Contains(t, index, "## Basics")
+	require.Contains(t, index, "## Topics")
+	require.Contains(t, index, "`annotation-queues` (Annotation queues)")
+	require.NotContains(t, index, "## All commands")
+	require.Less(t, len(index), len(full)/4)
+
+	queues, err := run("annotation-queues")
+	require.NoError(t, err)
+	require.True(t, strings.HasPrefix(queues, "## Annotation queues\n"), queues)
+	require.Contains(t, full, queues)
+
+	commands, err := run("all-commands")
+	require.NoError(t, err)
+	require.True(t, strings.HasPrefix(commands, "## All commands\n"), commands)
+
+	_, err = run("no-such-topic")
+	require.ErrorContains(t, err, "topics: find-traces-and-runs")
+	_, err = run("feedback", "--index")
+	require.Error(t, err)
+}
+
 func TestAgentReferenceChecksExamples(t *testing.T) {
 	root := NewRootCmd("dev", "dev")
 	for _, tc := range []struct {
