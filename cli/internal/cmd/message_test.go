@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -904,5 +905,64 @@ func TestTraceMessages_KeepsFractionalWindow(t *testing.T) {
 
 	if receivedBody["min_start_time"] != "2024-01-01T00:00:00.5Z" {
 		t.Errorf("min_start_time = %v, want the fractional --since", receivedBody["min_start_time"])
+	}
+}
+
+// The server lists traces it matched but could not read under `skipped`; the
+// CLI keeps every page's entries.
+func TestTraceMessages_PassesSkippedThrough(t *testing.T) {
+	pageCount := 0
+	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/sessions":
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode([]map[string]any{
+				{"id": "sess-skip", "name": "skip-proj"},
+			})
+		case "/api/v2/traces/messages":
+			pageCount++
+			w.Header().Set("Content-Type", "application/json")
+			page := map[string]any{
+				"items": []map[string]any{
+					{"trace_id": fmt.Sprintf("trace-%d", pageCount), "groups": []any{}},
+				},
+				"skipped": []map[string]any{
+					{"trace_id": fmt.Sprintf("skipped-%d", pageCount), "reason": "NO_ADAPTER"},
+				},
+			}
+			if pageCount == 1 {
+				page["next_cursor"] = "cursor-page2"
+			}
+			_ = json.NewEncoder(w).Encode(page)
+		}
+	})
+	cleanup := setupTestEnv(t, ts.URL)
+	defer cleanup()
+	flagOutputFormat = "json"
+
+	out := captureStdout(t, func() {
+		cmd := newTraceMessagesCmd()
+		cmd.SetArgs([]string{"--project", "skip-proj", "--limit", "10", "--since", "2024-01-01T00:00:00Z"})
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	})
+
+	var result struct {
+		Traces  []map[string]any    `json:"traces"`
+		Skipped []map[string]string `json:"skipped"`
+	}
+	if err := json.Unmarshal([]byte(out), &result); err != nil {
+		t.Fatalf("invalid JSON output: %v\noutput: %s", err, out)
+	}
+	if len(result.Traces) != 2 {
+		t.Errorf("expected 2 traces, got %d", len(result.Traces))
+	}
+	want := []map[string]string{
+		{"trace_id": "skipped-1", "reason": "NO_ADAPTER"},
+		{"trace_id": "skipped-2", "reason": "NO_ADAPTER"},
+	}
+	if !reflect.DeepEqual(result.Skipped, want) {
+		t.Errorf("skipped = %v, want %v", result.Skipped, want)
 	}
 }

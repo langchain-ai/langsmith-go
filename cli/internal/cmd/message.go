@@ -227,6 +227,9 @@ Examples:
 					"traces":  traces,
 					"cursors": cursors,
 				}
+				if skipped, _ := result["skipped"].([]any); len(skipped) > 0 {
+					combined["skipped"] = skipped
+				}
 				fmt_ := GetFormat()
 				if fmt_ == "pretty" {
 					printTraceMessages(combined)
@@ -245,7 +248,7 @@ Examples:
 			// with a 400, so the rest of the call drops to 10 after one.
 			maxPageSize := 20
 			remaining := ff.Limit
-			var allTraces []any
+			var allTraces, allSkipped []any
 
 			for {
 				pageSize := maxPageSize
@@ -266,6 +269,8 @@ Examples:
 
 				traces, _ := result["items"].([]any)
 				allTraces = append(allTraces, traces...)
+				skipped, _ := result["skipped"].([]any)
+				allSkipped = append(allSkipped, skipped...)
 				remaining -= len(traces)
 
 				// Stop if we have enough or no more pages
@@ -292,6 +297,9 @@ Examples:
 			combined := map[string]any{
 				"traces":  allTraces,
 				"cursors": map[string]any{},
+			}
+			if len(allSkipped) > 0 {
+				combined["skipped"] = allSkipped
 			}
 
 			fmt_ := GetFormat()
@@ -408,7 +416,8 @@ func truncateHard(s string, n int) string {
 // printTraceMessages prints a human-readable summary of batch trace messages.
 func printTraceMessages(result map[string]any) {
 	traces, _ := result["traces"].([]any)
-	if len(traces) == 0 {
+	skipped, _ := result["skipped"].([]any)
+	if len(traces) == 0 && len(skipped) == 0 {
 		fmt.Println("No traces found.")
 		return
 	}
@@ -445,6 +454,14 @@ func printTraceMessages(result map[string]any) {
 				}
 			}
 		}
+	}
+
+	// The server matched these traces but could not read them as messages.
+	for _, sk := range skipped {
+		entry, _ := sk.(map[string]any)
+		traceID, _ := entry["trace_id"].(string)
+		reason, _ := entry["reason"].(string)
+		fmt.Printf("\n--- Trace %s skipped: %s ---\n", traceID, reason)
 	}
 
 	cursors, _ := result["cursors"].(map[string]any)
