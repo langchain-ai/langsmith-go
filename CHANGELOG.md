@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.35.1](https://github.com/langchain-ai/langsmith-go/compare/v0.35.0...v0.35.1) (2026-12-07)
+
+
+### Features
+
+* add Azure OpenAI as a decision-model provider ([5a9659f](https://github.com/langchain-ai/langsmith-go/commit/5a9659f4ddfeddb3c3fb8b426262097cad1ba81d))
+* **deprecation:** move the v1 SaaS sunset to Feb 15, 2027 ([5361c0e](https://github.com/langchain-ai/langsmith-go/commit/5361c0e845338ac26ee6012c9cdc08bbbbff4517))
+* **sandboxes:** publish the sandbox architecture field ([4927d8b](https://github.com/langchain-ai/langsmith-go/commit/4927d8b06d428dcae7149b2fec269591fc936287))
+
+
+### Bug Fixes
+
+* **annotation-queues:** restore legacy single-review completion for service accounts ([5ee3127](https://github.com/langchain-ai/langsmith-go/commit/5ee3127015207ff4733f37131ad472466c2f0a37))
+
 ## [0.35.0](https://github.com/langchain-ai/langsmith-go/compare/v0.34.0...v0.35.0) (2026-12-04)
 
 
