@@ -2466,6 +2466,12 @@ type SandboxMountConfigMount struct {
 	// [SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGit].
 	Git      interface{} `json:"git"`
 	ReadOnly bool        `json:"read_only"`
+	// RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+	// up a change made at its source, such as an object another client added to the
+	// bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+	// lists each directory it reads again once per interval, so a short interval on a
+	// very large directory slows access to it.
+	RefreshIntervalSeconds int64 `json:"refresh_interval_seconds"`
 	// This field can have the runtime type of
 	// [SandboxMountConfigMountsSandboxapiS3BucketMountSpecS3],
 	// [SandboxMountConfigMountsSandboxapiGcsBucketMountSpecS3],
@@ -2480,19 +2486,20 @@ type SandboxMountConfigMount struct {
 // sandboxMountConfigMountJSON contains the JSON metadata for the struct
 // [SandboxMountConfigMount]
 type sandboxMountConfigMountJSON struct {
-	ID          apijson.Field
-	MountPath   apijson.Field
-	Type        apijson.Field
-	AzureBlob   apijson.Field
-	Cache       apijson.Field
-	Contexthub  apijson.Field
-	Encryption  apijson.Field
-	Gcs         apijson.Field
-	Git         apijson.Field
-	ReadOnly    apijson.Field
-	S3          apijson.Field
-	raw         string
-	ExtraFields map[string]apijson.Field
+	ID                     apijson.Field
+	MountPath              apijson.Field
+	Type                   apijson.Field
+	AzureBlob              apijson.Field
+	Cache                  apijson.Field
+	Contexthub             apijson.Field
+	Encryption             apijson.Field
+	Gcs                    apijson.Field
+	Git                    apijson.Field
+	ReadOnly               apijson.Field
+	RefreshIntervalSeconds apijson.Field
+	S3                     apijson.Field
+	raw                    string
+	ExtraFields            map[string]apijson.Field
 }
 
 func (r sandboxMountConfigMountJSON) RawJSON() string {
@@ -2674,25 +2681,32 @@ type SandboxMountConfigMountsSandboxapiS3BucketMountSpec struct {
 	Gcs        SandboxMountConfigMountsSandboxapiS3BucketMountSpecGcs        `json:"gcs"`
 	Git        SandboxMountConfigMountsSandboxapiS3BucketMountSpecGit        `json:"git"`
 	ReadOnly   bool                                                          `json:"read_only"`
-	JSON       sandboxMountConfigMountsSandboxapiS3BucketMountSpecJSON       `json:"-"`
+	// RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+	// up a change made at its source, such as an object another client added to the
+	// bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+	// lists each directory it reads again once per interval, so a short interval on a
+	// very large directory slows access to it.
+	RefreshIntervalSeconds int64                                                   `json:"refresh_interval_seconds"`
+	JSON                   sandboxMountConfigMountsSandboxapiS3BucketMountSpecJSON `json:"-"`
 }
 
 // sandboxMountConfigMountsSandboxapiS3BucketMountSpecJSON contains the JSON
 // metadata for the struct [SandboxMountConfigMountsSandboxapiS3BucketMountSpec]
 type sandboxMountConfigMountsSandboxapiS3BucketMountSpecJSON struct {
-	ID          apijson.Field
-	MountPath   apijson.Field
-	S3          apijson.Field
-	Type        apijson.Field
-	AzureBlob   apijson.Field
-	Cache       apijson.Field
-	Contexthub  apijson.Field
-	Encryption  apijson.Field
-	Gcs         apijson.Field
-	Git         apijson.Field
-	ReadOnly    apijson.Field
-	raw         string
-	ExtraFields map[string]apijson.Field
+	ID                     apijson.Field
+	MountPath              apijson.Field
+	S3                     apijson.Field
+	Type                   apijson.Field
+	AzureBlob              apijson.Field
+	Cache                  apijson.Field
+	Contexthub             apijson.Field
+	Encryption             apijson.Field
+	Gcs                    apijson.Field
+	Git                    apijson.Field
+	ReadOnly               apijson.Field
+	RefreshIntervalSeconds apijson.Field
+	raw                    string
+	ExtraFields            map[string]apijson.Field
 }
 
 func (r *SandboxMountConfigMountsSandboxapiS3BucketMountSpec) UnmarshalJSON(data []byte) (err error) {
@@ -2881,8 +2895,10 @@ func (r sandboxMountConfigMountsSandboxapiS3BucketMountSpecGcsJSON) RawJSON() st
 }
 
 type SandboxMountConfigMountsSandboxapiS3BucketMountSpecGit struct {
-	RemoteURL              string                                                     `json:"remote_url" api:"required"`
-	Ref                    SandboxMountConfigMountsSandboxapiS3BucketMountSpecGitRef  `json:"ref"`
+	RemoteURL string                                                    `json:"remote_url" api:"required"`
+	Ref       SandboxMountConfigMountsSandboxapiS3BucketMountSpecGitRef `json:"ref"`
+	// RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+	// Set only one of the two.
 	RefreshIntervalSeconds int64                                                      `json:"refresh_interval_seconds"`
 	JSON                   sandboxMountConfigMountsSandboxapiS3BucketMountSpecGitJSON `json:"-"`
 }
@@ -2955,26 +2971,33 @@ type SandboxMountConfigMountsSandboxapiGcsBucketMountSpec struct {
 	Encryption SandboxMountConfigMountsSandboxapiGcsBucketMountSpecEncryption `json:"encryption"`
 	Git        SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGit        `json:"git"`
 	ReadOnly   bool                                                           `json:"read_only"`
-	S3         SandboxMountConfigMountsSandboxapiGcsBucketMountSpecS3         `json:"s3"`
-	JSON       sandboxMountConfigMountsSandboxapiGcsBucketMountSpecJSON       `json:"-"`
+	// RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+	// up a change made at its source, such as an object another client added to the
+	// bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+	// lists each directory it reads again once per interval, so a short interval on a
+	// very large directory slows access to it.
+	RefreshIntervalSeconds int64                                                    `json:"refresh_interval_seconds"`
+	S3                     SandboxMountConfigMountsSandboxapiGcsBucketMountSpecS3   `json:"s3"`
+	JSON                   sandboxMountConfigMountsSandboxapiGcsBucketMountSpecJSON `json:"-"`
 }
 
 // sandboxMountConfigMountsSandboxapiGcsBucketMountSpecJSON contains the JSON
 // metadata for the struct [SandboxMountConfigMountsSandboxapiGcsBucketMountSpec]
 type sandboxMountConfigMountsSandboxapiGcsBucketMountSpecJSON struct {
-	ID          apijson.Field
-	Gcs         apijson.Field
-	MountPath   apijson.Field
-	Type        apijson.Field
-	AzureBlob   apijson.Field
-	Cache       apijson.Field
-	Contexthub  apijson.Field
-	Encryption  apijson.Field
-	Git         apijson.Field
-	ReadOnly    apijson.Field
-	S3          apijson.Field
-	raw         string
-	ExtraFields map[string]apijson.Field
+	ID                     apijson.Field
+	Gcs                    apijson.Field
+	MountPath              apijson.Field
+	Type                   apijson.Field
+	AzureBlob              apijson.Field
+	Cache                  apijson.Field
+	Contexthub             apijson.Field
+	Encryption             apijson.Field
+	Git                    apijson.Field
+	ReadOnly               apijson.Field
+	RefreshIntervalSeconds apijson.Field
+	S3                     apijson.Field
+	raw                    string
+	ExtraFields            map[string]apijson.Field
 }
 
 func (r *SandboxMountConfigMountsSandboxapiGcsBucketMountSpec) UnmarshalJSON(data []byte) (err error) {
@@ -3135,8 +3158,10 @@ func (r sandboxMountConfigMountsSandboxapiGcsBucketMountSpecEncryptionJSON) RawJ
 }
 
 type SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGit struct {
-	RemoteURL              string                                                      `json:"remote_url" api:"required"`
-	Ref                    SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGitRef  `json:"ref"`
+	RemoteURL string                                                     `json:"remote_url" api:"required"`
+	Ref       SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGitRef `json:"ref"`
+	// RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+	// Set only one of the two.
 	RefreshIntervalSeconds int64                                                       `json:"refresh_interval_seconds"`
 	JSON                   sandboxMountConfigMountsSandboxapiGcsBucketMountSpecGitJSON `json:"-"`
 }
@@ -3239,26 +3264,33 @@ type SandboxMountConfigMountsSandboxapiGitRepoMountSpec struct {
 	Encryption SandboxMountConfigMountsSandboxapiGitRepoMountSpecEncryption `json:"encryption"`
 	Gcs        SandboxMountConfigMountsSandboxapiGitRepoMountSpecGcs        `json:"gcs"`
 	ReadOnly   bool                                                         `json:"read_only"`
-	S3         SandboxMountConfigMountsSandboxapiGitRepoMountSpecS3         `json:"s3"`
-	JSON       sandboxMountConfigMountsSandboxapiGitRepoMountSpecJSON       `json:"-"`
+	// RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+	// up a change made at its source, such as an object another client added to the
+	// bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+	// lists each directory it reads again once per interval, so a short interval on a
+	// very large directory slows access to it.
+	RefreshIntervalSeconds int64                                                  `json:"refresh_interval_seconds"`
+	S3                     SandboxMountConfigMountsSandboxapiGitRepoMountSpecS3   `json:"s3"`
+	JSON                   sandboxMountConfigMountsSandboxapiGitRepoMountSpecJSON `json:"-"`
 }
 
 // sandboxMountConfigMountsSandboxapiGitRepoMountSpecJSON contains the JSON
 // metadata for the struct [SandboxMountConfigMountsSandboxapiGitRepoMountSpec]
 type sandboxMountConfigMountsSandboxapiGitRepoMountSpecJSON struct {
-	ID          apijson.Field
-	Git         apijson.Field
-	MountPath   apijson.Field
-	Type        apijson.Field
-	AzureBlob   apijson.Field
-	Cache       apijson.Field
-	Contexthub  apijson.Field
-	Encryption  apijson.Field
-	Gcs         apijson.Field
-	ReadOnly    apijson.Field
-	S3          apijson.Field
-	raw         string
-	ExtraFields map[string]apijson.Field
+	ID                     apijson.Field
+	Git                    apijson.Field
+	MountPath              apijson.Field
+	Type                   apijson.Field
+	AzureBlob              apijson.Field
+	Cache                  apijson.Field
+	Contexthub             apijson.Field
+	Encryption             apijson.Field
+	Gcs                    apijson.Field
+	ReadOnly               apijson.Field
+	RefreshIntervalSeconds apijson.Field
+	S3                     apijson.Field
+	raw                    string
+	ExtraFields            map[string]apijson.Field
 }
 
 func (r *SandboxMountConfigMountsSandboxapiGitRepoMountSpec) UnmarshalJSON(data []byte) (err error) {
@@ -3272,8 +3304,10 @@ func (r sandboxMountConfigMountsSandboxapiGitRepoMountSpecJSON) RawJSON() string
 func (r SandboxMountConfigMountsSandboxapiGitRepoMountSpec) implementsSandboxMountConfigMount() {}
 
 type SandboxMountConfigMountsSandboxapiGitRepoMountSpecGit struct {
-	RemoteURL              string                                                    `json:"remote_url" api:"required"`
-	Ref                    SandboxMountConfigMountsSandboxapiGitRepoMountSpecGitRef  `json:"ref"`
+	RemoteURL string                                                   `json:"remote_url" api:"required"`
+	Ref       SandboxMountConfigMountsSandboxapiGitRepoMountSpecGitRef `json:"ref"`
+	// RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+	// Set only one of the two.
 	RefreshIntervalSeconds int64                                                     `json:"refresh_interval_seconds"`
 	JSON                   sandboxMountConfigMountsSandboxapiGitRepoMountSpecGitJSON `json:"-"`
 }
@@ -3521,27 +3555,34 @@ type SandboxMountConfigMountsSandboxapiContextHubRepoMountSpec struct {
 	Gcs        SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcs        `json:"gcs"`
 	Git        SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGit        `json:"git"`
 	ReadOnly   bool                                                                `json:"read_only"`
-	S3         SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecS3         `json:"s3"`
-	JSON       sandboxMountConfigMountsSandboxapiContextHubRepoMountSpecJSON       `json:"-"`
+	// RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+	// up a change made at its source, such as an object another client added to the
+	// bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+	// lists each directory it reads again once per interval, so a short interval on a
+	// very large directory slows access to it.
+	RefreshIntervalSeconds int64                                                         `json:"refresh_interval_seconds"`
+	S3                     SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecS3   `json:"s3"`
+	JSON                   sandboxMountConfigMountsSandboxapiContextHubRepoMountSpecJSON `json:"-"`
 }
 
 // sandboxMountConfigMountsSandboxapiContextHubRepoMountSpecJSON contains the JSON
 // metadata for the struct
 // [SandboxMountConfigMountsSandboxapiContextHubRepoMountSpec]
 type sandboxMountConfigMountsSandboxapiContextHubRepoMountSpecJSON struct {
-	ID          apijson.Field
-	Contexthub  apijson.Field
-	MountPath   apijson.Field
-	Type        apijson.Field
-	AzureBlob   apijson.Field
-	Cache       apijson.Field
-	Encryption  apijson.Field
-	Gcs         apijson.Field
-	Git         apijson.Field
-	ReadOnly    apijson.Field
-	S3          apijson.Field
-	raw         string
-	ExtraFields map[string]apijson.Field
+	ID                     apijson.Field
+	Contexthub             apijson.Field
+	MountPath              apijson.Field
+	Type                   apijson.Field
+	AzureBlob              apijson.Field
+	Cache                  apijson.Field
+	Encryption             apijson.Field
+	Gcs                    apijson.Field
+	Git                    apijson.Field
+	ReadOnly               apijson.Field
+	RefreshIntervalSeconds apijson.Field
+	S3                     apijson.Field
+	raw                    string
+	ExtraFields            map[string]apijson.Field
 }
 
 func (r *SandboxMountConfigMountsSandboxapiContextHubRepoMountSpec) UnmarshalJSON(data []byte) (err error) {
@@ -3703,8 +3744,10 @@ func (r sandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcsJSON) RawJSO
 }
 
 type SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGit struct {
-	RemoteURL              string                                                           `json:"remote_url" api:"required"`
-	Ref                    SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGitRef  `json:"ref"`
+	RemoteURL string                                                          `json:"remote_url" api:"required"`
+	Ref       SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGitRef `json:"ref"`
+	// RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+	// Set only one of the two.
 	RefreshIntervalSeconds int64                                                            `json:"refresh_interval_seconds"`
 	JSON                   sandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGitJSON `json:"-"`
 }
@@ -3808,27 +3851,34 @@ type SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpec struct {
 	Gcs        SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcs        `json:"gcs"`
 	Git        SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGit        `json:"git"`
 	ReadOnly   bool                                                                    `json:"read_only"`
-	S3         SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecS3         `json:"s3"`
-	JSON       sandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecJSON       `json:"-"`
+	// RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+	// up a change made at its source, such as an object another client added to the
+	// bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+	// lists each directory it reads again once per interval, so a short interval on a
+	// very large directory slows access to it.
+	RefreshIntervalSeconds int64                                                             `json:"refresh_interval_seconds"`
+	S3                     SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecS3   `json:"s3"`
+	JSON                   sandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecJSON `json:"-"`
 }
 
 // sandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecJSON contains the
 // JSON metadata for the struct
 // [SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpec]
 type sandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecJSON struct {
-	ID          apijson.Field
-	AzureBlob   apijson.Field
-	MountPath   apijson.Field
-	Type        apijson.Field
-	Cache       apijson.Field
-	Contexthub  apijson.Field
-	Encryption  apijson.Field
-	Gcs         apijson.Field
-	Git         apijson.Field
-	ReadOnly    apijson.Field
-	S3          apijson.Field
-	raw         string
-	ExtraFields map[string]apijson.Field
+	ID                     apijson.Field
+	AzureBlob              apijson.Field
+	MountPath              apijson.Field
+	Type                   apijson.Field
+	Cache                  apijson.Field
+	Contexthub             apijson.Field
+	Encryption             apijson.Field
+	Gcs                    apijson.Field
+	Git                    apijson.Field
+	ReadOnly               apijson.Field
+	RefreshIntervalSeconds apijson.Field
+	S3                     apijson.Field
+	raw                    string
+	ExtraFields            map[string]apijson.Field
 }
 
 func (r *SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpec) UnmarshalJSON(data []byte) (err error) {
@@ -3990,8 +4040,10 @@ func (r sandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcsJSON) Ra
 }
 
 type SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGit struct {
-	RemoteURL              string                                                               `json:"remote_url" api:"required"`
-	Ref                    SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGitRef  `json:"ref"`
+	RemoteURL string                                                              `json:"remote_url" api:"required"`
+	Ref       SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGitRef `json:"ref"`
+	// RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+	// Set only one of the two.
 	RefreshIntervalSeconds int64                                                                `json:"refresh_interval_seconds"`
 	JSON                   sandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGitJSON `json:"-"`
 }
@@ -4392,7 +4444,13 @@ type SandboxMountConfigMountParam struct {
 	Gcs        param.Field[interface{}]                  `json:"gcs"`
 	Git        param.Field[interface{}]                  `json:"git"`
 	ReadOnly   param.Field[bool]                         `json:"read_only"`
-	S3         param.Field[interface{}]                  `json:"s3"`
+	// RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+	// up a change made at its source, such as an object another client added to the
+	// bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+	// lists each directory it reads again once per interval, so a short interval on a
+	// very large directory slows access to it.
+	RefreshIntervalSeconds param.Field[int64]       `json:"refresh_interval_seconds"`
+	S3                     param.Field[interface{}] `json:"s3"`
 }
 
 func (r SandboxMountConfigMountParam) MarshalJSON() (data []byte, err error) {
@@ -4423,6 +4481,12 @@ type SandboxMountConfigMountsSandboxapiS3BucketMountSpecParam struct {
 	Gcs        param.Field[SandboxMountConfigMountsSandboxapiS3BucketMountSpecGcsParam]        `json:"gcs"`
 	Git        param.Field[SandboxMountConfigMountsSandboxapiS3BucketMountSpecGitParam]        `json:"git"`
 	ReadOnly   param.Field[bool]                                                               `json:"read_only"`
+	// RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+	// up a change made at its source, such as an object another client added to the
+	// bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+	// lists each directory it reads again once per interval, so a short interval on a
+	// very large directory slows access to it.
+	RefreshIntervalSeconds param.Field[int64] `json:"refresh_interval_seconds"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiS3BucketMountSpecParam) MarshalJSON() (data []byte, err error) {
@@ -4499,9 +4563,11 @@ func (r SandboxMountConfigMountsSandboxapiS3BucketMountSpecGcsParam) MarshalJSON
 }
 
 type SandboxMountConfigMountsSandboxapiS3BucketMountSpecGitParam struct {
-	RemoteURL              param.Field[string]                                                         `json:"remote_url" api:"required"`
-	Ref                    param.Field[SandboxMountConfigMountsSandboxapiS3BucketMountSpecGitRefParam] `json:"ref"`
-	RefreshIntervalSeconds param.Field[int64]                                                          `json:"refresh_interval_seconds"`
+	RemoteURL param.Field[string]                                                         `json:"remote_url" api:"required"`
+	Ref       param.Field[SandboxMountConfigMountsSandboxapiS3BucketMountSpecGitRefParam] `json:"ref"`
+	// RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+	// Set only one of the two.
+	RefreshIntervalSeconds param.Field[int64] `json:"refresh_interval_seconds"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiS3BucketMountSpecGitParam) MarshalJSON() (data []byte, err error) {
@@ -4528,7 +4594,13 @@ type SandboxMountConfigMountsSandboxapiGcsBucketMountSpecParam struct {
 	Encryption param.Field[SandboxMountConfigMountsSandboxapiGcsBucketMountSpecEncryptionParam] `json:"encryption"`
 	Git        param.Field[SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGitParam]        `json:"git"`
 	ReadOnly   param.Field[bool]                                                                `json:"read_only"`
-	S3         param.Field[SandboxMountConfigMountsSandboxapiGcsBucketMountSpecS3Param]         `json:"s3"`
+	// RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+	// up a change made at its source, such as an object another client added to the
+	// bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+	// lists each directory it reads again once per interval, so a short interval on a
+	// very large directory slows access to it.
+	RefreshIntervalSeconds param.Field[int64]                                                       `json:"refresh_interval_seconds"`
+	S3                     param.Field[SandboxMountConfigMountsSandboxapiGcsBucketMountSpecS3Param] `json:"s3"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiGcsBucketMountSpecParam) MarshalJSON() (data []byte, err error) {
@@ -4593,9 +4665,11 @@ func (r SandboxMountConfigMountsSandboxapiGcsBucketMountSpecEncryptionParam) Mar
 }
 
 type SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGitParam struct {
-	RemoteURL              param.Field[string]                                                          `json:"remote_url" api:"required"`
-	Ref                    param.Field[SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGitRefParam] `json:"ref"`
-	RefreshIntervalSeconds param.Field[int64]                                                           `json:"refresh_interval_seconds"`
+	RemoteURL param.Field[string]                                                          `json:"remote_url" api:"required"`
+	Ref       param.Field[SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGitRefParam] `json:"ref"`
+	// RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+	// Set only one of the two.
+	RefreshIntervalSeconds param.Field[int64] `json:"refresh_interval_seconds"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGitParam) MarshalJSON() (data []byte, err error) {
@@ -4634,7 +4708,13 @@ type SandboxMountConfigMountsSandboxapiGitRepoMountSpecParam struct {
 	Encryption param.Field[SandboxMountConfigMountsSandboxapiGitRepoMountSpecEncryptionParam] `json:"encryption"`
 	Gcs        param.Field[SandboxMountConfigMountsSandboxapiGitRepoMountSpecGcsParam]        `json:"gcs"`
 	ReadOnly   param.Field[bool]                                                              `json:"read_only"`
-	S3         param.Field[SandboxMountConfigMountsSandboxapiGitRepoMountSpecS3Param]         `json:"s3"`
+	// RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+	// up a change made at its source, such as an object another client added to the
+	// bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+	// lists each directory it reads again once per interval, so a short interval on a
+	// very large directory slows access to it.
+	RefreshIntervalSeconds param.Field[int64]                                                     `json:"refresh_interval_seconds"`
+	S3                     param.Field[SandboxMountConfigMountsSandboxapiGitRepoMountSpecS3Param] `json:"s3"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiGitRepoMountSpecParam) MarshalJSON() (data []byte, err error) {
@@ -4645,9 +4725,11 @@ func (r SandboxMountConfigMountsSandboxapiGitRepoMountSpecParam) implementsSandb
 }
 
 type SandboxMountConfigMountsSandboxapiGitRepoMountSpecGitParam struct {
-	RemoteURL              param.Field[string]                                                        `json:"remote_url" api:"required"`
-	Ref                    param.Field[SandboxMountConfigMountsSandboxapiGitRepoMountSpecGitRefParam] `json:"ref"`
-	RefreshIntervalSeconds param.Field[int64]                                                         `json:"refresh_interval_seconds"`
+	RemoteURL param.Field[string]                                                        `json:"remote_url" api:"required"`
+	Ref       param.Field[SandboxMountConfigMountsSandboxapiGitRepoMountSpecGitRefParam] `json:"ref"`
+	// RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+	// Set only one of the two.
+	RefreshIntervalSeconds param.Field[int64] `json:"refresh_interval_seconds"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiGitRepoMountSpecGitParam) MarshalJSON() (data []byte, err error) {
@@ -4740,7 +4822,13 @@ type SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecParam struct {
 	Gcs        param.Field[SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcsParam]        `json:"gcs"`
 	Git        param.Field[SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGitParam]        `json:"git"`
 	ReadOnly   param.Field[bool]                                                                     `json:"read_only"`
-	S3         param.Field[SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecS3Param]         `json:"s3"`
+	// RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+	// up a change made at its source, such as an object another client added to the
+	// bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+	// lists each directory it reads again once per interval, so a short interval on a
+	// very large directory slows access to it.
+	RefreshIntervalSeconds param.Field[int64]                                                            `json:"refresh_interval_seconds"`
+	S3                     param.Field[SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecS3Param] `json:"s3"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecParam) MarshalJSON() (data []byte, err error) {
@@ -4805,9 +4893,11 @@ func (r SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcsParam) Marsh
 }
 
 type SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGitParam struct {
-	RemoteURL              param.Field[string]                                                               `json:"remote_url" api:"required"`
-	Ref                    param.Field[SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGitRefParam] `json:"ref"`
-	RefreshIntervalSeconds param.Field[int64]                                                                `json:"refresh_interval_seconds"`
+	RemoteURL param.Field[string]                                                               `json:"remote_url" api:"required"`
+	Ref       param.Field[SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGitRefParam] `json:"ref"`
+	// RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+	// Set only one of the two.
+	RefreshIntervalSeconds param.Field[int64] `json:"refresh_interval_seconds"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGitParam) MarshalJSON() (data []byte, err error) {
@@ -4846,7 +4936,13 @@ type SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecParam struct {
 	Gcs        param.Field[SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcsParam]        `json:"gcs"`
 	Git        param.Field[SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGitParam]        `json:"git"`
 	ReadOnly   param.Field[bool]                                                                         `json:"read_only"`
-	S3         param.Field[SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecS3Param]         `json:"s3"`
+	// RefreshIntervalSeconds is the longest a bucket or git mount goes without picking
+	// up a change made at its source, such as an object another client added to the
+	// bucket. Defaults to 300 for bucket mounts and 30 for git mounts. A bucket mount
+	// lists each directory it reads again once per interval, so a short interval on a
+	// very large directory slows access to it.
+	RefreshIntervalSeconds param.Field[int64]                                                                `json:"refresh_interval_seconds"`
+	S3                     param.Field[SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecS3Param] `json:"s3"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecParam) MarshalJSON() (data []byte, err error) {
@@ -4911,9 +5007,11 @@ func (r SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcsParam) M
 }
 
 type SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGitParam struct {
-	RemoteURL              param.Field[string]                                                                   `json:"remote_url" api:"required"`
-	Ref                    param.Field[SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGitRefParam] `json:"ref"`
-	RefreshIntervalSeconds param.Field[int64]                                                                    `json:"refresh_interval_seconds"`
+	RemoteURL param.Field[string]                                                                   `json:"remote_url" api:"required"`
+	Ref       param.Field[SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGitRefParam] `json:"ref"`
+	// RefreshIntervalSeconds is equivalent to the mount's refresh_interval_seconds.
+	// Set only one of the two.
+	RefreshIntervalSeconds param.Field[int64] `json:"refresh_interval_seconds"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGitParam) MarshalJSON() (data []byte, err error) {
