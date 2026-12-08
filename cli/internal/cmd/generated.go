@@ -193,6 +193,7 @@ func forwardGenerated(cmd *cobra.Command, resource *cli.Command, path string, ar
 	if err != nil {
 		return err
 	}
+	usage.SetSkill(flags.Skill)
 	rest = renameGeneratedFlags(resource, rest)
 	if rest, err = applyGeneratedJSONFlag(rest, generatedArgValueFlags(resource, rest)); err != nil {
 		return err
@@ -606,6 +607,7 @@ func translateGlobalFlags(args []string) (rest []string, flags globalFlags, err 
 		"--workspace":    &flags.WorkspaceID,
 		"--workspace-id": &flags.WorkspaceID,
 		"--tenant-id":    &flags.WorkspaceID,
+		"--skill":        &flags.Skill,
 	}
 	for i := 0; i < len(args); i++ {
 		arg := args[i]

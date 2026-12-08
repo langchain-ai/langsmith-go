@@ -124,6 +124,8 @@ to use these now):
 	_ = rootCmd.PersistentFlags().MarkHidden("workspace-id")
 	rootCmd.PersistentFlags().StringVar(&flagOutputFormat, "format", "", "Output format: pretty or json (default pretty; json when piped from 1.0.0)")
 	rootCmd.PersistentFlags().BoolVar(&flagJSON, "json", false, cmdutil.JSONFlagUsage)
+	rootCmd.PersistentFlags().String(usage.SkillFlag, "", "Agent skill running this command, counted in usage [env: "+usage.SkillEnv+"]")
+	_ = rootCmd.PersistentFlags().MarkHidden(usage.SkillFlag)
 	rootCmd.SetFlagErrorFunc(func(cmd *cobra.Command, err error) error {
 		showFeedbackHint(cmd)
 		return err
@@ -319,6 +321,7 @@ type globalFlags struct {
 	APIURL      string
 	Profile     string
 	WorkspaceID string
+	Skill       string
 }
 
 // currentGlobalFlags returns the global flags Cobra parsed.

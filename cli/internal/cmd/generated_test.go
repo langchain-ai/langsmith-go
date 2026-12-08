@@ -206,6 +206,12 @@ func TestTranslateGlobalFlags(t *testing.T) {
 			wantFlags: globalFlags{Profile: "dev", WorkspaceID: "ws"},
 		},
 		{
+			name:      "extracts --skill",
+			args:      []string{"list", "--skill", "langchain-agent-tracing"},
+			wantRest:  []string{"list"},
+			wantFlags: globalFlags{Skill: "langchain-agent-tracing"},
+		},
+		{
 			name:     "passes other flags through",
 			args:     []string{"delete", "--webhook-id", "1", "--url=https://example.com"},
 			wantRest: []string{"delete", "--webhook-id", "1", "--url=https://example.com"},

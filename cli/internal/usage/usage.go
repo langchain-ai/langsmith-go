@@ -20,9 +20,12 @@ const (
 	AgentHeader   = "X-LangSmith-CLI-Agent"
 	SkillHeader   = "X-LangSmith-CLI-Skill"
 
-	// SkillEnv names the agent skill running the CLI. Skills set it on the
-	// commands they run so usage can be broken down by skill.
-	SkillEnv = "LANGSMITH_SKILL"
+	// SkillFlag and SkillEnv name the agent skill running the CLI, so usage
+	// can be broken down by skill. Skills pass the flag: a command that starts
+	// with an environment assignment doesn't match a coding agent's
+	// `langsmith` allow rules. The flag wins over the variable.
+	SkillFlag = "skill"
+	SkillEnv  = "LANGSMITH_SKILL"
 )
 
 var (
@@ -45,6 +48,17 @@ func SetCommand(cmd *cobra.Command) {
 	command = invokedPath(cmd, os.Args[1:])
 	agent = detectAgent(os.Getenv)
 	skill = strings.TrimSpace(os.Getenv(SkillEnv))
+	if f := cmd.Flags().Lookup(SkillFlag); f != nil && f.Changed {
+		SetSkill(f.Value.String())
+	}
+}
+
+// SetSkill records a skill named on the command line. An empty name keeps the
+// one from SkillEnv.
+func SetSkill(name string) {
+	if name = strings.TrimSpace(name); name != "" {
+		skill = name
+	}
 }
 
 // Apply sets the usage headers on an outgoing LangSmith API request.

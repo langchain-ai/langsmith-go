@@ -65,6 +65,32 @@ func TestSetCommandReadsSkill(t *testing.T) {
 	}
 }
 
+func TestSetCommandSkillFlagWinsOverEnv(t *testing.T) {
+	reset(t)
+	t.Setenv(SkillEnv, "from-env")
+	root := &cobra.Command{Use: "langsmith"}
+	root.PersistentFlags().String(SkillFlag, "", "")
+	list := &cobra.Command{Use: "list", Run: func(*cobra.Command, []string) {}}
+	root.AddCommand(list)
+	root.SetArgs([]string{"list", "--skill", "langchain-agent-tracing"})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	SetCommand(list)
+
+	h := http.Header{}
+	Apply(h)
+	if got := h.Get(SkillHeader); got != "langchain-agent-tracing" {
+		t.Errorf("%s = %q", SkillHeader, got)
+	}
+
+	SetSkill("  ")
+	Apply(h)
+	if got := h.Get(SkillHeader); got != "langchain-agent-tracing" {
+		t.Errorf("empty SetSkill changed %s to %q", SkillHeader, got)
+	}
+}
+
 func TestApplyWithoutCommand(t *testing.T) {
 	reset(t)
 	h := http.Header{}
