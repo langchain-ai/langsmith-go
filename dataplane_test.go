@@ -144,6 +144,11 @@ func TestDataPlaneUpdateWithOptionalParams(t *testing.T) {
 				AllowedSourceCidrs: langsmith.F([]string{"string"}),
 			}),
 			MaintenanceWindow: langsmith.F("maintenance_window"),
+			SandboxHosts: langsmith.F(langsmith.DataPlaneUpdateParamsSandboxHosts{
+				HeadroomHosts: langsmith.F(int64(0)),
+				MaxHosts:      langsmith.F(int64(1)),
+				MinHosts:      langsmith.F(int64(1)),
+			}),
 			Ttl: langsmith.F(langsmith.DataPlaneUpdateParamsTtl{
 				Enabled:   langsmith.F(true),
 				LongDays:  langsmith.F(int64(0)),

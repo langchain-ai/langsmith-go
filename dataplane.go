@@ -373,11 +373,14 @@ type DataPlane struct {
 	Name                 string                        `json:"name"`
 	ProvisioningSettings DataPlaneProvisioningSettings `json:"provisioning_settings"`
 	Region               string                        `json:"region"`
-	Status               DataPlaneStatus               `json:"status"`
-	StatusUpdatedAt      string                        `json:"status_updated_at"`
-	Ttl                  DataPlaneTtl                  `json:"ttl"`
-	Workspaces           []DataPlaneWorkspace          `json:"workspaces"`
-	JSON                 dataPlaneJSON                 `json:"-"`
+	// SandboxHosts sizes the pool of hosts that run sandboxes. AWS only; omitted when
+	// sandboxes are off.
+	SandboxHosts    DataPlaneSandboxHosts `json:"sandbox_hosts"`
+	Status          DataPlaneStatus       `json:"status"`
+	StatusUpdatedAt string                `json:"status_updated_at"`
+	Ttl             DataPlaneTtl          `json:"ttl"`
+	Workspaces      []DataPlaneWorkspace  `json:"workspaces"`
+	JSON            dataPlaneJSON         `json:"-"`
 }
 
 // dataPlaneJSON contains the JSON metadata for the struct [DataPlane]
@@ -392,6 +395,7 @@ type dataPlaneJSON struct {
 	Name                 apijson.Field
 	ProvisioningSettings apijson.Field
 	Region               apijson.Field
+	SandboxHosts         apijson.Field
 	Status               apijson.Field
 	StatusUpdatedAt      apijson.Field
 	Ttl                  apijson.Field
@@ -696,6 +700,41 @@ func (r DataPlaneProvisioningSettingsTraceStorage) IsKnown() bool {
 	return false
 }
 
+// SandboxHosts sizes the pool of hosts that run sandboxes. AWS only; omitted when
+// sandboxes are off.
+type DataPlaneSandboxHosts struct {
+	// HeadroomHosts is how many empty hosts are kept ready above current need.
+	HeadroomHosts int64 `json:"headroom_hosts" api:"required"`
+	// MaxHosts is the most sandbox hosts the pool scales up to.
+	MaxHosts int64 `json:"max_hosts" api:"required"`
+	// MaxHostsLimit is the highest max_hosts this data plane accepts. Contact
+	// LangChain to raise it.
+	MaxHostsLimit int64 `json:"max_hosts_limit" api:"required"`
+	// MinHosts is the fewest sandbox hosts kept running, even when no sandboxes run.
+	// Raise it before a large burst so sandboxes start without waiting for new hosts.
+	MinHosts int64                     `json:"min_hosts" api:"required"`
+	JSON     dataPlaneSandboxHostsJSON `json:"-"`
+}
+
+// dataPlaneSandboxHostsJSON contains the JSON metadata for the struct
+// [DataPlaneSandboxHosts]
+type dataPlaneSandboxHostsJSON struct {
+	HeadroomHosts apijson.Field
+	MaxHosts      apijson.Field
+	MaxHostsLimit apijson.Field
+	MinHosts      apijson.Field
+	raw           string
+	ExtraFields   map[string]apijson.Field
+}
+
+func (r *DataPlaneSandboxHosts) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r dataPlaneSandboxHostsJSON) RawJSON() string {
+	return r.raw
+}
+
 type DataPlaneStatus string
 
 const (
@@ -976,6 +1015,9 @@ type DataPlaneUpdateParams struct {
 	// MaintenanceWindow is a weekly UTC window such as sun:02:00-sun:04:00, starting
 	// on the hour. It lasts 2 hours on AWS and GCP, or 4 hours on Azure.
 	MaintenanceWindow param.Field[string] `json:"maintenance_window"`
+	// SandboxHosts changes the sandbox host pool size. AWS only; fails when sandboxes
+	// are off. Omitted fields keep their value.
+	SandboxHosts param.Field[DataPlaneUpdateParamsSandboxHosts] `json:"sandbox_hosts"`
 	// TTL changes blob retention. Not supported for GCP data planes. Omitted fields
 	// keep their value.
 	Ttl param.Field[DataPlaneUpdateParamsTtl] `json:"ttl"`
@@ -1050,6 +1092,24 @@ type DataPlaneUpdateParamsIngress struct {
 }
 
 func (r DataPlaneUpdateParamsIngress) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+// SandboxHosts changes the sandbox host pool size. AWS only; fails when sandboxes
+// are off. Omitted fields keep their value.
+type DataPlaneUpdateParamsSandboxHosts struct {
+	// HeadroomHosts is how many empty hosts are kept ready above current need, from 0
+	// to max_hosts. Keeps its value when omitted.
+	HeadroomHosts param.Field[int64] `json:"headroom_hosts"`
+	// MaxHosts is the most sandbox hosts the pool scales up to, at least min_hosts and
+	// at most max_hosts_limit. Keeps its value when omitted.
+	MaxHosts param.Field[int64] `json:"max_hosts"`
+	// MinHosts is the fewest sandbox hosts kept running, at least 1 and at most
+	// max_hosts. Keeps its value when omitted.
+	MinHosts param.Field[int64] `json:"min_hosts"`
+}
+
+func (r DataPlaneUpdateParamsSandboxHosts) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
 }
 
