@@ -287,9 +287,11 @@ func (r *SessionService) ListAutoPaging(ctx context.Context, params SessionListP
 }
 
 type CustomChartsSection struct {
-	ID          string                          `json:"id" api:"required" format:"uuid"`
-	Charts      []CustomChartsSectionChart      `json:"charts" api:"required"`
-	Title       string                          `json:"title" api:"required"`
+	ID     string                     `json:"id" api:"required" format:"uuid"`
+	Charts []CustomChartsSectionChart `json:"charts" api:"required"`
+	Title  string                     `json:"title" api:"required"`
+	// Display name of the dashboard creator, when visible.
+	CreatedBy   string                          `json:"created_by" api:"nullable"`
 	Description string                          `json:"description" api:"nullable"`
 	Index       int64                           `json:"index" api:"nullable"`
 	Layout      CustomChartsSectionLayout       `json:"layout" api:"nullable"`
@@ -304,6 +306,7 @@ type customChartsSectionJSON struct {
 	ID          apijson.Field
 	Charts      apijson.Field
 	Title       apijson.Field
+	CreatedBy   apijson.Field
 	Description apijson.Field
 	Index       apijson.Field
 	Layout      apijson.Field
