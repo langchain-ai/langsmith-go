@@ -1,5 +1,12 @@
 export {};
 
+type LangSmithCallArgs = {
+  params?: Record<string, string | string[]>;
+  body?: unknown;
+};
+
+type LangSmithCallMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+
 declare global {
   /** Metadata supplied as render()'s third argument by the host. */
   type RenderMetadata = {
@@ -18,10 +25,14 @@ declare global {
        * Resolves to parsed JSON, or to a Blob for an image/*, audio/*, video/*,
        * application/pdf or application/octet-stream response.
        */
-      call: (
-        operation: string,
-        args?: { params?: Record<string, string | string[]>; body?: unknown }
-      ) => Promise<unknown>;
+      call: {
+        /** A slash-prefixed API path. The method defaults to GET. */
+        (
+          path: `/${string}`,
+          options?: LangSmithCallArgs & { method?: LangSmithCallMethod | undefined }
+        ): Promise<unknown>;
+        (operation: string, args?: LangSmithCallArgs & { method?: never }): Promise<unknown>;
+      };
       setData: (patch: Record<string, unknown>) => void;
       download: (options: {
         filename: string;

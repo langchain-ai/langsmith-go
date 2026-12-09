@@ -1079,6 +1079,17 @@ pre, code {
 
   function call(operation, args) {
     return new Promise(function(resolve, reject) {
+      if (typeof operation === 'string' && operation.startsWith('/')) {
+        var { method = 'GET', params, body } = args || {};
+        if (typeof method !== 'string' || !method || /[^\w!#$%&'*+.^\x60|~-]/.test(method)) {
+          reject(new Error('Invalid HTTP method'));
+          return;
+        }
+        // Keep the operation format understood by the CLI proxy.
+        operation = method.toUpperCase() + ' ' + operation;
+        args = { params: params, body: body };
+      }
+
       var callId = 'ls_' + String(Date.now()) + '_' + String((Math.random() * 1e9) | 0);
       function handler(e) {
         if (!e.data || e.data.type !== 'LS_API_RESPONSE' || e.data.callId !== callId) return;
