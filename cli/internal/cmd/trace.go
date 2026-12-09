@@ -303,7 +303,7 @@ func traceGetRuns(ctx context.Context, c *client.Client, project, projectID, tra
 			return nil, err
 		}
 		if sessionID == "" {
-			return nil, traceNotFound(traceID, false, v1Start)
+			return nil, traceNotFound(traceID, traceSearchScope{}, v1Start)
 		}
 	}
 
@@ -316,7 +316,7 @@ func traceGetRuns(ctx context.Context, c *client.Client, project, projectID, tra
 		if useV2 && inProject {
 			window = v2Since
 		}
-		return nil, traceNotFound(traceID, inProject, window)
+		return nil, traceNotFound(traceID, newTraceSearchScope(project, projectID), window)
 	}
 	return runs, nil
 }
@@ -504,18 +504,55 @@ func traceProjectIDV1(ctx context.Context, c *client.Client, traceID string, sta
 	return runs[0].SessionID, nil
 }
 
-// traceNotFound explains where trace get searched. since is zero when the
-// search had no start-time bound.
-func traceNotFound(traceID string, inProject bool, since time.Time) error {
-	scope := "the current workspace"
-	if inProject {
-		scope = "the given project"
+// traceSearchScope is the project trace get searched, if any, and whether it
+// came from LANGSMITH_PROJECT rather than a flag.
+type traceSearchScope struct {
+	project string
+	fromEnv bool
+}
+
+func newTraceSearchScope(projectFlag, projectID string) traceSearchScope {
+	if projectID != "" {
+		return traceSearchScope{project: projectID}
+	}
+	if projectFlag != "" {
+		return traceSearchScope{project: projectFlag}
+	}
+	return traceSearchScope{project: os.Getenv("LANGSMITH_PROJECT"), fromEnv: true}
+}
+
+// traceNotFound explains where trace get searched and what to try next. since
+// is the start of the window searched, or zero when the search had none.
+func traceNotFound(traceID string, scope traceSearchScope, since time.Time) error {
+	where := "the current workspace"
+	if scope.project != "" {
+		where = fmt.Sprintf("project %q", scope.project)
+		if scope.fromEnv {
+			where += " (from LANGSMITH_PROJECT)"
+		}
+	}
+	if !since.IsZero() {
+		where += " among runs since " + since.UTC().Format(time.RFC3339)
+	}
+	next := []string{"if the trace was just sent, it can take a short while to be queryable, so retry shortly"}
+	switch {
+	case scope.project != "" && scope.fromEnv:
+		next = append(next,
+			"check the project name and --workspace, or unset LANGSMITH_PROJECT to search the whole workspace")
+	case scope.project != "":
+		next = append(next,
+			"check the project name and --workspace, or drop --project and --project-id to search the whole workspace")
+	default:
+		next = append(next,
+			"if you know its project, pass --project or --project-id",
+			"check --workspace if it was sent to another workspace")
 	}
 	if since.IsZero() {
-		return notFoundf("trace %s not found in %s (run `langsmith traces list`)", traceID, scope)
+		next = append(next, "run `langsmith traces list` to see recent traces")
+	} else {
+		next = append(next, "if the trace is older, pass --since with an earlier time")
 	}
-	return notFoundf("trace %s not found in %s among runs since %s; pass --since with an earlier time if the trace is older",
-		traceID, scope, since.UTC().Format(time.RFC3339))
+	return notFoundf("trace %s not found in %s; %s", traceID, where, strings.Join(next, "; "))
 }
 
 func newTraceExportCmd() *cobra.Command {

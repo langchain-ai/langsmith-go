@@ -382,14 +382,15 @@ func TestTraceGetRuns_NotFound(t *testing.T) {
 		name, version, projectID string
 		want, lookup             []string
 	}{
-		{"v2 workspace", "dev", "", []string{"not found in the current workspace", "--since"},
+		{"v2 workspace", "dev", "", []string{"not found in the current workspace", "--since", "retry shortly", "--project or --project-id", "--workspace"},
 			[]string{"/api/v2/sessions", "/api/v2/sessions"}},
 		// v2 runs API without the v2 project list: the lookup stays on v1.
-		{"v2 workspace before sessions list", "0.18.22", "", []string{"not found in the current workspace", "--since"},
+		{"v2 workspace before sessions list", "0.18.22", "", []string{"not found in the current workspace", "--since", "retry shortly"},
 			[]string{"/api/v1/runs/query"}},
-		{"v1 workspace", "0.15.0", "", []string{"not found in the current workspace", "--since"},
+		{"v1 workspace", "0.15.0", "", []string{"not found in the current workspace", "--since", "retry shortly"},
 			[]string{"/api/v1/runs/query"}},
-		{"v2 project", "dev", testProjectID, []string{"not found in the given project"}, nil},
+		// v2 with a project reads the trace without a time window.
+		{"v2 project", "dev", testProjectID, []string{"not found in project \"" + testProjectID + "\";", "retry shortly", "drop --project", "langsmith traces list"}, nil},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -420,6 +421,21 @@ func TestTraceGetRuns_NotFound(t *testing.T) {
 				t.Errorf("requests = %v, want only the workspace lookup %v", paths, tc.lookup)
 			}
 		})
+	}
+}
+
+// A project that came from LANGSMITH_PROJECT is named, and the hint says to
+// unset the variable: dropping flags the user never passed changes nothing.
+func TestTraceNotFound_ProjectFromEnv(t *testing.T) {
+	t.Setenv("LANGSMITH_PROJECT", "my-app")
+	err := traceNotFound("t1", newTraceSearchScope("", ""), time.Time{})
+	for _, w := range []string{`project "my-app" (from LANGSMITH_PROJECT)`, "unset LANGSMITH_PROJECT"} {
+		if !strings.Contains(err.Error(), w) {
+			t.Errorf("err = %q, want it to mention %q", err, w)
+		}
+	}
+	if strings.Contains(err.Error(), "drop --project") {
+		t.Errorf("err = %q, should not tell the user to drop flags they didn't pass", err)
 	}
 }
 
