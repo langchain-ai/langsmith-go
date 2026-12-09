@@ -374,7 +374,13 @@ func (e *encoder) encodeMapEntries(json []byte, v reflect.Value) ([]byte, error)
 			return nil, err
 		}
 		if len(encodedValue) == 0 {
-			continue
+			// A nil value stored in a map of interfaces, such as
+			// map[string]any{"a": nil}, is an explicit JSON null, the way it is
+			// inside a slice. Other empty values are omitted.
+			if p.value.Kind() != reflect.Interface || !p.value.IsNil() {
+				continue
+			}
+			encodedValue = []byte("null")
 		}
 		json, err = sjson.SetRawBytes(json, EscapeSJSONKey(string(p.key)), encodedValue)
 		if err != nil {
