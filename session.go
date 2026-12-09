@@ -106,6 +106,10 @@ func (r *SessionService) Update(ctx context.Context, sessionID string, body Sess
 // available, or 404 after the project is removed. A 404 does not confirm that
 // background trace cleanup has finished. Polling for cleanup completion is not
 // supported.
+//
+// Deprecated: Deprecated: use DeleteV2 instead, which calls DELETE
+// /api/v2/sessions/{session_id}. The v1 endpoint is scheduled for removal on Jul
+// 1, 2027.
 func (r *SessionService) Delete(ctx context.Context, sessionID string, opts ...option.RequestOption) (err error) {
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithHeader("Accept", "*/*")}, opts...)
@@ -142,6 +146,36 @@ func (r *SessionService) Dashboard(ctx context.Context, sessionID string, params
 	path := fmt.Sprintf("api/v1/sessions/%s/dashboard", sessionID)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
+}
+
+// Deletes up to 100 tracing projects or experiments, each independently: a project
+// that cannot be deleted is kept and reported as FAILED without stopping the
+// others. Returns one status per distinct ID, in request order. A project that
+// does not exist, including one already deleted, is reported as DELETED, so the
+// request is safe to retry. Deleted projects are removed before the response;
+// their runs, feedback and stored files are cleaned up in the background shortly
+// after.
+func (r *SessionService) DeleteMany(ctx context.Context, body SessionDeleteManyParams, opts ...option.RequestOption) (res *SessionDeleteManyResponse, err error) {
+	opts = slices.Concat(r.Options, opts)
+	path := "api/v2/sessions"
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, body, &res, opts...)
+	return res, err
+}
+
+// Deletes a tracing project or experiment. The project is removed before the
+// response; its runs, feedback and stored files are cleaned up in the background
+// shortly after. Deleting a project that does not exist, including one already
+// deleted, also returns 204, so the request is safe to retry.
+func (r *SessionService) DeleteV2(ctx context.Context, sessionID string, opts ...option.RequestOption) (err error) {
+	opts = slices.Concat(r.Options, opts)
+	opts = append([]option.RequestOption{option.WithHeader("Accept", "*/*")}, opts...)
+	if sessionID == "" {
+		err = errors.New("missing required session_id parameter")
+		return err
+	}
+	path := fmt.Sprintf("api/v2/sessions/%s", sessionID)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
+	return err
 }
 
 // List all projects.
@@ -6497,6 +6531,73 @@ func (r TracerSessionWithoutVirtualFieldsTraceTier) IsKnown() bool {
 	return false
 }
 
+type SessionDeleteManyResponse struct {
+	Statuses []SessionDeleteManyResponseStatus `json:"statuses" api:"required"`
+	JSON     sessionDeleteManyResponseJSON     `json:"-"`
+}
+
+// sessionDeleteManyResponseJSON contains the JSON metadata for the struct
+// [SessionDeleteManyResponse]
+type sessionDeleteManyResponseJSON struct {
+	Statuses    apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *SessionDeleteManyResponse) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r sessionDeleteManyResponseJSON) RawJSON() string {
+	return r.raw
+}
+
+type SessionDeleteManyResponseStatus struct {
+	// Project ID, as requested.
+	ID string `json:"id" api:"required" format:"uuid"`
+	// DELETED when the project is gone, including when it was already absent. FAILED
+	// when it was kept; description says why.
+	Status SessionDeleteManyResponseStatusesStatus `json:"status" api:"required"`
+	// Why the project was kept. Present only when status is FAILED.
+	Description string                              `json:"description"`
+	JSON        sessionDeleteManyResponseStatusJSON `json:"-"`
+}
+
+// sessionDeleteManyResponseStatusJSON contains the JSON metadata for the struct
+// [SessionDeleteManyResponseStatus]
+type sessionDeleteManyResponseStatusJSON struct {
+	ID          apijson.Field
+	Status      apijson.Field
+	Description apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *SessionDeleteManyResponseStatus) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r sessionDeleteManyResponseStatusJSON) RawJSON() string {
+	return r.raw
+}
+
+// DELETED when the project is gone, including when it was already absent. FAILED
+// when it was kept; description says why.
+type SessionDeleteManyResponseStatusesStatus string
+
+const (
+	SessionDeleteManyResponseStatusesStatusDeleted SessionDeleteManyResponseStatusesStatus = "DELETED"
+	SessionDeleteManyResponseStatusesStatusFailed  SessionDeleteManyResponseStatusesStatus = "FAILED"
+)
+
+func (r SessionDeleteManyResponseStatusesStatus) IsKnown() bool {
+	switch r {
+	case SessionDeleteManyResponseStatusesStatusDeleted, SessionDeleteManyResponseStatusesStatusFailed:
+		return true
+	}
+	return false
+}
+
 type SessionResolveResponse struct {
 	// `session_id` is the tracing project (session) the address names.
 	SessionID string                     `json:"session_id" api:"required" format:"uuid"`
@@ -6692,6 +6793,20 @@ type SessionDashboardParams struct {
 
 func (r SessionDashboardParams) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r.CustomChartsSectionRequest)
+}
+
+type SessionDeleteManyParams struct {
+	// Project or experiment UUIDs (repeat the parameter; maximum 100 distinct)
+	SessionIDs param.Field[[]string] `query:"session_ids" api:"required" format:"uuid"`
+}
+
+// URLQuery serializes [SessionDeleteManyParams]'s query parameters as
+// `url.Values`.
+func (r SessionDeleteManyParams) URLQuery() (v url.Values) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }
 
 type SessionListV1Params struct {

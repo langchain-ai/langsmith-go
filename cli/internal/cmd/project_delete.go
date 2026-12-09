@@ -41,7 +41,7 @@ func newProjectDeleteCmd() *cobra.Command {
 				return err
 			}
 
-			if err := c.SDK.Sessions.Delete(ctx, id); err != nil {
+			if err := c.SDK.Sessions.Delete(ctx, id); err != nil { //nolint:staticcheck // keeps v1's "deleting" output until the command moves to v2 behind a deprecation warning
 				return fmt.Errorf("deleting tracing project %s: %w", id, err)
 			}
 			// The API accepts the delete (202) and removes the project and
