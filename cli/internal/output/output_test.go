@@ -139,3 +139,42 @@ func TestOutputTree(t *testing.T) {
 func int64Ptr(v int64) *int64 {
 	return &v
 }
+
+func TestJSONWritersPrintEmptyListsAsArrays(t *testing.T) {
+	var none []map[string]any
+	for _, tt := range []struct {
+		name  string
+		jq    string
+		write func(w *bytes.Buffer) error
+	}{
+		{"WriteJSON", "", func(w *bytes.Buffer) error { return WriteJSON(w, none) }},
+		{"WriteJSONLine", "", func(w *bytes.Buffer) error { return WriteJSONLine(w, none) }},
+		{"WriteJSON with --jq", ".", func(w *bytes.Buffer) error { return WriteJSON(w, none) }},
+		{"RenderJQ", "", func(w *bytes.Buffer) error { return RenderJQ(w, none, "length") }},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			SetJQ(tt.jq)
+			t.Cleanup(func() { SetJQ("") })
+			var buf bytes.Buffer
+			if err := tt.write(&buf); err != nil {
+				t.Fatal(err)
+			}
+			got := strings.TrimSpace(buf.String())
+			want := "[]"
+			if tt.name == "RenderJQ" {
+				want = "0"
+			}
+			if got != want {
+				t.Errorf("got %q, want %q", got, want)
+			}
+		})
+	}
+
+	fpath := filepath.Join(t.TempDir(), "empty.json")
+	if err := OutputJSON(none, fpath); err != nil {
+		t.Fatal(err)
+	}
+	if content, _ := os.ReadFile(fpath); strings.TrimSpace(string(content)) != "[]" {
+		t.Errorf("OutputJSON file = %q, want []", content)
+	}
+}

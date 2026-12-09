@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -48,7 +49,7 @@ func RenderJQ(w io.Writer, model any, expr string) error {
 	}
 
 	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(model); err != nil {
+	if err := json.NewEncoder(&buf).Encode(emptyIfNilSlice(model)); err != nil {
 		return err
 	}
 	var data any
@@ -90,7 +91,19 @@ func WriteJSON(w io.Writer, v any) error {
 	}
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
-	return enc.Encode(v)
+	return enc.Encode(emptyIfNilSlice(v))
+}
+
+// emptyIfNilSlice returns an empty slice of the same type when v is a nil
+// slice, so an empty list encodes as [] rather than null. Commands often
+// build their result with `var rows []T` and append, which leaves it nil
+// when nothing matched.
+func emptyIfNilSlice(v any) any {
+	rv := reflect.ValueOf(v)
+	if rv.Kind() == reflect.Slice && rv.IsNil() {
+		return reflect.MakeSlice(rv.Type(), 0, 0).Interface()
+	}
+	return v
 }
 
 func jqScalar(v any) (string, bool) {
@@ -135,5 +148,5 @@ func WriteJSONLine(w io.Writer, v any) error {
 	if activeJQ != "" {
 		return RenderJQ(w, v, activeJQ)
 	}
-	return json.NewEncoder(w).Encode(v)
+	return json.NewEncoder(w).Encode(emptyIfNilSlice(v))
 }

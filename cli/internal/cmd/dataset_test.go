@@ -147,6 +147,26 @@ func TestDatasetListFollowsCursorUpToLimit(t *testing.T) {
 	}
 }
 
+func TestDatasetListPrintsAnEmptyArray(t *testing.T) {
+	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"items":[],"next_cursor":null}`))
+	})
+	defer setupTestEnv(t, ts.URL)()
+	flagOutputFormat = "json"
+
+	out := captureStdout(t, func() {
+		cmd := newDatasetListCmd()
+		cmd.SetArgs([]string{"--name-contains", "nothing-matches"})
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("execute: %v", err)
+		}
+	})
+	if got := strings.TrimSpace(out); got != "[]" {
+		t.Errorf("output = %q, want []", got)
+	}
+}
+
 func TestResolveDatasetByNameReadsOnePage(t *testing.T) {
 	var queries []map[string][]string
 	defer setupTestEnv(t, datasetPagesServer(t, &queries))()

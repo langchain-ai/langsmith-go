@@ -50,7 +50,7 @@ func OutputJSON(data any, filePath string) error {
 	if filePath == "" && activeJQ != "" {
 		return RenderJQ(os.Stdout, data, activeJQ)
 	}
-	jsonBytes, err := json.MarshalIndent(data, "", "  ")
+	jsonBytes, err := json.MarshalIndent(emptyIfNilSlice(data), "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode JSON: %w", err)
 	}
