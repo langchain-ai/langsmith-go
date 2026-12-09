@@ -3,7 +3,9 @@ package cmd
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 )
@@ -489,5 +491,125 @@ func TestDatasetCreateIfNotExistsReturnsExisting(t *testing.T) {
 	}
 	if _, ok := got["created_at"]; !ok {
 		t.Errorf("output = %v, want the create output's created_at field", got)
+	}
+}
+
+// ==================== dataset upload ====================
+
+func TestDatasetUploadKeepsMetadataAndNulls(t *testing.T) {
+	var examples []map[string]any
+	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/datasets":
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "11111111-1111-1111-1111-111111111111", "name": "ds"})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/examples":
+			var body map[string]any
+			dec := json.NewDecoder(r.Body)
+			dec.UseNumber()
+			if err := dec.Decode(&body); err != nil {
+				t.Errorf("decoding example body: %v", err)
+			}
+			examples = append(examples, body)
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "22222222-2222-2222-2222-222222222222"})
+		default:
+			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+			http.NotFound(w, r)
+		}
+	})
+	defer setupTestEnv(t, ts.URL)()
+
+	path := t.TempDir() + "/data.json"
+	data := `[{"inputs":{"q":"a"},"outputs":{"answer":{"value":1,"note":null}},"metadata":{"source":"eval","tags":["x"],"source_id":9007199254740993}},
+	          {"inputs":{"q":"b"},"outputs":{"answer":2}},
+	          {"text":"flat","metadata":{"dataset_split":["train"]}}]`
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	captureStdout(t, func() {
+		cmd := newDatasetUploadCmd()
+		cmd.SetArgs([]string{path, "--name", "ds"})
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("execute: %v", err)
+		}
+	})
+
+	if len(examples) != 3 {
+		t.Fatalf("created %d examples, want 3", len(examples))
+	}
+	first := examples[0]
+	md, _ := first["metadata"].(map[string]any)
+	if md["source"] != "eval" {
+		t.Errorf("first example metadata = %v, want the file's metadata", first["metadata"])
+	}
+	if got := fmt.Sprint(md["source_id"]); got != "9007199254740993" {
+		t.Errorf("metadata source_id = %s, want 9007199254740993 exactly", got)
+	}
+	answer, _ := first["outputs"].(map[string]any)["answer"].(map[string]any)
+	if v, ok := answer["note"]; !ok || v != nil {
+		t.Errorf("first example outputs.answer = %v, want note kept as null", answer)
+	}
+	if _, ok := examples[1]["metadata"]; ok {
+		t.Errorf("second example sent metadata %v, want none", examples[1]["metadata"])
+	}
+	flat := examples[2]
+	if _, ok := flat["metadata"]; ok {
+		t.Errorf("flat row sent example metadata %v, want it kept inside inputs", flat["metadata"])
+	}
+	if inp, _ := flat["inputs"].(map[string]any); inp["metadata"] == nil {
+		t.Errorf("flat row inputs = %v, want its metadata key kept", flat["inputs"])
+	}
+}
+
+func TestDatasetExportKeepsMetadata(t *testing.T) {
+	const dsID = "11111111-1111-1111-1111-111111111111"
+	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/datasets/"+dsID:
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": dsID, "name": "ds"})
+		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/examples" && r.URL.Query().Get("offset") != "" && r.URL.Query().Get("offset") != "0":
+			_ = json.NewEncoder(w).Encode([]map[string]any{})
+		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/examples":
+			_ = json.NewEncoder(w).Encode([]map[string]any{
+				{"id": "22222222-2222-2222-2222-222222222222", "inputs": map[string]any{"q": "a"}, "outputs": map[string]any{"answer": 1}, "metadata": map[string]any{"source": "eval", "source_id": json.Number("9007199254740993")}},
+				{"id": "33333333-3333-3333-3333-333333333333", "inputs": map[string]any{"q": "b"}, "outputs": map[string]any{"answer": 2}},
+			})
+		default:
+			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+			http.NotFound(w, r)
+		}
+	})
+	defer setupTestEnv(t, ts.URL)()
+
+	path := t.TempDir() + "/out.json"
+	captureStdout(t, func() {
+		cmd := newDatasetExportCmd()
+		cmd.SetArgs([]string{dsID, path})
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("execute: %v", err)
+		}
+	})
+
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []map[string]any
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		t.Fatalf("decoding export: %v\n%s", err, raw)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("exported %d rows, want 2", len(rows))
+	}
+	if md, _ := rows[0]["metadata"].(map[string]any); md["source"] != "eval" {
+		t.Errorf("first row metadata = %v, want the example's metadata", rows[0]["metadata"])
+	}
+	if !strings.Contains(string(raw), "9007199254740993") {
+		t.Errorf("export lost integer precision:\n%s", raw)
+	}
+	if _, ok := rows[1]["metadata"]; ok {
+		t.Errorf("second row has metadata %v, want none", rows[1]["metadata"])
 	}
 }

@@ -1,14 +1,17 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 
 	langsmith "github.com/langchain-ai/langsmith-go"
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
 	"github.com/langchain-ai/langsmith-go/cli/internal/output"
+	"github.com/langchain-ai/langsmith-go/option"
 	"github.com/spf13/cobra"
 )
 
@@ -316,12 +319,18 @@ func newDatasetExportCmd() *cobra.Command {
 				ExitErrorf("listing examples: %v", err)
 			}
 
+			// Rows carry the server's raw JSON so large integers are written
+			// exactly instead of passing through float64.
 			var data []map[string]any
 			for _, ex := range allExamples {
-				data = append(data, map[string]any{
-					"inputs":  ex.Inputs,
-					"outputs": ex.Outputs,
-				})
+				row := map[string]any{
+					"inputs":  rawOr(ex.JSON.Inputs.Raw(), ex.Inputs),
+					"outputs": rawOr(ex.JSON.Outputs.Raw(), ex.Outputs),
+				}
+				if len(ex.Metadata) > 0 {
+					row["metadata"] = rawOr(ex.JSON.Metadata.Raw(), ex.Metadata)
+				}
+				data = append(data, row)
 			}
 
 			jsonBytes, _ := json.MarshalIndent(data, "", "  ")
@@ -365,8 +374,8 @@ func newDatasetUploadCmd() *cobra.Command {
 				ExitErrorf("reading file: %v", err)
 			}
 
-			var rawData any
-			if err := json.Unmarshal(fileData, &rawData); err != nil {
+			rawData, err := decodeJSONKeepNumbers(fileData)
+			if err != nil {
 				ExitErrorf("parsing JSON: %v", err)
 			}
 
@@ -397,28 +406,31 @@ func newDatasetUploadCmd() *cobra.Command {
 				ExitErrorf("creating dataset: %v", err)
 			}
 
-			// Create examples
+			// Create examples. The body is encoded with encoding/json rather
+			// than the SDK params so null values inside inputs, outputs and
+			// metadata reach the server instead of being dropped.
 			for _, item := range items {
-				var inputs, outputs map[string]any
+				body := map[string]any{"dataset_id": ds.ID}
 				if inp, ok := item["inputs"].(map[string]any); ok {
-					inputs = inp
+					body["inputs"] = inp
+					// Only an {inputs, outputs, metadata} row has example metadata.
+					// A flat row is all input, including any "metadata" key in it.
+					if md, ok := item["metadata"].(map[string]any); ok {
+						body["metadata"] = md
+					}
 				} else {
-					inputs = item
+					body["inputs"] = item
 				}
 				if out, ok := item["outputs"].(map[string]any); ok {
-					outputs = out
+					body["outputs"] = out // older servers reject reference_outputs
 				}
-
-				exParams := langsmith.ExampleNewParams{
-					DatasetID: langsmith.F(ds.ID),
-					Inputs:    langsmith.F(inputs),
-				}
-				if outputs != nil {
-					exParams.Outputs = langsmith.F(outputs) //nolint:staticcheck // older servers reject reference_outputs
-				}
-
-				_, err := c.SDK.Examples.New(ctx, exParams)
+				req, err := json.Marshal(body)
 				if err != nil {
+					ExitErrorf("encoding example: %v", err)
+				}
+				if _, err := c.SDK.Examples.New(ctx, langsmith.ExampleNewParams{},
+					option.WithRequestBody("application/json", req),
+				); err != nil {
 					ExitErrorf("creating example: %v", err)
 				}
 			}
@@ -439,4 +451,28 @@ func newDatasetUploadCmd() *cobra.Command {
 	_ = cmd.MarkFlagRequired("name")
 
 	return cmd
+}
+
+// decodeJSONKeepNumbers parses a whole JSON document, keeping numbers as
+// json.Number so large integers aren't rounded through float64.
+func decodeJSONKeepNumbers(data []byte) (any, error) {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	var v any
+	if err := dec.Decode(&v); err != nil {
+		return nil, err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, fmt.Errorf("unexpected data after the top-level value")
+	}
+	return v, nil
+}
+
+// rawOr returns raw as json.RawMessage when the SDK kept the field's JSON,
+// and fallback otherwise.
+func rawOr(raw string, fallback any) any {
+	if raw == "" {
+		return fallback
+	}
+	return json.RawMessage(raw)
 }
