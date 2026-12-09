@@ -183,6 +183,21 @@ Use stats for "how many / how slow / how expensive" questions instead of listing
 langsmith traces stats --project my-app --last-n-minutes 1440 --compare-last-n-minutes 1440 --format json
 ```
 
+### `langsmith sql query`
+
+Beta: run a read-only SQL query against the specified tracing projects.
+
+| Flag | Description |
+|---|---|
+| `--project-id string` | ProjectIDs are the tracing projects the query can read. |
+| `--query string` | Query is a single read-only SQL statement in PostgreSQL-style syntax. Queries over runs need a `start_time` lower bound. Read JSON fields such as metadata with `->` and `->>`, e.g. `metadata->>'key'`; `->>` also reads JSON stored as text, e.g. `(outputs->>'content')->>'status'`. Count conditionally with `count(*) FILTER (WHERE ...)`. inputs, outputs and error can be selected but not used in conditions; match text in them with `SEARCH(column, 'text')` in `WHERE`. |
+
+Beta. Well-suited for counts, group-bys, top-N and trends across many runs, where listing runs and counting them yourself would take many pages. PostgreSQL-style syntax; queries over runs need a `start_time` lower bound.
+
+```bash
+langsmith sql query --project-id <project-uuid> --query "SELECT run_type, count(*) FROM runs WHERE start_time > now() - INTERVAL '1 day' GROUP BY run_type" --format json
+```
+
 ## Debug a failure
 
 Start with `investigate`: one call returns the project's health against a baseline, failures grouped by step and error with evidence trace IDs, related open issues, and the next commands to run (`.next`). Before shipping a fix, `replay` re-runs a finding's failed traces against your app; after it ships, `verify` checks that those failures stopped. To dig in by hand, list failed traces, open one with its inputs, outputs and errors, then drill into the failing run. For a conversation, read the thread's messages. To keep a failing case as a regression test, add its run to a dataset with `examples create --from-run <run-id> --skip-duplicates` (see [Datasets and examples](#datasets-and-examples)).

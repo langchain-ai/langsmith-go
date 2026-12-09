@@ -27,7 +27,7 @@ var sqlQuery = cli.Command{
 		},
 		&requestflag.Flag[string]{
 			Name:     "query",
-			Usage:    "Query is a single read-only SQL statement. Queries over runs need a start_time lower bound.",
+			Usage:    "Query is a single read-only SQL statement in PostgreSQL-style syntax. Queries over runs need a `start_time` lower bound.\nRead JSON fields such as metadata with `->` and `->>`, e.g. `metadata->>'key'`; `->>` also reads JSON stored as text,\ne.g. `(outputs->>'content')->>'status'`. Count conditionally with `count(*) FILTER (WHERE ...)`. inputs, outputs\nand error can be selected but not used in conditions; match text in them with `SEARCH(column, 'text')` in `WHERE`.",
 			Required: true,
 			BodyPath: "query",
 		},

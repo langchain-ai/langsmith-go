@@ -158,8 +158,12 @@ func (r SqlQueryResponseTruncationReason) IsKnown() bool {
 type SqlQueryParams struct {
 	// ProjectIDs are the tracing projects the query can read.
 	ProjectIDs param.Field[[]string] `json:"project_ids" api:"required" format:"uuid"`
-	// Query is a single read-only SQL statement. Queries over runs need a start_time
-	// lower bound.
+	// Query is a single read-only SQL statement in PostgreSQL-style syntax. Queries
+	// over runs need a `start_time` lower bound. Read JSON fields such as metadata
+	// with `->` and `->>`, e.g. `metadata->>'key'`; `->>` also reads JSON stored as
+	// text, e.g. `(outputs->>'content')->>'status'`. Count conditionally with
+	// `count(*) FILTER (WHERE ...)`. inputs, outputs and error can be selected but not
+	// used in conditions; match text in them with `SEARCH(column, 'text')` in `WHERE`.
 	Query param.Field[string] `json:"query" api:"required"`
 }
 
