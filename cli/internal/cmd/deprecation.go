@@ -175,7 +175,8 @@ func unparsedFlags(cmd *cobra.Command, args []string) map[string]bool {
 }
 
 // argsRequestJSON reports whether unparsed args select JSON output: --jq,
-// --json, or a last --format of json.
+// --json, or a last --format of json or jsonl. Generated commands match format
+// names case-insensitively.
 func argsRequestJSON(args []string) bool {
 	format := ""
 	for i := 0; i < len(args); i++ {
@@ -202,7 +203,8 @@ func argsRequestJSON(args []string) bool {
 		}
 		format = value
 	}
-	return format == "json"
+	format = strings.ToLower(format)
+	return format == "json" || format == "jsonl"
 }
 
 type invokedAlias struct {

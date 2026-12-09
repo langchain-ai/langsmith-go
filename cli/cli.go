@@ -19,11 +19,12 @@ import (
 // code. version, commit and date describe the build for `langsmith --version`.
 func Main(version, commit, date string) int {
 	rootCmd := cmd.NewRootCmd(version, fmt.Sprintf("%s (commit: %s, built: %s)", version, commit, date))
-	if err := rootCmd.Execute(); err != nil {
+	if c, err := rootCmd.ExecuteC(); err != nil {
 		var reported cmd.ReportedError
 		if !errors.As(err, &reported) {
 			fmt.Fprintln(os.Stderr, err.Error())
 		}
+		cmd.NoteFailedCommand(c)
 		return cmd.ExitCode(err)
 	}
 	return 0

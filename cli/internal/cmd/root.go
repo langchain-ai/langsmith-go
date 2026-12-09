@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -95,6 +96,7 @@ to use these now):
 		SilenceErrors: true,
 		Version:       displayVersion,
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+			runningCmd = cmd
 			usage.SetCommand(cmd)
 			cmdutil.ResetFormatWarning(cmd.ErrOrStderr())
 			cmdutil.ResetNotices(cmd.ErrOrStderr())
@@ -114,6 +116,7 @@ to use these now):
 		},
 	}
 	usage.SetVersion(rawVersion)
+	runningCmd, generatedJSON = nil, false
 
 	rootCmd.PersistentFlags().StringVar(&flagAPIKey, "api-key", "", "LangSmith API key [env: LANGSMITH_API_KEY]")
 	_ = rootCmd.PersistentFlags().MarkHidden("api-key")
@@ -126,10 +129,6 @@ to use these now):
 	rootCmd.PersistentFlags().BoolVar(&flagJSON, "json", false, cmdutil.JSONFlagUsage)
 	rootCmd.PersistentFlags().String(usage.SkillFlag, "", "Agent skill running this command, counted in usage [env: "+usage.SkillEnv+"]")
 	_ = rootCmd.PersistentFlags().MarkHidden(usage.SkillFlag)
-	rootCmd.SetFlagErrorFunc(func(cmd *cobra.Command, err error) error {
-		showFeedbackHint(cmd)
-		return err
-	})
 
 	// Register all subcommand groups
 	rootCmd.AddCommand(newProductFeedbackCmd(rawVersion))
@@ -270,22 +269,64 @@ func resolveFormat(defaultFormat func() string) string {
 	return defaultFormat()
 }
 
+// runningCmd is the command whose run is in progress, so a failure that exits
+// the process from deep inside it can still show the feedback hint.
+var runningCmd *cobra.Command
+
+// feedbackHintEnabled is false in tests that don't exercise the hint, so it
+// doesn't depend on test order or touch the real cache directory.
+var feedbackHintEnabled = true
+
+const feedbackHintMessage = "report CLI friction with 'langsmith report \"note\"'"
+
+// showFeedbackHint tells the agent or user how to report CLI friction after a
+// command fails, at most once per feedbackHintInterval. Under JSON output it
+// is a JSON notice, like the CLI's other stderr notices.
 func showFeedbackHint(cmd *cobra.Command) {
-	// Flag errors arrive before --format is resolved, so only an explicit
-	// non-pretty format suppresses the hint.
-	if (flagOutputFormat != "" && flagOutputFormat != "pretty") || flagJSON || cmd == nil {
+	if cmd == nil || !feedbackHintEnabled {
 		return
 	}
-	path := cmd.CommandPath()
-	if path == "langsmith" || path == "langsmith report" || path == "langsmith feedback" || path == "langsmith auth" || path == "langsmith auth login" {
+	switch cmd.CommandPath() {
+	case "langsmith report", "langsmith feedback", "langsmith auth", "langsmith auth login":
+		return
+	}
+	// Without a home directory the cache falls back to the shared temp dir,
+	// where another local user could plant the marker path, so skip the hint.
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
 		return
 	}
 	marker := filepath.Join(cache.DefaultDir(), "feedback-hint")
 	if info, err := os.Stat(marker); err == nil && time.Since(info.ModTime()) < feedbackHintInterval {
 		return
 	}
-	fmt.Fprintln(cmd.ErrOrStderr(), "Tip: report CLI friction with 'langsmith report \"note\"'.")
+	w := cmd.ErrOrStderr()
+	// The command may fail before --jq is compiled and stored, and generated
+	// commands parse their own flags, so check those too.
+	if flagJSON || strings.EqualFold(flagOutputFormat, "json") || generatedJSON || cmdutil.ResolveJQ(cmd) != "" || noticesAsJSON() {
+		b, _ := json.Marshal(map[string]string{"notice": cmdutil.NoticeFeedback, "message": feedbackHintMessage})
+		fmt.Fprintln(w, string(b))
+	} else {
+		fmt.Fprintf(w, "Tip: %s.\n", feedbackHintMessage)
+	}
 	_ = cache.Write(marker, nil)
+}
+
+// NoteFailedCommand shows the feedback hint after a command returned an error.
+// cmd is the command Cobra resolved (from ExecuteC), which is root for an
+// unknown command and is set even when argument or flag validation failed.
+func NoteFailedCommand(cmd *cobra.Command) {
+	if cmd == nil {
+		cmd = runningCmd
+	}
+	showFeedbackHint(cmd)
+}
+
+// exitFailed ends the process with a non-zero code after showing the feedback
+// hint.
+func exitFailed(code int) {
+	showFeedbackHint(runningCmd)
+	exitProcess(code)
 }
 
 // MustGetClient creates a LangSmith client or exits with an error.
@@ -465,7 +506,7 @@ func ExitErrorf(format string, args ...any) {
 	for _, arg := range args {
 		if err, ok := arg.(error); ok {
 			fmt.Fprintln(os.Stderr, msg)
-			exitProcess(ExitCode(err))
+			exitFailed(ExitCode(err))
 			return
 		}
 	}
@@ -483,7 +524,7 @@ func notFoundf(format string, args ...any) error {
 func exitNotFoundf(format string, args ...any) {
 	err := notFoundf(format, args...)
 	fmt.Fprintln(os.Stderr, err)
-	exitProcess(ExitCode(err))
+	exitFailed(ExitCode(err))
 }
 
 // exitProcess ends the process. Tests replace it.
@@ -491,5 +532,5 @@ var exitProcess = os.Exit
 
 func exitWithCode(msg string, code int) {
 	fmt.Fprintln(os.Stderr, msg)
-	exitProcess(code)
+	exitFailed(code)
 }

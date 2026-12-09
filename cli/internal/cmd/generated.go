@@ -560,6 +560,7 @@ func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest [
 		if hint = customAppsGetNotFoundHint(hint, err, resource, rest, customAppName); hint != "" {
 			fmt.Fprintln(cmd.ErrOrStderr(), "hint: "+hint)
 		}
+		showFeedbackHint(cmd)
 		exitGenerated(generatedExitCode(cmd.ErrOrStderr(), err, jq != "" || argsRequestJSON(rest)))
 		return nil
 	}

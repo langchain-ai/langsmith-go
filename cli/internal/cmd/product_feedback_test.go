@@ -144,11 +144,107 @@ func TestProductFeedbackUnavailable(t *testing.T) {
 	}
 }
 
-func TestFeedbackHint(t *testing.T) {
+// enableFeedbackHint turns the hint on with an empty cache directory.
+func enableFeedbackHint(t *testing.T) {
+	t.Helper()
 	// The home directory is USERPROFILE on Windows.
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
+	feedbackHintEnabled = true
+	t.Cleanup(func() { feedbackHintEnabled = false })
+}
+
+func TestFeedbackHintAfterFailedCommand(t *testing.T) {
+	server := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"detail":"page size too large"}`))
+	})
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{name: "API error", args: []string{"--api-url", server.URL, "--api-key", "test-key", "projects", "list"}, want: "Tip: report CLI friction"},
+		{name: "API error as JSON", args: []string{"--api-url", server.URL, "--api-key", "test-key", "--format", "json", "projects", "list"}, want: `"notice":"feedback"`},
+		{name: "unknown flag", args: []string{"projects", "list", "--bogus"}, want: "Tip: report CLI friction"},
+		{name: "unknown command", args: []string{"projectz"}, want: "Tip: report CLI friction"},
+		{name: "bad --jq", args: []string{"projects", "list", "--jq", "["}, want: `"notice":"feedback"`},
+		{name: "generated API error", args: []string{"--api-url", server.URL, "--api-key", "test-key", "datasets", "update", "--dataset-id", "11111111-1111-1111-1111-111111111111", "--name", "x"}, want: "Tip: report CLI friction"},
+		{name: "generated API error as JSON", args: []string{"--api-url", server.URL, "--api-key", "test-key", "datasets", "update", "--json", "--dataset-id", "11111111-1111-1111-1111-111111111111", "--name", "x"}, want: `"notice":"feedback"`},
+		{name: "generated API error as JSONL", args: []string{"--api-url", server.URL, "--api-key", "test-key", "datasets", "update", "--format=jsonl", "--dataset-id", "11111111-1111-1111-1111-111111111111", "--name", "x"}, want: `"notice":"feedback"`},
+		{name: "generated API error as uppercase JSON", args: []string{"--api-url", server.URL, "--api-key", "test-key", "datasets", "update", "--format", "JSON", "--dataset-id", "11111111-1111-1111-1111-111111111111", "--name", "x"}, want: `"notice":"feedback"`},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			enableFeedbackHint(t)
+			if stderr := runFailingCommand(t, test.args...); !strings.Contains(stderr, test.want) {
+				t.Fatalf("stderr = %q, want it to contain %q", stderr, test.want)
+			}
+		})
+	}
+
+	// `langsmith report` with no note fails argument validation before it
+	// runs; the hint must not suggest `langsmith report` there or use up the
+	// day's hint.
+	t.Run("report without a note", func(t *testing.T) {
+		enableFeedbackHint(t)
+		if stderr := runFailingCommand(t, "report"); strings.Contains(stderr, "report CLI friction") {
+			t.Fatalf("report stderr = %q, want no hint", stderr)
+		}
+		if stderr := runFailingCommand(t, "projectz"); !strings.Contains(stderr, "Tip: report CLI friction") {
+			t.Fatalf("next failure stderr = %q, want the hint", stderr)
+		}
+	})
+
+	// Without a home directory the cache would be in the shared temp dir, so
+	// no hint is shown and no marker is written.
+	t.Run("no home directory", func(t *testing.T) {
+		enableFeedbackHint(t)
+		t.Setenv("HOME", "")
+		t.Setenv("USERPROFILE", "")
+		if stderr := runFailingCommand(t, "projectz"); strings.Contains(stderr, "report CLI friction") {
+			t.Fatalf("stderr = %q, want no hint", stderr)
+		}
+	})
+}
+
+// runFailingCommand runs `langsmith <args>` in-process the way Main does and
+// returns its stderr.
+func runFailingCommand(t *testing.T, args ...string) string {
+	t.Helper()
+	prev, prevGenerated, oldKey, oldURL, oldFormat := exitProcess, exitGenerated, flagAPIKey, flagAPIURL, flagOutputFormat
+	exitProcess = func(code int) { panic(exitCalled{code}) }
+	exitGenerated = func(int) {}
+	t.Cleanup(func() {
+		exitProcess, exitGenerated, flagAPIKey, flagAPIURL, flagOutputFormat = prev, prevGenerated, oldKey, oldURL, oldFormat
+	})
+
+	var stderr bytes.Buffer
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				if _, ok := r.(exitCalled); !ok {
+					panic(r)
+				}
+			}
+		}()
+		root := NewRootCmd("test", "test")
+		root.SetOut(&bytes.Buffer{})
+		root.SetErr(&stderr)
+		root.SetArgs(args)
+		captureStdout(t, func() {
+			if c, err := root.ExecuteC(); err != nil {
+				NoteFailedCommand(c)
+			}
+		})
+	}()
+	return stderr.String()
+}
+
+func TestFeedbackHint(t *testing.T) {
+	enableFeedbackHint(t)
 	oldFormat := flagOutputFormat
 	t.Cleanup(func() { flagOutputFormat = oldFormat })
 	root := &cobra.Command{Use: "langsmith"}
@@ -164,7 +260,6 @@ func TestFeedbackHint(t *testing.T) {
 		name string
 		cmd  *cobra.Command
 	}{
-		{name: "root", cmd: root},
 		{name: "report", cmd: report},
 		{name: "auth", cmd: auth},
 		{name: "auth login", cmd: login},
@@ -179,13 +274,19 @@ func TestFeedbackHint(t *testing.T) {
 		})
 	}
 
+	// Under JSON output the hint is a JSON notice agents can parse.
 	flagOutputFormat = "json"
 	project.SetErr(&output)
 	showFeedbackHint(project)
-	if output.Len() != 0 {
-		t.Fatalf("JSON hint = %q", output.String())
+	var notice map[string]string
+	if err := json.Unmarshal(output.Bytes(), &notice); err != nil || notice["notice"] != "feedback" || !strings.Contains(notice["message"], "langsmith report") {
+		t.Fatalf("JSON hint = %q (%v)", output.String(), err)
+	}
+	if err := os.Remove(filepath.Join(cache.DefaultDir(), "feedback-hint")); err != nil {
+		t.Fatal(err)
 	}
 
+	output.Reset()
 	flagOutputFormat = "pretty"
 	showFeedbackHint(project)
 	showFeedbackHint(project)

@@ -16,6 +16,7 @@ const (
 	NoticeActiveProfile = "active_profile"
 	NoticeTruncated     = "truncated"
 	NoticeDefaultWindow = "default_time_window"
+	NoticeFeedback      = "feedback"
 )
 
 var (
