@@ -49,6 +49,66 @@ func TestSessionsUpdate(t *testing.T) {
 	})
 }
 
+func TestSessionsCreateV2(t *testing.T) {
+	t.Skip("Mock server tests are disabled")
+	t.Run("regular flags", func(t *testing.T) {
+		mocktest.TestRunMockTestWithFlags(
+			t,
+			"--api-key", "string",
+			"--tenant-id", "string",
+			"sessions", "create-v2",
+			"--type", "PROJECT",
+			"--upsert=true",
+			"--id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
+			"--default-dataset-id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
+			"--description", "description",
+			"--end-time", "'2019-12-27T18:11:19.117Z'",
+			"--evaluator-key", "string",
+			"--extra", "{foo: bar}",
+			"--kicked-off-by", "kicked_off_by",
+			"--longlived-ttl-days", "0",
+			"--name", "name",
+			"--num-examples", "0",
+			"--num-repetitions", "0",
+			"--reference-dataset-id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
+			"--start-time", "'2019-12-27T18:11:19.117Z'",
+			"--tag-value-id", "string",
+			"--trace-tier", "LONG_LIVED",
+		)
+	})
+
+	t.Run("piping data", func(t *testing.T) {
+		// Test piping YAML data over stdin
+		pipeData := []byte("" +
+			"type: PROJECT\n" +
+			"id: 182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e\n" +
+			"default_dataset_id: 182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e\n" +
+			"description: description\n" +
+			"end_time: '2019-12-27T18:11:19.117Z'\n" +
+			"evaluator_keys:\n" +
+			"  - string\n" +
+			"extra:\n" +
+			"  foo: bar\n" +
+			"kicked_off_by: kicked_off_by\n" +
+			"longlived_ttl_days: 0\n" +
+			"name: name\n" +
+			"num_examples: 0\n" +
+			"num_repetitions: 0\n" +
+			"reference_dataset_id: 182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e\n" +
+			"start_time: '2019-12-27T18:11:19.117Z'\n" +
+			"tag_value_ids:\n" +
+			"  - string\n" +
+			"trace_tier: LONG_LIVED\n")
+		mocktest.TestRunMockTestWithPipeAndFlags(
+			t, pipeData,
+			"--api-key", "string",
+			"--tenant-id", "string",
+			"sessions", "create-v2",
+			"--upsert=true",
+		)
+	})
+}
+
 func TestSessionsDashboard(t *testing.T) {
 	t.Skip("Mock server tests are disabled")
 	t.Run("regular flags", func(t *testing.T) {

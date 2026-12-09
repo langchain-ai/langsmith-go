@@ -974,6 +974,7 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith profiles set-workspace` | Set the default workspace for a profile |
 | `langsmith profiles show` | Show a saved profile |
 | `langsmith profiles use` | Set the current profile |
+| `langsmith projects create` | Create a session, or update an existing session with the same name when upsert is true. |
 | `langsmith projects dashboard` | Returns the prebuilt dashboard for the tracing project matching the query passed as the request payload. |
 | `langsmith projects delete` | Permanently delete a tracing project and all of its traces *(confirms)* |
 | `langsmith projects insights configs create` | Create an Insights job configuration for a project. |

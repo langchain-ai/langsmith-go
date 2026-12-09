@@ -49,6 +49,7 @@ var generatedOperationNames = map[string]string{
 	"annotation-queues annotation-queues":          "create",
 	"annotation-queues retrieve-annotation-queues": "list",
 	"custom-apps retrieve":                         "get",
+	"sessions create-v2":                           "create",
 }
 
 // operationCommandName returns the command name of a generated operation.

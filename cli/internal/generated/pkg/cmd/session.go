@@ -59,6 +59,89 @@ var sessionsUpdate = cli.Command{
 	HideHelpCommand: true,
 }
 
+var sessionsCreateV2 = cli.Command{
+	Name:    "create-v2",
+	Usage:   "Create a session, or update an existing session with the same name when upsert\nis true. Returns the refreshed session representation without optional run\nstatistics.",
+	Suggest: true,
+	Flags: []cli.Flag{
+		&requestflag.Flag[string]{
+			Name:     "type",
+			Usage:    "Type identifies a tracing project, Agent tracing project, or experiment.",
+			Required: true,
+			BodyPath: "type",
+		},
+		&requestflag.Flag[bool]{
+			Name:      "upsert",
+			Usage:     "Update an existing session with the same name",
+			QueryPath: "upsert",
+		},
+		&requestflag.Flag[string]{
+			Name:     "id",
+			BodyPath: "id",
+		},
+		&requestflag.Flag[string]{
+			Name:     "default-dataset-id",
+			BodyPath: "default_dataset_id",
+		},
+		&requestflag.Flag[string]{
+			Name:     "description",
+			BodyPath: "description",
+		},
+		&requestflag.Flag[any]{
+			Name:     "end-time",
+			BodyPath: "end_time",
+		},
+		&requestflag.Flag[[]string]{
+			Name:     "evaluator-key",
+			BodyPath: "evaluator_keys",
+		},
+		&requestflag.Flag[map[string]any]{
+			Name:     "extra",
+			BodyPath: "extra",
+		},
+		&requestflag.Flag[string]{
+			Name:     "kicked-off-by",
+			BodyPath: "kicked_off_by",
+		},
+		&requestflag.Flag[*int64]{
+			Name:     "longlived-ttl-days",
+			Usage:    "LonglivedTTLDays overrides long-lived trace retention. Null restores the workspace default.",
+			BodyPath: "longlived_ttl_days",
+		},
+		&requestflag.Flag[string]{
+			Name:     "name",
+			BodyPath: "name",
+		},
+		&requestflag.Flag[int64]{
+			Name:     "num-examples",
+			BodyPath: "num_examples",
+		},
+		&requestflag.Flag[int64]{
+			Name:     "num-repetitions",
+			BodyPath: "num_repetitions",
+		},
+		&requestflag.Flag[string]{
+			Name:     "reference-dataset-id",
+			BodyPath: "reference_dataset_id",
+		},
+		&requestflag.Flag[any]{
+			Name:     "start-time",
+			BodyPath: "start_time",
+		},
+		&requestflag.Flag[[]string]{
+			Name:     "tag-value-id",
+			BodyPath: "tag_value_ids",
+		},
+		&requestflag.Flag[string]{
+			Name:     "trace-tier",
+			Usage:    `Allowed values: "LONG_LIVED", "SHORT_LIVED".`,
+			BodyPath: "trace_tier",
+		},
+	},
+	Action:          handleSessionsCreateV2,
+	HideHelpCommand: true,
+}
+
 var sessionsDashboard = requestflag.WithInnerFlags(cli.Command{
 	Name:    "dashboard",
 	Usage:   "GET with body payload — no resources created. Returns the prebuilt dashboard for\nthe tracing project matching the query passed as the request payload.",
@@ -203,6 +286,47 @@ func handleSessionsUpdate(ctx context.Context, cmd *cli.Command) error {
 		Format:         format,
 		RawOutput:      cmd.Root().Bool("raw-output"),
 		Title:          "sessions update",
+		Transform:      transform,
+	})
+}
+
+func handleSessionsCreateV2(ctx context.Context, cmd *cli.Command) error {
+	client := langsmith.NewClient(getDefaultRequestOptions(cmd)...)
+	unusedArgs := cmd.Args().Slice()
+
+	if len(unusedArgs) > 0 {
+		return fmt.Errorf("Unexpected extra arguments: %v", unusedArgs)
+	}
+
+	options, err := flagOptions(
+		cmd,
+		apiquery.NestedQueryFormatBrackets,
+		apiquery.ArrayQueryFormatRepeat,
+		ApplicationJSON,
+		false,
+	)
+	if err != nil {
+		return err
+	}
+
+	params := langsmith.SessionNewV2Params{}
+
+	var res []byte
+	options = append(options, option.WithResponseBodyInto(&res))
+	_, err = client.Sessions.NewV2(ctx, params, options...)
+	if err != nil {
+		return err
+	}
+
+	obj := gjson.ParseBytes(res)
+	format := cmd.Root().String("format")
+	explicitFormat := cmd.Root().IsSet("format")
+	transform := cmd.Root().String("transform")
+	return ShowJSON(obj, ShowJSONOpts{
+		ExplicitFormat: explicitFormat,
+		Format:         format,
+		RawOutput:      cmd.Root().Bool("raw-output"),
+		Title:          "sessions create-v2",
 		Transform:      transform,
 	})
 }

@@ -122,6 +122,7 @@ func init() {
 				Suggest:  true,
 				Commands: []*cli.Command{
 					&sessionsUpdate,
+					&sessionsCreateV2,
 					&sessionsDashboard,
 					&sessionsResolve,
 				},

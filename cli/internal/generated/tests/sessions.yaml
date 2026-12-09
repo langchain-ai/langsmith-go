@@ -180,4 +180,51 @@ contract:
       exit_code: 1
       stderr: "422"
 
-lifecycle_skip: "Operates on an existing tracing project, which these generated commands cannot create; projects are created by tracing through the SDKs."
+  - name: create a tracing project
+    op: create-v2
+    args:
+      - --type
+      - PROJECT
+      - --name
+      - my-project
+      - --description
+      - Traces from my app
+      - --extra
+      - "{metadata: {team: search}}"
+    response:
+      body: *project
+    want:
+      method: POST
+      path: /api/v2/sessions
+      body:
+        type: PROJECT
+        name: my-project
+        description: Traces from my app
+        extra: {metadata: {team: search}}
+      stdout: '"id": "11111111-1111-1111-1111-111111111111"'
+
+  - name: create with upsert
+    op: create-v2
+    args: [--type, PROJECT, --name, my-project, --upsert]
+    response:
+      body: *project
+    want:
+      method: POST
+      path: /api/v2/sessions
+      query: {upsert: "true"}
+      body: {type: PROJECT, name: my-project}
+
+  - name: create reports API errors
+    op: create-v2
+    args: [--type, PROJECT, --name, my-project]
+    response:
+      status: 422
+      body: {detail: Invalid session type}
+    want:
+      method: POST
+      path: /api/v2/sessions
+      body: {type: PROJECT, name: my-project}
+      exit_code: 1
+      stderr: "422"
+
+lifecycle_skip: "Operates on an existing tracing project; a live lifecycle would need project deletion, which is a hand-written command."
