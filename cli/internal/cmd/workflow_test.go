@@ -55,6 +55,11 @@ func (f *fakeWorkflowAPI) server() *httptest.Server {
 		f.requests = append(f.requests, fakeRequest{r.Method, r.URL.Path, body, r.URL.RawQuery})
 		f.mu.Unlock()
 
+		// ClickHouse-only self-hosted servers reject v2 run queries above 100.
+		if size, _ := body["page_size"].(float64); r.URL.Path == "/api/v2/runs/query" && size > 100 {
+			http.Error(w, `{"detail":"Limit exceeds maximum allowed value of 100"}`, http.StatusBadRequest)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case r.URL.Path == "/api/v1/runs/stats":

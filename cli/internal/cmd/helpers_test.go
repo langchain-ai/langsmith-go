@@ -3,6 +3,8 @@ package cmd
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"math"
 	"net/http"
 	"strings"
 	"testing"
@@ -717,6 +719,44 @@ func TestQueryRunsV2_SDKAutoPagerSendsCursorInBody(t *testing.T) {
 	}
 	if got := ids(runs); got != "run-3,run-4,run-5" || next != "" {
 		t.Errorf("resumed = %v, next %q; want run-3,run-4,run-5 and no cursor", got, next)
+	}
+}
+
+// ClickHouse-only self-hosted servers reject v2 run queries with a page_size
+// above 100, so an unbounded read such as `threads list` pages at 100.
+func TestQueryRunsV2_PagesWithinServerLimit(t *testing.T) {
+	var sizes []float64
+	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		size, _ := body["page_size"].(float64)
+		sizes = append(sizes, size)
+		if size > 100 {
+			http.Error(w, `{"detail":"Limit exceeds maximum allowed value of 100"}`, http.StatusBadRequest)
+			return
+		}
+		next := ""
+		if len(sizes) == 1 {
+			next = "cursor-2"
+		}
+		items := make([]map[string]any, int(size))
+		for i := range items {
+			items[i] = map[string]any{"id": fmt.Sprintf("run-%d-%d", len(sizes), i)}
+		}
+		if next == "" {
+			items = items[:1]
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"items": items, "next_cursor": next})
+	})
+	defer setupTestEnv(t, ts.URL)()
+
+	runs, _, err := queryRunsV2(context.Background(), MustGetClient(), langsmith.RunQueryV2Params{}, "", "", math.MaxInt32, 0)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(runs) != 101 || len(sizes) != 2 || sizes[0] != 100 || sizes[1] != 100 {
+		t.Errorf("got %d runs from page sizes %v, want 101 runs from two pages of 100", len(runs), sizes)
 	}
 }
 
