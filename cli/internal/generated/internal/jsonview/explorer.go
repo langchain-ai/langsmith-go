@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"reflect"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/help"
@@ -314,6 +315,35 @@ type hasRawJSON interface {
 	RawJSON() string
 }
 
+// rawJSONOf returns the JSON the API sent for item. SDK models keep it on
+// their JSON field rather than as a method on the model, and re-encoding the
+// model instead shows Go zero values where the API sent null.
+func rawJSONOf(item any) (string, bool) {
+	if hasRaw, ok := item.(hasRawJSON); ok {
+		return hasRaw.RawJSON(), true
+	}
+	v := reflect.ValueOf(item)
+	if v.Kind() == reflect.Pointer {
+		if v.IsNil() {
+			return "", false
+		}
+		v = v.Elem()
+	}
+	if v.Kind() != reflect.Struct {
+		return "", false
+	}
+	field := v.FieldByName("JSON")
+	if !field.IsValid() || !field.CanInterface() {
+		return "", false
+	}
+	hasRaw, ok := field.Interface().(hasRawJSON)
+	if !ok {
+		return "", false
+	}
+	raw := hasRaw.RawJSON()
+	return raw, raw != ""
+}
+
 // ExploreJSONStream explores JSON data loaded incrementally via an iterator
 func ExploreJSONStream[T any](title string, it Iterator[T]) error {
 	anyIt := genericToAnyIterator(it)
@@ -365,8 +395,8 @@ func marshalItemsToJSONArray(items []any) ([]byte, error) {
 		if i > 0 {
 			buf.WriteByte(',')
 		}
-		if hasRaw, ok := item.(hasRawJSON); ok {
-			buf.WriteString(hasRaw.RawJSON())
+		if raw, ok := rawJSONOf(item); ok {
+			buf.WriteString(raw)
 		} else {
 			jsonData, err := json.Marshal(item)
 			if err != nil {

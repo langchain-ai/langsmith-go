@@ -247,6 +247,16 @@ func TestShowJSONIterator(t *testing.T) {
 		assert.Equal(t, `"abc"`+"\n"+`"def"`+"\n", captured)
 	})
 
+	t.Run("SDKModelKeepsNulls", func(t *testing.T) {
+		t.Parallel()
+
+		iter := &sliceIterator[sdkModel]{items: []sdkModel{
+			{ID: "abc", JSON: sdkModelJSON{raw: `{"id":"abc","limit":null}`}},
+		}}
+		captured := captureShowJSONIterator(t, iter, "raw", "", -1)
+		assert.Equal(t, `{"id":"abc","limit":null}`+"\n", captured)
+	})
+
 	t.Run("LimitItems", func(t *testing.T) {
 		t.Parallel()
 
@@ -386,3 +396,17 @@ func captureShowJSONIterator[T any](t *testing.T, iter jsonview.Iterator[T], for
 	_, _ = buf.ReadFrom(r)
 	return buf.String()
 }
+
+// sdkModel mirrors how SDK models keep the API's JSON: on a JSON field whose
+// type has RawJSON, not as a method on the model.
+type sdkModel struct {
+	ID    string       `json:"id"`
+	Limit int64        `json:"limit"`
+	JSON  sdkModelJSON `json:"-"`
+}
+
+type sdkModelJSON struct {
+	raw string
+}
+
+func (r sdkModelJSON) RawJSON() string { return r.raw }

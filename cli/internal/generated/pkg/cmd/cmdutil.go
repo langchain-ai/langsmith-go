@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"syscall"
 
@@ -432,6 +433,35 @@ type hasRawJSON interface {
 	RawJSON() string
 }
 
+// rawJSONOf returns the JSON the API sent for item. SDK models keep it on
+// their JSON field rather than as a method on the model, and re-encoding the
+// model instead prints Go zero values where the API sent null.
+func rawJSONOf(item any) (string, bool) {
+	if hasRaw, ok := item.(hasRawJSON); ok {
+		return hasRaw.RawJSON(), true
+	}
+	v := reflect.ValueOf(item)
+	if v.Kind() == reflect.Pointer {
+		if v.IsNil() {
+			return "", false
+		}
+		v = v.Elem()
+	}
+	if v.Kind() != reflect.Struct {
+		return "", false
+	}
+	field := v.FieldByName("JSON")
+	if !field.IsValid() || !field.CanInterface() {
+		return "", false
+	}
+	hasRaw, ok := field.Interface().(hasRawJSON)
+	if !ok {
+		return "", false
+	}
+	raw := hasRaw.RawJSON()
+	return raw, raw != ""
+}
+
 // ShowJSONIterator displays an iterator of values to the user. Use itemsToDisplay = -1 for no limit.
 func ShowJSONIterator[T any](iter jsonview.Iterator[T], itemsToDisplay int64, opts ShowJSONOpts) error {
 	opts.setDefaults()
@@ -460,8 +490,8 @@ func ShowJSONIterator[T any](iter jsonview.Iterator[T], itemsToDisplay int64, op
 	for itemsToDisplay != 0 && iter.Next() {
 		item := iter.Current()
 		var obj gjson.Result
-		if hasRaw, ok := any(item).(hasRawJSON); ok {
-			obj = gjson.Parse(hasRaw.RawJSON())
+		if raw, ok := rawJSONOf(item); ok {
+			obj = gjson.Parse(raw)
 		} else {
 			jsonData, err := json.Marshal(item)
 			if err != nil {
@@ -509,8 +539,8 @@ func ShowJSONIterator[T any](iter jsonview.Iterator[T], itemsToDisplay int64, op
 			}
 			item := iter.Current()
 			var obj gjson.Result
-			if hasRaw, ok := any(item).(hasRawJSON); ok {
-				obj = gjson.Parse(hasRaw.RawJSON())
+			if raw, ok := rawJSONOf(item); ok {
+				obj = gjson.Parse(raw)
 			} else {
 				jsonData, err := json.Marshal(item)
 				if err != nil {

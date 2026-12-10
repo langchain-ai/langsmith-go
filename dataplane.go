@@ -326,6 +326,13 @@ type AzureDataPlaneCreateRequestParam struct {
 	// with byo_iam = true. LangSmith then needs no User Access Administrator
 	// assignment on the resource group.
 	Byoiam param.Field[AzureDataPlaneCreateRequestByoiamParam] `json:"byoiam"`
+	// CustomHostname is the data plane hostname, such as langsmith.example.com. Write
+	// the certificate chain and the unencrypted PKCS#8 key as one PEM secret,
+	// langsmith-tls, in the data plane Key Vault. Point the hostname and \*.hostname
+	// at the ingress address. LangSmith makes no DNS records and no certificates for
+	// it. It cannot change after creation. Omit it for
+	// <data plane ID>.<LangSmith BYOC zone>.
+	CustomHostname param.Field[string] `json:"custom_hostname"`
 	// PrivateLink adds an Azure Private Link Service, so private endpoints in other
 	// VNets reach the data plane without peering. Requires a private load balancer.
 	// Defaults to false.
@@ -887,8 +894,15 @@ type DataPlaneNewParamsBody struct {
 	Byoiam             param.Field[interface{}] `json:"byoiam"`
 	// Use customer-managed service accounts created by the LangSmith GCP BYOC
 	// Terraform module with byo_iam = true.
-	ByoiamEnabled       param.Field[bool]        `json:"byoiam_enabled"`
-	Byovpc              param.Field[interface{}] `json:"byovpc"`
+	ByoiamEnabled param.Field[bool]        `json:"byoiam_enabled"`
+	Byovpc        param.Field[interface{}] `json:"byovpc"`
+	// CustomHostname is the data plane hostname, such as langsmith.example.com. Write
+	// the certificate chain and the unencrypted PKCS#8 key as one PEM secret,
+	// langsmith-tls, in the data plane Key Vault. Point the hostname and \*.hostname
+	// at the ingress address. LangSmith makes no DNS records and no certificates for
+	// it. It cannot change after creation. Omit it for
+	// <data plane ID>.<LangSmith BYOC zone>.
+	CustomHostname      param.Field[string]      `json:"custom_hostname"`
 	CustomerManagedKeys param.Field[interface{}] `json:"customer_managed_keys"`
 	// Use a public EKS API endpoint restricted to LangSmith control-plane egress IPs
 	// instead of creating a managed PrivateLink endpoint service. Defaults to false.
