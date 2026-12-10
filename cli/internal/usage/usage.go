@@ -61,6 +61,12 @@ func SetSkill(name string) {
 	}
 }
 
+// Agent returns the coding agent SetCommand detected, or "none".
+func Agent() string { return agent }
+
+// Skill returns the skill running the CLI, from SkillFlag or SkillEnv.
+func Skill() string { return skill }
+
 // Apply sets the usage headers on an outgoing LangSmith API request.
 func Apply(h http.Header) {
 	if userAgent != "" {

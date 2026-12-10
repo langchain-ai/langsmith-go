@@ -18,6 +18,7 @@ func TestMain(m *testing.M) {
 	}
 	keyring.MockInit()
 	feedbackHintEnabled = false
+	setupHintEnabled = false
 	_ = os.Unsetenv(lsconfig.SecretStoreEnv)
 	_ = os.Unsetenv("LANGSMITH_PROFILE")
 	dir, err := os.MkdirTemp("", "langsmith-cmd-test")

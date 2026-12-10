@@ -17,6 +17,7 @@ const (
 	NoticeTruncated     = "truncated"
 	NoticeDefaultWindow = "default_time_window"
 	NoticeFeedback      = "feedback"
+	NoticeSetup         = "setup"
 )
 
 var (
