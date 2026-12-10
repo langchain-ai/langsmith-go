@@ -98,6 +98,7 @@ to use these now):
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 			runningCmd = cmd
 			usage.SetCommand(cmd)
+			recordSkillsInstalled()
 			showSetupHint(cmd, args)
 			cmdutil.ResetFormatWarning(cmd.ErrOrStderr())
 			cmdutil.ResetNotices(cmd.ErrOrStderr())

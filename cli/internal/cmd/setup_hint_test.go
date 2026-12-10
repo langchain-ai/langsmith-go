@@ -144,3 +144,39 @@ func writeTestFile(t *testing.T, path, content string) {
 		t.Fatal(err)
 	}
 }
+
+func TestSkillsInstalledHeader(t *testing.T) {
+	var got []string
+	server := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		got = r.Header.Values("X-LangSmith-CLI-Skills-Installed")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[]`))
+	})
+	list := []string{"--api-url", server.URL, "--api-key", "test-key", "projects", "list"}
+
+	tests := []struct {
+		name    string
+		agent   string
+		install func(t *testing.T, home string)
+		want    []string
+	}{
+		{name: "agent without skills", agent: "claude-code", want: []string{"false"}},
+		{name: "agent with skills", agent: "codex", install: func(t *testing.T, home string) {
+			writeTestFile(t, filepath.Join(home, ".codex", "skills", "langchain-agent-tracing", "SKILL.md"), "---\nname: x\n---\n")
+		}, want: []string{"true"}},
+		{name: "not under an agent"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			home := enableSetupHint(t, test.agent)
+			if test.install != nil {
+				test.install(t, home)
+			}
+			got = nil
+			runFailingCommand(t, list...)
+			if strings.Join(got, ",") != strings.Join(test.want, ",") {
+				t.Fatalf("X-LangSmith-CLI-Skills-Installed = %q, want %q", got, test.want)
+			}
+		})
+	}
+}

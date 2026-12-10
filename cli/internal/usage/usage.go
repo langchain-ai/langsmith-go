@@ -1,6 +1,7 @@
 // Package usage adds the headers LangSmith uses to count CLI usage: the CLI
 // version, the command name as typed (never its arguments), the coding agent
-// running the CLI, if any, and the skill that ran it, if any.
+// running the CLI, if any, the skill that ran it, if any, and whether that
+// agent has the LangSmith skills installed, when the CLI can tell.
 package usage
 
 import (
@@ -19,6 +20,9 @@ const (
 	CommandHeader = "X-LangSmith-CLI-Command"
 	AgentHeader   = "X-LangSmith-CLI-Agent"
 	SkillHeader   = "X-LangSmith-CLI-Skill"
+	// SkillsInstalledHeader is "true" or "false" for agents the CLI can check
+	// for installed LangSmith skills, and absent otherwise.
+	SkillsInstalledHeader = "X-LangSmith-CLI-Skills-Installed"
 
 	// SkillFlag and SkillEnv name the agent skill running the CLI, so usage
 	// can be broken down by skill. Skills pass the flag: a command that starts
@@ -33,6 +37,8 @@ var (
 	command   string
 	agent     string
 	skill     string
+	// skillsInstalled is "", "true" or "false".
+	skillsInstalled string
 )
 
 // SetVersion sets the CLI version reported in the User-Agent.
@@ -48,6 +54,7 @@ func SetCommand(cmd *cobra.Command) {
 	command = invokedPath(cmd, os.Args[1:])
 	agent = detectAgent(os.Getenv)
 	skill = strings.TrimSpace(os.Getenv(SkillEnv))
+	skillsInstalled = ""
 	if f := cmd.Flags().Lookup(SkillFlag); f != nil && f.Changed {
 		SetSkill(f.Value.String())
 	}
@@ -67,6 +74,16 @@ func Agent() string { return agent }
 // Skill returns the skill running the CLI, from SkillFlag or SkillEnv.
 func Skill() string { return skill }
 
+// SetSkillsInstalled records whether the calling agent has the LangSmith
+// skills installed.
+func SetSkillsInstalled(installed bool) {
+	if installed {
+		skillsInstalled = "true"
+	} else {
+		skillsInstalled = "false"
+	}
+}
+
 // Apply sets the usage headers on an outgoing LangSmith API request.
 func Apply(h http.Header) {
 	if userAgent != "" {
@@ -77,6 +94,9 @@ func Apply(h http.Header) {
 		h.Set(AgentHeader, agent)
 		if skill != "" {
 			h.Set(SkillHeader, skill)
+		}
+		if skillsInstalled != "" {
+			h.Set(SkillsInstalledHeader, skillsInstalled)
 		}
 	}
 }

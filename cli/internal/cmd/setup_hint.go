@@ -15,9 +15,28 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// setupHintEnabled is false in tests that don't exercise the hint, so they
-// don't depend on the coding agent running them or touch the real cache.
+// setupHintEnabled is false in tests that don't exercise the hint or the
+// installed-skills check, so they don't depend on the coding agent running
+// them or touch the real cache.
 var setupHintEnabled = true
+
+// recordSkillsInstalled reports to LangSmith whether a coding agent that
+// `langsmith setup` supports has the LangSmith skills installed, so usage can
+// separate agents running without skills from agents not using them.
+func recordSkillsInstalled() {
+	if !setupHintEnabled {
+		return
+	}
+	agent := usage.Agent()
+	if _, ok := setupHintAgents[agent]; !ok {
+		return
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return
+	}
+	usage.SetSkillsInstalled(agentSkillsInstalled(agent, home))
+}
 
 const (
 	setupHintInterval = 24 * time.Hour
