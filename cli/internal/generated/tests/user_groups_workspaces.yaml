@@ -1,0 +1,116 @@
+# Tests for `langsmith user-groups workspaces`. Contract cases run against a
+# fake API.
+resource: user-groups:workspaces
+
+contract:
+  - name: create
+    op: create
+    args:
+      - --user-group-id
+      - 11111111-1111-1111-1111-111111111111
+      - --target-workspace-id
+      - 44444444-4444-4444-4444-444444444444
+      - --role-id
+      - 55555555-5555-5555-5555-555555555555
+    response:
+      status: 201
+      body: &grant
+        workspace_id: 44444444-4444-4444-4444-444444444444
+        role_id: 55555555-5555-5555-5555-555555555555
+        role_name: Viewer
+        created_at: "2026-12-10T00:00:00Z"
+        updated_at: "2026-12-10T00:00:00Z"
+    want:
+      method: POST
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111/workspaces
+      body: {workspace_id: 44444444-4444-4444-4444-444444444444, role_id: 55555555-5555-5555-5555-555555555555}
+      stdout: Viewer
+
+  # The SDK retries a 409 twice by default, so an existing grant sends three
+  # requests.
+  - name: create reports an existing grant
+    op: create
+    args:
+      - --user-group-id
+      - 11111111-1111-1111-1111-111111111111
+      - --target-workspace-id
+      - 44444444-4444-4444-4444-444444444444
+      - --role-id
+      - 55555555-5555-5555-5555-555555555555
+    response:
+      status: 409
+      body: {title: Conflict, status: 409, detail: the user group already has access to this workspace}
+    want:
+      method: POST
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111/workspaces
+      body: {workspace_id: 44444444-4444-4444-4444-444444444444, role_id: 55555555-5555-5555-5555-555555555555}
+      requests: 3
+      exit_code: 1
+      stderr: "409"
+
+  - name: retrieve
+    op: retrieve
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111, --target-workspace-id, 44444444-4444-4444-4444-444444444444]
+    response:
+      body: *grant
+    want:
+      method: GET
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111/workspaces/44444444-4444-4444-4444-444444444444
+      stdout: 55555555-5555-5555-5555-555555555555
+
+  - name: update the role
+    op: update
+    args:
+      - --user-group-id
+      - 11111111-1111-1111-1111-111111111111
+      - --target-workspace-id
+      - 44444444-4444-4444-4444-444444444444
+      - --role-id
+      - 66666666-6666-6666-6666-666666666666
+    response:
+      body: {workspace_id: 44444444-4444-4444-4444-444444444444, role_id: 66666666-6666-6666-6666-666666666666, role_name: Editor, created_at: "2026-12-10T00:00:00Z", updated_at: "2026-12-11T00:00:00Z"}
+    want:
+      method: PATCH
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111/workspaces/44444444-4444-4444-4444-444444444444
+      body: {role_id: 66666666-6666-6666-6666-666666666666}
+      stdout: Editor
+
+  - name: list
+    op: list
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111, --page-size, "10", --max-items, "1"]
+    response:
+      body: {items: [*grant], next_cursor: null}
+    want:
+      method: GET
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111/workspaces
+      query: {page_size: "10"}
+      stdout: Viewer
+
+  - name: delete after confirmation
+    op: delete
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111, --target-workspace-id, 44444444-4444-4444-4444-444444444444]
+    stdin: "y\n"
+    response:
+      status: 204
+    want:
+      method: DELETE
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111/workspaces/44444444-4444-4444-4444-444444444444
+
+  - name: delete without confirmation sends nothing
+    op: delete
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111, --target-workspace-id, 44444444-4444-4444-4444-444444444444]
+    stdin: "n\n"
+    want:
+      requests: 0
+      error: not confirmed
+
+  - name: delete with --yes skips the prompt
+    op: delete
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111, --target-workspace-id, 44444444-4444-4444-4444-444444444444, --yes]
+    response:
+      status: 204
+    want:
+      method: DELETE
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111/workspaces/44444444-4444-4444-4444-444444444444
+
+lifecycle_skip: "A workspace grant gives every member of the user group a role in a real workspace, and needs an existing user group these generated commands cannot create."

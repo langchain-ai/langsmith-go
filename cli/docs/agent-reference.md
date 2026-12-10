@@ -965,8 +965,8 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith mcp proxy` | Proxy an MCP server and trace each tool call to LangSmith |
 | `langsmith model-prices create` | Price a model for every workspace in the organization. |
 | `langsmith model-prices delete` | Delete an organization model price, whether or not it exists. *(confirms)* |
+| `langsmith model-prices get` | Get one model price this organization has set. |
 | `langsmith model-prices list` | List the model prices set for this organization. |
-| `langsmith model-prices retrieve` | Get one model price this organization has set. |
 | `langsmith model-prices update` | Replace every field of a model price this organization has set. |
 | `langsmith online-evaluators bulk-delete` | Delete multiple evaluators by their IDs. *(confirms)* |
 | `langsmith online-evaluators create` | Create a new LLM or code evaluator for the current workspace. |
@@ -1097,6 +1097,23 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith traces stats` | Aggregate stats for traces in a project (token usage, latency, costs, feedback) |
 | `langsmith traces streaming query` | Returns the traces matching the query passed as the request payload. |
 | `langsmith tunnel connect` | Serve a private network tunnel from this machine |
+| `langsmith user-groups access-policies attach` | Attaches an existing access policy in the organization to a user group. |
+| `langsmith user-groups access-policies delete` | Detaches an access policy from a user group. *(confirms)* |
+| `langsmith user-groups access-policies list` | Lists the access policies attached to a user group. |
+| `langsmith user-groups create` | Creates an organization-wide user group. |
+| `langsmith user-groups delete` | Deletes an organization-wide user group with its members, workspace grants and access policies, and the workspace scoped user groups under it. *(confirms)* |
+| `langsmith user-groups get` | Gets one user group in the organization. |
+| `langsmith user-groups list` | Lists the organization's user groups in name order. |
+| `langsmith user-groups members add` | Adds organization members to a user group and returns a status for each identity: CREATED when it was added, UNCHANGED when it was already a member, and FAILED when it is not an organization identity in this organization. |
+| `langsmith user-groups members delete` | Removes an organization member from a user group, along with the workspace identities the user group recorded for them. *(confirms)* |
+| `langsmith user-groups members list` | Lists the members of a user group. |
+| `langsmith user-groups members list-workspace` | Lists the workspace identities of a workspace scoped user group's members. |
+| `langsmith user-groups update` | Renames an organization-wide user group or changes its description or IdP group mapping. |
+| `langsmith user-groups workspaces create` | Gives an organization-wide user group a role in a workspace. |
+| `langsmith user-groups workspaces delete` | Removes an organization-wide user group's grant in a workspace. *(confirms)* |
+| `langsmith user-groups workspaces get` | Gets an organization-wide user group's grant in one workspace. |
+| `langsmith user-groups workspaces list` | Lists the workspaces an organization-wide user group has access to and its role in each. |
+| `langsmith user-groups workspaces update` | Changes an organization-wide user group's role in a workspace it has access to. |
 | `langsmith verify` | Check that failures seen before a fix stopped after it |
 | `langsmith workspaces create` | Create a new workspace. |
 | `langsmith workspaces delete` | Delete a workspace and its data. *(confirms)* |

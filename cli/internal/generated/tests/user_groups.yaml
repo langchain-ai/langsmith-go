@@ -1,0 +1,177 @@
+# Tests for `langsmith user-groups`. Contract cases run against a fake API.
+resource: user-groups
+
+contract:
+  - name: create with a description
+    op: create
+    args: [--name, Platform team, --description, Owns the tracing projects]
+    response:
+      status: 201
+      body: &group
+        id: 11111111-1111-1111-1111-111111111111
+        organization_id: 66666666-6666-6666-6666-666666666666
+        name: Platform team
+        description: Owns the tracing projects
+        idp_sync_enabled: false
+        created_at: "2026-12-10T00:00:00Z"
+        updated_at: "2026-12-10T00:00:00Z"
+    want:
+      method: POST
+      path: /api/v1/platform/orgs/current/user-groups
+      body: {name: Platform team, description: Owns the tracing projects}
+      stdout: '"name": "Platform team"'
+
+  # Runs after the case above, so it also shows flag values do not carry over
+  # between invocations.
+  - name: create with only a name
+    op: create
+    args: [--name, Reviewers]
+    response:
+      status: 201
+      body: {id: 22222222-2222-2222-2222-222222222222, organization_id: 66666666-6666-6666-6666-666666666666, name: Reviewers, description: "", idp_sync_enabled: false, created_at: "2026-12-10T00:00:00Z", updated_at: "2026-12-10T00:00:00Z"}
+    want:
+      method: POST
+      path: /api/v1/platform/orgs/current/user-groups
+      body: {name: Reviewers}
+      stdout: Reviewers
+
+  # The SDK retries a 409 twice by default, so a taken name sends three requests.
+  - name: create reports a taken name
+    op: create
+    args: [--name, Platform team]
+    response:
+      status: 409
+      body: {title: Conflict, status: 409, detail: an organization-wide user group with this name already exists}
+    want:
+      method: POST
+      path: /api/v1/platform/orgs/current/user-groups
+      body: {name: Platform team}
+      requests: 3
+      exit_code: 1
+      stderr: "409"
+
+  - name: retrieve
+    op: retrieve
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111]
+    response:
+      body: *group
+    want:
+      method: GET
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111
+      stdout: Owns the tracing projects
+
+  - name: retrieve reports API errors
+    op: retrieve
+    args: [--user-group-id, 99999999-9999-9999-9999-999999999999]
+    response:
+      status: 404
+      body: {title: Not Found, status: 404, detail: user group not found}
+    want:
+      method: GET
+      path: /api/v1/platform/orgs/current/user-groups/99999999-9999-9999-9999-999999999999
+      exit_code: 1
+      stderr: 404 Not Found
+
+  - name: update every field
+    op: update
+    args:
+      - --user-group-id
+      - 11111111-1111-1111-1111-111111111111
+      - --name
+      - Platform
+      - --description
+      - Owns tracing
+      - --idp-group-name
+      - platform-eng
+      - --idp-sync-enabled
+    response:
+      body: *group
+    want:
+      method: PATCH
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111
+      body: {name: Platform, description: Owns tracing, idp_group_name: platform-eng, idp_sync_enabled: true}
+      stdout: 11111111-1111-1111-1111-111111111111
+
+  # Omitted fields keep their value, so the body must not carry them as null.
+  - name: update only the name
+    op: update
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111, --name, Platform]
+    response:
+      body: *group
+    want:
+      method: PATCH
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111
+      body: {name: Platform}
+
+  - name: list with filters in a workspace
+    op: list
+    args:
+      - --workspace
+      - 44444444-4444-4444-4444-444444444444
+      - --target-workspace-id
+      - 44444444-4444-4444-4444-444444444444
+      - --identity-id
+      - 33333333-3333-3333-3333-333333333333
+      - --page-size
+      - "50"
+      - --max-items
+      - "1"
+    response:
+      body: {items: [*group], next_cursor: null}
+    want:
+      method: GET
+      path: /api/v1/platform/orgs/current/user-groups
+      query: {workspace_id: 44444444-4444-4444-4444-444444444444, identity_id: 33333333-3333-3333-3333-333333333333, page_size: "50"}
+      headers: {X-Tenant-Id: 44444444-4444-4444-4444-444444444444}
+      stdout: Platform team
+
+  - name: delete after confirmation
+    op: delete
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111]
+    stdin: "y\n"
+    response:
+      status: 204
+    want:
+      method: DELETE
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111
+      stderr: This permanently deletes
+
+  - name: delete without confirmation sends nothing
+    op: delete
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111]
+    stdin: "n\n"
+    want:
+      requests: 0
+      error: not confirmed
+
+  - name: delete with --yes skips the prompt
+    op: delete
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111, --yes]
+    response:
+      status: 204
+    want:
+      method: DELETE
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111
+
+# Runs against a live API with -tags=integration and needs an organization admin
+# key. The user group it creates has no members and no workspace access.
+lifecycle:
+  steps:
+    - name: create
+      args: [create, --name, "langsmith-cli-it-{{run}}", --description, created by the CLI lifecycle test]
+      capture: {id: id}
+    - name: retrieve
+      args: [retrieve, --user-group-id, "{{id}}"]
+      expect: {name: "langsmith-cli-it-{{run}}"}
+    - name: update
+      args: [update, --user-group-id, "{{id}}", --description, updated by the CLI lifecycle test]
+      expect: {name: "langsmith-cli-it-{{run}}", description: updated by the CLI lifecycle test}
+    - name: delete
+      args: [delete, --user-group-id, "{{id}}", --yes]
+      forget: [id]
+    - name: retrieve after delete fails
+      args: [retrieve, --user-group-id, "{{id}}"]
+      exit_code: 1
+  cleanup:
+    - args: [delete, --user-group-id, "{{id}}", --yes]
+      needs: [id]

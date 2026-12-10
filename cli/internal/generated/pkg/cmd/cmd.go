@@ -418,6 +418,51 @@ func init() {
 				},
 			},
 			{
+				Name:     "user-groups",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&userGroupsCreate,
+					&userGroupsRetrieve,
+					&userGroupsUpdate,
+					&userGroupsList,
+					&userGroupsDelete,
+				},
+			},
+			{
+				Name:     "user-groups:members",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&userGroupsMembersList,
+					&userGroupsMembersDelete,
+					&userGroupsMembersAdd,
+					&userGroupsMembersListWorkspace,
+				},
+			},
+			{
+				Name:     "user-groups:access-policies",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&userGroupsAccessPoliciesList,
+					&userGroupsAccessPoliciesDelete,
+					&userGroupsAccessPoliciesAttach,
+				},
+			},
+			{
+				Name:     "user-groups:workspaces",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&userGroupsWorkspacesCreate,
+					&userGroupsWorkspacesRetrieve,
+					&userGroupsWorkspacesUpdate,
+					&userGroupsWorkspacesList,
+					&userGroupsWorkspacesDelete,
+				},
+			},
+			{
 				Name:     "settings",
 				Category: "API RESOURCE",
 				Suggest:  true,

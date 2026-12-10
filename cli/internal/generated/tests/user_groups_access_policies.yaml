@@ -1,0 +1,101 @@
+# Tests for `langsmith user-groups access-policies`. Contract cases run against
+# a fake API.
+resource: user-groups:access-policies
+
+contract:
+  - name: attach in one workspace
+    op: attach
+    args:
+      - --user-group-id
+      - 11111111-1111-1111-1111-111111111111
+      - --access-policy-id
+      - 33333333-3333-3333-3333-333333333333
+      - --target-workspace-id
+      - 44444444-4444-4444-4444-444444444444
+    response:
+      status: 201
+      body: &policy
+        id: 33333333-3333-3333-3333-333333333333
+        workspace_id: 44444444-4444-4444-4444-444444444444
+        name: Read only prod
+        description: ""
+        effect: deny
+        attached_at: "2026-12-10T00:00:00Z"
+    want:
+      method: POST
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111/access-policies
+      body: {access_policy_id: 33333333-3333-3333-3333-333333333333, workspace_id: 44444444-4444-4444-4444-444444444444}
+      stdout: Read only prod
+
+  # Runs after the case above, so it also shows flag values do not carry over
+  # between invocations.
+  - name: attach in every workspace
+    op: attach
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111, --access-policy-id, 33333333-3333-3333-3333-333333333333]
+    response:
+      body: {id: 33333333-3333-3333-3333-333333333333, name: Read only prod, description: "", effect: deny, attached_at: "2026-12-10T00:00:00Z"}
+    want:
+      method: POST
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111/access-policies
+      body: {access_policy_id: 33333333-3333-3333-3333-333333333333}
+      stdout: deny
+
+  - name: attach reports API errors
+    op: attach
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111, --access-policy-id, 99999999-9999-9999-9999-999999999999]
+    response:
+      status: 404
+      body: {title: Not Found, status: 404, detail: access policy not found}
+    want:
+      method: POST
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111/access-policies
+      body: {access_policy_id: 99999999-9999-9999-9999-999999999999}
+      exit_code: 1
+      stderr: 404 Not Found
+
+  - name: list
+    op: list
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111, --page-size, "10", --max-items, "1"]
+    response:
+      body: {items: [*policy], next_cursor: null}
+    want:
+      method: GET
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111/access-policies
+      query: {page_size: "10"}
+      stdout: 33333333-3333-3333-3333-333333333333
+
+  - name: delete from one workspace after confirmation
+    op: delete
+    args:
+      - --user-group-id
+      - 11111111-1111-1111-1111-111111111111
+      - --access-policy-id
+      - 33333333-3333-3333-3333-333333333333
+      - --target-workspace-id
+      - 44444444-4444-4444-4444-444444444444
+    stdin: "y\n"
+    response:
+      status: 204
+    want:
+      method: DELETE
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111/access-policies/33333333-3333-3333-3333-333333333333
+      query: {workspace_id: 44444444-4444-4444-4444-444444444444}
+
+  - name: delete without confirmation sends nothing
+    op: delete
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111, --access-policy-id, 33333333-3333-3333-3333-333333333333]
+    stdin: "n\n"
+    want:
+      requests: 0
+      error: not confirmed
+
+  - name: delete with --yes skips the prompt
+    op: delete
+    args: [--user-group-id, 11111111-1111-1111-1111-111111111111, --access-policy-id, 33333333-3333-3333-3333-333333333333, --yes]
+    response:
+      status: 204
+    want:
+      method: DELETE
+      path: /api/v1/platform/orgs/current/user-groups/11111111-1111-1111-1111-111111111111/access-policies/33333333-3333-3333-3333-333333333333
+
+lifecycle_skip: "Attaching needs an existing user group and an existing access policy, which these generated commands cannot create, and an attached policy changes what the group's members can do."
