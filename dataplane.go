@@ -835,6 +835,19 @@ type GcpDataPlaneCreateRequestParam struct {
 	// Use customer-managed service accounts created by the LangSmith GCP BYOC
 	// Terraform module with byo_iam = true.
 	ByoiamEnabled param.Field[bool] `json:"byoiam_enabled"`
+	// CertificateSecretID is a Secret Manager secret in gcp_project_id, whose ID
+	// starts with ls- and is at most 100 characters, with the customer's certificate
+	// for custom_hostname and \*.custom_hostname: the certificate chain and the
+	// unencrypted private key as one PEM. The data plane reads its latest version
+	// every hour, so the customer renews it by adding a version. The data plane does
+	// not wait for it. Required with custom_hostname. It cannot change after creation.
+	CertificateSecretID param.Field[string] `json:"certificate_secret_id"`
+	// CustomHostname is the data plane hostname, such as langsmith.example.com.
+	// Requires certificate_secret_id. The data plane lists the DNS records to add: the
+	// hostname, and \*.hostname for scale-to-zero deployments, to the ingress address.
+	// LangSmith makes no public DNS records and no certificate for it. It cannot
+	// change after creation. Omit it for <data plane ID>.<LangSmith BYOC zone>.
+	CustomHostname param.Field[string] `json:"custom_hostname"`
 	// MTUBytes is the VPC network's MTU, 1300 to 8896, for example 1440 to match a
 	// peered network or interconnect. Defaults to GCP's 1460.
 	MtuBytes param.Field[int64] `json:"mtu_bytes"`
@@ -896,6 +909,13 @@ type DataPlaneNewParamsBody struct {
 	// Terraform module with byo_iam = true.
 	ByoiamEnabled param.Field[bool]        `json:"byoiam_enabled"`
 	Byovpc        param.Field[interface{}] `json:"byovpc"`
+	// CertificateSecretID is a Secret Manager secret in gcp_project_id, whose ID
+	// starts with ls- and is at most 100 characters, with the customer's certificate
+	// for custom_hostname and \*.custom_hostname: the certificate chain and the
+	// unencrypted private key as one PEM. The data plane reads its latest version
+	// every hour, so the customer renews it by adding a version. The data plane does
+	// not wait for it. Required with custom_hostname. It cannot change after creation.
+	CertificateSecretID param.Field[string] `json:"certificate_secret_id"`
 	// CustomHostname is the data plane hostname, such as langsmith.example.com. Write
 	// the certificate chain and the unencrypted PKCS#8 key as one PEM secret,
 	// langsmith-tls, in the data plane Key Vault. Point the hostname and \*.hostname
