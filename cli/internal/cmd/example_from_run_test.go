@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -255,6 +256,49 @@ func TestExampleCreateFromRuns_SingleRunUsesCreateEndpoint(t *testing.T) {
 	}
 }
 
+// Without a project, --from-run reads runs through the v1 single-run read,
+// which LangSmith Cloud removes on Feb 15, 2027. Deployments with the v2 API
+// get a deprecation warning on stderr; older self-hosted ones, where v1 is the
+// only read, do not.
+func TestExampleCreateFromRuns_WarnsWithoutProjectOnV2(t *testing.T) {
+	for _, tc := range []struct {
+		version  string
+		wantWarn bool
+	}{
+		{"dev", true},
+		{"0.15.0", false},
+	} {
+		t.Run(tc.version, func(t *testing.T) {
+			withDeploymentVersion(t, tc.version)
+			srv := &fromRunServer{runs: map[string]map[string]any{
+				runA: fakeRun(runA, map[string]any{"q": "hi"}, nil),
+			}}
+			ts := newTestServer(t, srv.handler(t))
+			cleanup := setupTestEnv(t, ts.URL)
+			defer cleanup()
+			flagOutputFormat = "json"
+
+			cmd := newExampleCreateCmd()
+			var stderr bytes.Buffer
+			cmd.SetErr(&stderr)
+			for name, v := range map[string]string{"dataset": fromRunDatasetID, "from-run": runA} {
+				if err := cmd.Flags().Set(name, v); err != nil {
+					t.Fatalf("setting --%s: %v", name, err)
+				}
+			}
+			var runErr error
+			captureStdout(t, func() { runErr = runTestCommand(t, cmd, nil) })
+			if runErr != nil {
+				t.Fatalf("create: %v", runErr)
+			}
+			got := strings.Contains(stderr.String(), `"name":"examples create --from-run without a project"`)
+			if got != tc.wantWarn {
+				t.Errorf("warned = %v, want %v; stderr = %q", got, tc.wantWarn, stderr.String())
+			}
+		})
+	}
+}
+
 func TestExampleCreateFromRuns_MissingRunCreatesNothing(t *testing.T) {
 	srv := &fromRunServer{runs: map[string]map[string]any{
 		runA: fakeRun(runA, map[string]any{"q": "hi"}, nil),
@@ -448,5 +492,41 @@ func TestExampleCreateFromRuns_ChatDatasetConvertsOnlyModelRuns(t *testing.T) {
 	}
 	if !strings.Contains(out, runB) {
 		t.Errorf("output = %s, want %s skipped", out, runB)
+	}
+}
+
+// The --from-run warning only needs /info to decide whether to warn, so a
+// deployment whose /info fails still copies runs through the v1 read.
+func TestExampleCreateFromRuns_InfoFailureSkipsWarning(t *testing.T) {
+	srv := &fromRunServer{runs: map[string]map[string]any{
+		runA: fakeRun(runA, map[string]any{"q": "hi"}, nil),
+	}}
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v1/info" {
+			http.NotFound(w, r)
+			return
+		}
+		srv.handler(t)(w, r)
+	}))
+	t.Cleanup(ts.Close)
+	cleanup := setupTestEnv(t, ts.URL)
+	defer cleanup()
+	flagOutputFormat = "json"
+
+	cmd := newExampleCreateCmd()
+	var stderr bytes.Buffer
+	cmd.SetErr(&stderr)
+	for name, v := range map[string]string{"dataset": fromRunDatasetID, "from-run": runA} {
+		if err := cmd.Flags().Set(name, v); err != nil {
+			t.Fatalf("setting --%s: %v", name, err)
+		}
+	}
+	var runErr error
+	captureStdout(t, func() { runErr = runTestCommand(t, cmd, nil) })
+	if runErr != nil {
+		t.Fatalf("create: %v", runErr)
+	}
+	if strings.Contains(stderr.String(), "without a project") {
+		t.Errorf("warned without knowing the deployment version; stderr = %q", stderr.String())
 	}
 }

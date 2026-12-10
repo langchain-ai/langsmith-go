@@ -24,14 +24,18 @@ type Deprecation struct {
 }
 
 // deprecationWarning is the JSON object written to stderr with --format json,
-// so agents can detect deprecated usage without parsing prose.
+// so agents can detect deprecated usage without parsing prose. Kind is
+// "command", "alias", "flag" or "behavior" (a way of calling something, not a
+// name). RemovedIn is the CLI major version that removes it, such as "1.0.0";
+// ServerRemovalDate is set instead when the server removes what it relies on.
 type deprecationWarning struct {
-	Deprecated  bool   `json:"deprecated"`
-	Kind        string `json:"kind"`
-	Name        string `json:"name"`
-	RemovedIn   string `json:"removed_in"`
-	Replacement string `json:"replacement,omitempty"`
-	Message     string `json:"message"`
+	Deprecated        bool   `json:"deprecated"`
+	Kind              string `json:"kind"`
+	Name              string `json:"name"`
+	RemovedIn         string `json:"removed_in,omitempty"`
+	ServerRemovalDate string `json:"server_removal_date,omitempty"`
+	Replacement       string `json:"replacement,omitempty"`
+	Message           string `json:"message"`
 }
 
 const (

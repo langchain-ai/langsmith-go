@@ -2,9 +2,11 @@ package cmd
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -197,7 +199,8 @@ func forwardGenerated(cmd *cobra.Command, resource *cli.Command, path string, ar
 		return err
 	}
 	usage.SetSkill(flags.Skill)
-	rest = renameGeneratedFlags(resource, rest)
+	rest, renamed := renameGeneratedFlags(resource, rest)
+	warnRenamedGeneratedFlags(cmd.ErrOrStderr(), renamed, argsRequestJSON(args) || GetFormat() == "json")
 	if rest, err = applyGeneratedJSONFlag(rest, generatedArgValueFlags(resource, rest)); err != nil {
 		return err
 	}
@@ -241,12 +244,14 @@ var generatedFlagRenames = map[string]map[string]string{
 }
 
 // renameGeneratedFlags rewrites old flag names in args, in both the
-// `--flag value` and `--flag=value` forms.
-func renameGeneratedFlags(resource *cli.Command, args []string) []string {
+// `--flag value` and `--flag=value` forms. It also returns each old name used,
+// mapped to its new name.
+func renameGeneratedFlags(resource *cli.Command, args []string) ([]string, map[string]string) {
 	renames := generatedFlagRenames[resource.Name+" "+operationName(resource, args, generatedValueFlags())]
 	if len(renames) == 0 {
-		return args
+		return args, nil
 	}
+	used := map[string]string{}
 	renamed := make([]string, len(args))
 	for i, arg := range args {
 		if arg == "--" {
@@ -255,6 +260,7 @@ func renameGeneratedFlags(resource *cli.Command, args []string) []string {
 		}
 		name, value, hasValue := strings.Cut(arg, "=")
 		if to, ok := renames[name]; ok {
+			used[name] = to
 			arg = to
 			if hasValue {
 				arg += "=" + value
@@ -262,7 +268,25 @@ func renameGeneratedFlags(resource *cli.Command, args []string) []string {
 		}
 		renamed[i] = arg
 	}
-	return renamed
+	return renamed, used
+}
+
+// generatedFlagRenamesRemovedIn is the major version that stops accepting the
+// old names in generatedFlagRenames.
+const generatedFlagRenamesRemovedIn = "1.0.0"
+
+// warnRenamedGeneratedFlags writes a deprecation warning to w for each old
+// flag name used, in the same form as the other deprecation warnings.
+func warnRenamedGeneratedFlags(w io.Writer, used map[string]string, asJSON bool) {
+	for _, old := range slices.Sorted(maps.Keys(used)) {
+		warning := newDeprecationWarning("flag", old, Deprecation{RemovedIn: generatedFlagRenamesRemovedIn, Replacement: used[old]})
+		if asJSON {
+			b, _ := json.Marshal(warning)
+			fmt.Fprintln(w, string(b))
+		} else {
+			fmt.Fprintln(w, "warning: "+warning.Message)
+		}
+	}
 }
 
 // shadowedGeneratedOperations lists generated operation names and aliases a

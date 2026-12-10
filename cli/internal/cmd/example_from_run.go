@@ -139,6 +139,32 @@ func attachmentNames[V any](m map[string]V, onlyPrefixed bool) []string {
 	return names
 }
 
+// v1RunsRemovalDate is when LangSmith Cloud removes the v1 run reads
+// (GET /api/v1/runs/{run_id} and POST /api/v1/runs/query); self-hosted
+// deployments lose them in v0.19.
+const v1RunsRemovalDate = "2027-02-15"
+
+// warnFromRunWithoutProject warns that reading source runs without a project
+// uses the v1 single-run read, which is going away. The v2 read needs the
+// run's project.
+func warnFromRunWithoutProject(w io.Writer, asJSON bool) {
+	warning := deprecationWarning{
+		Deprecated:        true,
+		Kind:              "behavior",
+		Name:              "examples create --from-run without a project",
+		ServerRemovalDate: v1RunsRemovalDate,
+		Replacement:       "--project",
+		Message: "reading runs for --from-run without --project or --project-id uses GET /api/v1/runs/{run_id}, " +
+			"which LangSmith Cloud removes on Feb 15, 2027 (self-hosted in v0.19). Pass --project or --project-id now.",
+	}
+	if asJSON {
+		b, _ := json.Marshal(warning)
+		fmt.Fprintln(w, string(b))
+		return
+	}
+	fmt.Fprintln(w, "warning: "+warning.Message)
+}
+
 // fetchSourceRun reads a run through the v2 API when the deployment supports
 // it and a project is given (v2 reads are scoped to a project), else through
 // the v1 single-run read.

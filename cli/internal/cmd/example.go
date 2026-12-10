@@ -224,6 +224,13 @@ Examples:
 						return err
 					}
 				}
+				if sessionID == "" {
+					// The warning is advisory: when /info fails, skip it and still
+					// try the v1 read.
+					if useV2, err := c.UseV2API(ctx); err == nil && useV2 {
+						warnFromRunWithoutProject(cmd.ErrOrStderr(), GetFormat() == "json")
+					}
+				}
 				return createExamplesFromRuns(ctx, c, datasetName, runIDs, sessionID, parsedMetadata, split, skipDuplicates)
 			}
 

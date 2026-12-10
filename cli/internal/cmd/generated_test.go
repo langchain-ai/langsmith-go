@@ -376,15 +376,21 @@ func TestGeneratedDeleteConfirmsAfterGeneratedValueFlags(t *testing.T) {
 // The old --transformations flag of `datasets update` is kept by
 // generatedFlagRenames, which the generated contract cases cannot cover: CI
 // runs them against langsmith-cli main, before this code is exported there.
+// Using it prints a deprecation warning that names the new flag.
 func TestGeneratedDatasetsUpdateAcceptsOldTransformationsFlag(t *testing.T) {
 	isolateGeneratedAuth(t)
 	const value = "[{path: [inputs, messages], transformation_type: convert_to_openai_message}]"
 	for _, tt := range []struct {
-		name string
-		flag []string
+		name    string
+		flag    []string
+		warning string
 	}{
-		{"flag and value", []string{"--transformations", value}},
-		{"flag=value", []string{"--transformations=" + value}},
+		{"flag and value", []string{"--transformations", value},
+			"warning: flag --transformations is deprecated and will be removed in 1.0.0; use --transformation instead."},
+		{"flag=value", []string{"--transformations=" + value},
+			"warning: flag --transformations is deprecated and will be removed in 1.0.0; use --transformation instead."},
+		{"json output", []string{"--transformations", value, "--format", "json"},
+			`{"deprecated":true,"kind":"flag","name":"--transformations","removed_in":"1.0.0","replacement":"--transformation"`},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			var requests []recordedRequest
@@ -401,6 +407,9 @@ func TestGeneratedDatasetsUpdateAcceptsOldTransformationsFlag(t *testing.T) {
 			stderr, exitCode, err := runGeneratedCommand(t, "", append(args, tt.flag...)...)
 			if err != nil || exitCode != 0 {
 				t.Fatalf("err = %v, exit code = %d\nstderr: %s", err, exitCode, stderr)
+			}
+			if !strings.Contains(stderr, tt.warning) {
+				t.Errorf("stderr = %q, want it to contain %q", stderr, tt.warning)
 			}
 			if len(requests) != 1 {
 				t.Fatalf("sent %d requests, want 1", len(requests))
