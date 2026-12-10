@@ -23,7 +23,7 @@ require (
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	github.com/stretchr/testify v1.12.1
-	github.com/tidwall/gjson v1.21.2
+	github.com/tidwall/gjson v1.21.3
 	github.com/tidwall/pretty v1.3.1
 	github.com/tidwall/sjson v1.2.12
 	github.com/urfave/cli-docs/v3 v3.2.0
@@ -36,7 +36,7 @@ require (
 	go.opentelemetry.io/otel/trace v1.48.0
 	go.uber.org/goleak v1.3.0
 	golang.org/x/net v0.63.0
-	golang.org/x/sys v0.50.0
+	golang.org/x/sys v0.51.0
 	golang.org/x/term v0.48.0
 	google.golang.org/genai v1.77.0
 )
