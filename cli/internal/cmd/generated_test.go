@@ -667,6 +667,40 @@ func TestGeneratedNotFoundNamesListCommand(t *testing.T) {
 	}
 }
 
+func TestGeneratedNotFoundNamesOldSelfHostedServer(t *testing.T) {
+	isolateGeneratedAuth(t)
+	for _, tt := range []struct {
+		name     string
+		version  string
+		wantHint bool
+	}{
+		{"self-hosted release", "0.12.3", true},
+		{"cloud", "dev", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				if r.URL.Path == "/info" || r.URL.Path == "/api/v1/info" {
+					_, _ = w.Write([]byte(`{"version":"` + tt.version + `"}`))
+					return
+				}
+				w.WriteHeader(http.StatusNotFound)
+				_, _ = w.Write([]byte(`{"detail":"Not Found"}`))
+			}))
+			defer ts.Close()
+			stderr, exitCode, err := runGeneratedCommand(t, "", "--api-url", ts.URL, "--api-key", "k",
+				"datasets", "update", "--dataset-id", "11111111-1111-1111-1111-111111111111", "--name", "x")
+			if err != nil || exitCode != 1 {
+				t.Fatalf("err = %v, exit code = %d, want exit code 1\nstderr: %s", err, exitCode, stderr)
+			}
+			want := "this command may need a newer LangSmith server (this one is " + tt.version + ")"
+			if got := strings.Contains(stderr, want); got != tt.wantHint {
+				t.Errorf("stderr = %q, want old-server hint %v", stderr, tt.wantHint)
+			}
+		})
+	}
+}
+
 func TestGeneratedCommandJSONFlag(t *testing.T) {
 	isolateGeneratedAuth(t)
 	const body = `{"id":"11111111-1111-1111-1111-111111111111","name":"my-dataset","description":"two\nlines"}`
@@ -718,5 +752,20 @@ func TestGeneratedCommandJSONFlag(t *testing.T) {
 	}
 	if description != "--json" {
 		t.Fatalf("description sent = %v, want --json", description)
+	}
+}
+
+func TestIsCloudAPIURL(t *testing.T) {
+	for url, want := range map[string]bool{
+		"https://api.smith.langchain.com":         true,
+		"https://eu.api.smith.langchain.com/api":  true,
+		"https://API.SMITH.LANGCHAIN.COM":         true,
+		"https://langsmith.example.com/api":       false,
+		"http://localhost:1984":                   false,
+		"https://api.smith.langchain.com.evil.io": false,
+	} {
+		if got := isCloudAPIURL(url); got != want {
+			t.Errorf("isCloudAPIURL(%q) = %v, want %v", url, got, want)
+		}
 	}
 }

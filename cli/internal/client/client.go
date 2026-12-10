@@ -203,6 +203,20 @@ func (c *Client) SupportsSessionsListV2(ctx context.Context) (bool, error) {
 	return supportsSessionsListV2(v), nil
 }
 
+// SelfHostedRelease returns the deployment version and true when GET /info
+// reports a release version, which only self-hosted servers do. Cloud reports a
+// non-release version such as "dev"; a failed lookup also returns false.
+func (c *Client) SelfHostedRelease(ctx context.Context) (string, bool) {
+	v, err := c.deploymentVersion(ctx)
+	if err != nil {
+		return "", false
+	}
+	if _, _, _, ok := parseReleaseVersion(v); !ok {
+		return "", false
+	}
+	return strings.TrimSpace(v), true
+}
+
 // supportsTraceFeedbackWindow is true for non-release versions and >= 0.18.15.
 func supportsTraceFeedbackWindow(version string) bool {
 	return atLeastRelease(version, minTraceFeedbackWindowMinor, minTraceFeedbackWindowPatch)

@@ -250,6 +250,12 @@ func runGeneratedContractCase(t *testing.T, resource string, c generatedContract
 	var requests []recordedRequest
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
+		// A 404 makes the CLI read GET /info to word its old-server hint;
+		// that lookup isn't part of the operation's request contract.
+		if resource != "info" && r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/info") {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
 		requests = append(requests, recordedRequest{
 			method: r.Method, path: r.URL.Path, header: r.Header.Clone(),
 			query: r.URL.Query(), body: body,

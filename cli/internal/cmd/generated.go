@@ -1,10 +1,12 @@
 package cmd
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"slices"
 	"strconv"
@@ -501,8 +503,10 @@ func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest [
 	argv := []string{"langsmith"}
 	help := isHelpInvocation(rest)
 	customAppName := ""
+	var opts client.Options
 	if !help {
-		opts, err := resolveAuthenticatedOptions(flags)
+		var err error
+		opts, err = resolveAuthenticatedOptions(flags)
 		if err != nil {
 			return err
 		}
@@ -559,6 +563,9 @@ func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest [
 		printGeneratedError(cmd.ErrOrStderr(), err)
 		hint := generatedNotFoundHint(cmd.Root(), err, resource, path, rest)
 		if hint = customAppsGetNotFoundHint(hint, err, resource, rest, customAppName); hint != "" {
+			fmt.Fprintln(cmd.ErrOrStderr(), "hint: "+hint)
+		}
+		if hint := oldServerHint(cmd.Context(), opts, err); hint != "" {
 			fmt.Fprintln(cmd.ErrOrStderr(), "hint: "+hint)
 		}
 		showFeedbackHint(cmd)
@@ -708,4 +715,27 @@ func printGeneratedError(w io.Writer, err error) {
 		return
 	}
 	fmt.Fprintln(w, err.Error())
+}
+
+// oldServerHint explains a generated command's 404 on a self-hosted release:
+// the server may predate the endpoint. Generated commands don't check the
+// server version before the request, so a missing route and a missing ID both
+// come back as 404. Cloud and an unknown version get no hint.
+func oldServerHint(ctx context.Context, opts client.Options, err error) string {
+	if !isHTTP404(err) || !opts.HasAuth() || isCloudAPIURL(opts.APIURL) {
+		return ""
+	}
+	version, ok := client.NewWithOptions(opts).SelfHostedRelease(ctx)
+	if !ok {
+		return ""
+	}
+	return fmt.Sprintf("this command may need a newer LangSmith server (this one is %s).", version)
+}
+
+// isCloudAPIURL reports whether apiURL is a LangSmith Cloud API origin. Cloud
+// builds can report a numeric version in /info, so the version alone doesn't
+// show that a server is self-hosted.
+func isCloudAPIURL(apiURL string) bool {
+	u, err := url.Parse(apiURL)
+	return err == nil && isCloudAPIHost(u.Hostname())
 }
