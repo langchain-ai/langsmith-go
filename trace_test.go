@@ -33,9 +33,11 @@ func TestTraceListRunsWithOptionalParams(t *testing.T) {
 		"182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
 		langsmith.TraceListRunsParams{
 			ProjectID:    langsmith.F("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"),
+			Cursor:       langsmith.F("cursor"),
 			Filter:       langsmith.F("filter"),
 			MaxStartTime: langsmith.F(time.Now()),
 			MinStartTime: langsmith.F(time.Now()),
+			PageSize:     langsmith.F(int64(1)),
 			Selects:      langsmith.F([]langsmith.TraceListRunsParamsSelect{langsmith.TraceListRunsParamsSelectID}),
 			Accept:       langsmith.F("Accept"),
 		},

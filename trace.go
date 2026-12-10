@@ -43,19 +43,45 @@ func NewTraceService(opts ...option.RequestOption) (r *TraceService) {
 // Returns runs for a trace ID within min/max start time. Optional `filter`;
 // repeatable `selects` to select fields to return.
 //
+// Without `page_size` or `cursor`, every run in the trace is returned in one
+// response. Set `page_size` to get pages of runs, then pass each response's
+// `next_cursor` as `cursor` until it is null.
+//
 // Self-hosted deployments require LangSmith `v0.16` or later.
-func (r *TraceService) ListRuns(ctx context.Context, traceID string, params TraceListRunsParams, opts ...option.RequestOption) (res *TraceListRunsResponse, err error) {
+func (r *TraceService) ListRuns(ctx context.Context, traceID string, params TraceListRunsParams, opts ...option.RequestOption) (res *pagination.ItemsCursorGetPagination[Run], err error) {
+	var raw *http.Response
 	if params.Accept.Present {
 		opts = append(opts, option.WithHeader("Accept", fmt.Sprintf("%v", params.Accept)))
 	}
 	opts = slices.Concat(r.Options, opts)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	if traceID == "" {
 		err = errors.New("missing required trace_id parameter")
 		return nil, err
 	}
 	path := fmt.Sprintf("api/v2/traces/%s/runs", traceID)
-	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, params, &res, opts...)
-	return res, err
+	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, params, &res, opts...)
+	if err != nil {
+		return nil, err
+	}
+	err = cfg.Execute()
+	if err != nil {
+		return nil, err
+	}
+	res.SetPageConfig(cfg, raw)
+	return res, nil
+}
+
+// Returns runs for a trace ID within min/max start time. Optional `filter`;
+// repeatable `selects` to select fields to return.
+//
+// Without `page_size` or `cursor`, every run in the trace is returned in one
+// response. Set `page_size` to get pages of runs, then pass each response's
+// `next_cursor` as `cursor` until it is null.
+//
+// Self-hosted deployments require LangSmith `v0.16` or later.
+func (r *TraceService) ListRunsAutoPaging(ctx context.Context, traceID string, params TraceListRunsParams, opts ...option.RequestOption) *pagination.ItemsCursorGetPaginationAutoPager[Run] {
+	return pagination.NewItemsCursorGetPaginationAutoPager(r.ListRuns(ctx, traceID, params, opts...))
 }
 
 // GET with body payload — no resources created. Returns the traces matching the
@@ -215,32 +241,12 @@ func (r traceAggregatesJSON) RawJSON() string {
 	return r.raw
 }
 
-type TraceListRunsResponse struct {
-	// `items` lists runs in the trace for the requested time window, in `start_time`
-	// order.
-	Items []Run                     `json:"items"`
-	JSON  traceListRunsResponseJSON `json:"-"`
-}
-
-// traceListRunsResponseJSON contains the JSON metadata for the struct
-// [TraceListRunsResponse]
-type traceListRunsResponseJSON struct {
-	Items       apijson.Field
-	raw         string
-	ExtraFields map[string]apijson.Field
-}
-
-func (r *TraceListRunsResponse) UnmarshalJSON(data []byte) (err error) {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (r traceListRunsResponseJSON) RawJSON() string {
-	return r.raw
-}
-
 type TraceListRunsParams struct {
 	// `project_id` is the UUID of the tracing project that owns the trace.
 	ProjectID param.Field[string] `query:"project_id" api:"required" format:"uuid"`
+	// `cursor` is the opaque string returned in a previous response's `next_cursor`.
+	// Send it with the same trace, `project_id`, time window, `filter`, and `selects`.
+	Cursor param.Field[string] `query:"cursor"`
 	// `filter` narrows which runs within this trace are returned, using a LangSmith
 	// filter expression evaluated against each run. For example: `eq(run_type, "llm")`
 	// for LLM runs only, or `eq(status, "error")` for failed runs. See
@@ -253,6 +259,10 @@ type TraceListRunsParams struct {
 	// `min_start_time` is the optional inclusive lower bound for run `start_time`
 	// (RFC3339 date-time). Required together with `max_start_time`.
 	MinStartTime param.Field[time.Time] `query:"min_start_time" format:"date-time"`
+	// `page_size` is the maximum number of runs to return per page, between 1 and 100.
+	// Setting it (or `cursor`) turns on pagination; without either, every run in the
+	// trace is returned in one response. Defaults to 20 when only `cursor` is set.
+	PageSize param.Field[int64] `query:"page_size"`
 	// `selects` lists which properties to include on each returned run (repeatable
 	// query parameter). Accepts any value of the `RunSelectField` enum. If omitted,
 	// only `id` is returned.

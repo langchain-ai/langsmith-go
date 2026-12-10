@@ -79,8 +79,13 @@ func (r *PublicRunService) Query(ctx context.Context, shareToken string, params 
 }
 
 type PublicRunQueryResponse struct {
-	// `items` lists runs in the trace for the requested time window, in `start_time`
-	// order.
+	// `next_cursor` is the opaque cursor for the next page, or null when no runs
+	// remain. A page can hold fewer than `page_size` runs while `next_cursor` is set,
+	// so stop only when `next_cursor` is null. An empty page always has a null
+	// `next_cursor`.
+	NextCursor string `json:"next_cursor" api:"required,nullable"`
+	// `items` lists runs in the trace for the requested time window. Their order is
+	// unspecified; build the tree from `parent_run_id` and `dotted_order`.
 	Items []Run                      `json:"items"`
 	JSON  publicRunQueryResponseJSON `json:"-"`
 }
@@ -88,6 +93,7 @@ type PublicRunQueryResponse struct {
 // publicRunQueryResponseJSON contains the JSON metadata for the struct
 // [PublicRunQueryResponse]
 type publicRunQueryResponseJSON struct {
+	NextCursor  apijson.Field
 	Items       apijson.Field
 	raw         string
 	ExtraFields map[string]apijson.Field
