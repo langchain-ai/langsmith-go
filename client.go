@@ -35,6 +35,7 @@ type Client struct {
 	AISearch         *AISearchService
 	Evaluators       *EvaluatorService
 	OnlineEvaluators *OnlineEvaluatorService
+	ModelPrices      *ModelPriceService
 	Feedback         *FeedbackService
 	Public           *PublicService
 	AnnotationQueues *AnnotationQueueService
@@ -112,6 +113,7 @@ func NewClient(opts ...option.RequestOption) (r *Client) {
 	r.AISearch = NewAISearchService(opts...)
 	r.Evaluators = NewEvaluatorService(opts...)
 	r.OnlineEvaluators = NewOnlineEvaluatorService(opts...)
+	r.ModelPrices = NewModelPriceService(opts...)
 	r.Feedback = NewFeedbackService(opts...)
 	r.Public = NewPublicService(opts...)
 	r.AnnotationQueues = NewAnnotationQueueService(opts...)

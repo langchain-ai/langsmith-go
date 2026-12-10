@@ -310,6 +310,18 @@ func init() {
 				},
 			},
 			{
+				Name:     "model-prices",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&modelPricesCreate,
+					&modelPricesRetrieve,
+					&modelPricesUpdate,
+					&modelPricesList,
+					&modelPricesDelete,
+				},
+			},
+			{
 				Name:     "feedback",
 				Category: "API RESOURCE",
 				Suggest:  true,

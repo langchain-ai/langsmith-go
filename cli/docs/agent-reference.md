@@ -963,6 +963,11 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith insights run` | Run an existing Insights job configuration now |
 | `langsmith investigate` | Diagnose a project: health vs baseline, failures grouped by error, evidence traces |
 | `langsmith mcp proxy` | Proxy an MCP server and trace each tool call to LangSmith |
+| `langsmith model-prices create` | Price a model for every workspace in the organization. |
+| `langsmith model-prices delete` | Delete an organization model price, whether or not it exists. *(confirms)* |
+| `langsmith model-prices list` | List the model prices set for this organization. |
+| `langsmith model-prices retrieve` | Get one model price this organization has set. |
+| `langsmith model-prices update` | Replace every field of a model price this organization has set. |
 | `langsmith online-evaluators bulk-delete` | Delete multiple evaluators by their IDs. *(confirms)* |
 | `langsmith online-evaluators create` | Create a new LLM or code evaluator for the current workspace. |
 | `langsmith online-evaluators spend` | Returns per-day LLM evaluator spend for the requested 7-day period, grouped by evaluator, resource, or run rule. |

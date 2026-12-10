@@ -19,32 +19,40 @@ func (UnionTime) ImplementsDatasetSplitGetParamsAsOfUnion()              {}
 
 type UnionString string
 
-func (UnionString) ImplementsExampleNewParamsSplitUnion()                  {}
-func (UnionString) ImplementsExampleGetParamsAsOfUnion()                   {}
-func (UnionString) ImplementsExampleUpdateParamsSplitUnion()               {}
-func (UnionString) ImplementsExampleListParamsAsOfUnion()                  {}
-func (UnionString) ImplementsExampleGetCountParamsAsOfUnion()              {}
-func (UnionString) ImplementsExampleBulkNewParamsBodySplitUnion()          {}
-func (UnionString) ImplementsExampleBulkPatchAllParamsBodySplitUnion()     {}
-func (UnionString) ImplementsExampleValidationResultSplitUnion()           {}
-func (UnionString) ImplementsDatasetUpdateParamsPatchExamplesSplitUnion()  {}
-func (UnionString) ImplementsDatasetCloneParamsAsOfUnion()                 {}
-func (UnionString) ImplementsDatasetCloneParamsSplitUnion()                {}
-func (UnionString) ImplementsDatasetUpdateTagsParamsAsOfUnion()            {}
-func (UnionString) ImplementsDatasetVersionGetDiffParamsFromVersionUnion() {}
-func (UnionString) ImplementsDatasetVersionGetDiffParamsToVersionUnion()   {}
-func (UnionString) ImplementsDatasetSplitGetParamsAsOfUnion()              {}
-func (UnionString) ImplementsFeedbackCreateSchemaCorrectionUnionParam()    {}
-func (UnionString) ImplementsFeedbackCreateSchemaValueUnionParam()         {}
-func (UnionString) ImplementsFeedbackSchemaCorrectionUnion()               {}
-func (UnionString) ImplementsFeedbackSchemaValueUnion()                    {}
-func (UnionString) ImplementsFeedbackUpdateParamsCorrectionUnion()         {}
-func (UnionString) ImplementsFeedbackUpdateParamsValueUnion()              {}
-func (UnionString) ImplementsFeedbackListParamsRunUnion()                  {}
-func (UnionString) ImplementsFeedbackListParamsSessionUnion()              {}
-func (UnionString) ImplementsFeedbackTokenGetParamsValueUnion()            {}
-func (UnionString) ImplementsFeedbackTokenUpdateParamsCorrectionUnion()    {}
-func (UnionString) ImplementsFeedbackTokenUpdateParamsValueUnion()         {}
+func (UnionString) ImplementsExampleNewParamsSplitUnion()                       {}
+func (UnionString) ImplementsExampleGetParamsAsOfUnion()                        {}
+func (UnionString) ImplementsExampleUpdateParamsSplitUnion()                    {}
+func (UnionString) ImplementsExampleListParamsAsOfUnion()                       {}
+func (UnionString) ImplementsExampleGetCountParamsAsOfUnion()                   {}
+func (UnionString) ImplementsExampleBulkNewParamsBodySplitUnion()               {}
+func (UnionString) ImplementsExampleBulkPatchAllParamsBodySplitUnion()          {}
+func (UnionString) ImplementsExampleValidationResultSplitUnion()                {}
+func (UnionString) ImplementsDatasetUpdateParamsPatchExamplesSplitUnion()       {}
+func (UnionString) ImplementsDatasetCloneParamsAsOfUnion()                      {}
+func (UnionString) ImplementsDatasetCloneParamsSplitUnion()                     {}
+func (UnionString) ImplementsDatasetUpdateTagsParamsAsOfUnion()                 {}
+func (UnionString) ImplementsDatasetVersionGetDiffParamsFromVersionUnion()      {}
+func (UnionString) ImplementsDatasetVersionGetDiffParamsToVersionUnion()        {}
+func (UnionString) ImplementsDatasetSplitGetParamsAsOfUnion()                   {}
+func (UnionString) ImplementsModelPriceNewParamsCompletionCostUnion()           {}
+func (UnionString) ImplementsModelPriceNewParamsPromptCostUnion()               {}
+func (UnionString) ImplementsModelPriceNewParamsCompletionCostDetailsUnion()    {}
+func (UnionString) ImplementsModelPriceNewParamsPromptCostDetailsUnion()        {}
+func (UnionString) ImplementsModelPriceUpdateParamsCompletionCostUnion()        {}
+func (UnionString) ImplementsModelPriceUpdateParamsPromptCostUnion()            {}
+func (UnionString) ImplementsModelPriceUpdateParamsCompletionCostDetailsUnion() {}
+func (UnionString) ImplementsModelPriceUpdateParamsPromptCostDetailsUnion()     {}
+func (UnionString) ImplementsFeedbackCreateSchemaCorrectionUnionParam()         {}
+func (UnionString) ImplementsFeedbackCreateSchemaValueUnionParam()              {}
+func (UnionString) ImplementsFeedbackSchemaCorrectionUnion()                    {}
+func (UnionString) ImplementsFeedbackSchemaValueUnion()                         {}
+func (UnionString) ImplementsFeedbackUpdateParamsCorrectionUnion()              {}
+func (UnionString) ImplementsFeedbackUpdateParamsValueUnion()                   {}
+func (UnionString) ImplementsFeedbackListParamsRunUnion()                       {}
+func (UnionString) ImplementsFeedbackListParamsSessionUnion()                   {}
+func (UnionString) ImplementsFeedbackTokenGetParamsValueUnion()                 {}
+func (UnionString) ImplementsFeedbackTokenUpdateParamsCorrectionUnion()         {}
+func (UnionString) ImplementsFeedbackTokenUpdateParamsValueUnion()              {}
 
 type UnionBool bool
 
@@ -65,6 +73,14 @@ func (UnionFloat) ImplementsCustomChartsSectionChartsSingleCustomChartResponseSe
 }
 func (UnionFloat) ImplementsCustomChartsSectionSubSectionsChartsDataValueUnion() {}
 func (UnionFloat) ImplementsChartPreviewResponseDataValueUnion()                 {}
+func (UnionFloat) ImplementsModelPriceNewParamsCompletionCostUnion()             {}
+func (UnionFloat) ImplementsModelPriceNewParamsPromptCostUnion()                 {}
+func (UnionFloat) ImplementsModelPriceNewParamsCompletionCostDetailsUnion()      {}
+func (UnionFloat) ImplementsModelPriceNewParamsPromptCostDetailsUnion()          {}
+func (UnionFloat) ImplementsModelPriceUpdateParamsCompletionCostUnion()          {}
+func (UnionFloat) ImplementsModelPriceUpdateParamsPromptCostUnion()              {}
+func (UnionFloat) ImplementsModelPriceUpdateParamsCompletionCostDetailsUnion()   {}
+func (UnionFloat) ImplementsModelPriceUpdateParamsPromptCostDetailsUnion()       {}
 func (UnionFloat) ImplementsFeedbackCreateSchemaScoreUnionParam()                {}
 func (UnionFloat) ImplementsFeedbackCreateSchemaValueUnionParam()                {}
 func (UnionFloat) ImplementsFeedbackSchemaScoreUnion()                           {}
