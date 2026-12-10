@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bytes"
+	"github.com/spf13/cobra"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -80,13 +81,13 @@ func TestAgentReferenceChecksExamples(t *testing.T) {
 	}{
 		{"langsmith traces list --project p --limit 5 --format json", true},
 		{"langsmith traces list -n 5 --jq '.[].id'", true},
-		{"langsmith feedback retrieve --feedback-id f", true},
+		{"langsmith feedback get --feedback-id f", true},
 		{"langsmith datasets delete my-dataset --yes", true},
 		{"langsmith feedback delete --feedback-id f --yes", true},
 		{"langsmith traces list --no-such-flag", false},
 		{"langsmith traces fetch abc", false},
 		{"langsmith traces", false},
-		{"langsmith feedback retrieve --run-id r", false},
+		{"langsmith feedback get --run-id r", false},
 		{"langsmith traces list --api-key k", false},
 		{"langsmith api sessions?limit=5", true},
 		{"langsmith traces setup claude --yes", true},
@@ -111,4 +112,60 @@ func TestAgentReferenceChecksExamples(t *testing.T) {
 		}
 	}
 	require.NotZero(t, checked, "root help names no commands")
+}
+
+// Every `langsmith ...` command a help text or example names must exist under
+// its canonical name, with the flags it shows, so help never points at a
+// renamed command or an alias.
+func TestHelpTextNamesRealCommands(t *testing.T) {
+	root := NewRootCmd("dev", "dev")
+	var walk func(c *cobra.Command)
+	walk = func(c *cobra.Command) {
+		if c.Hidden || c.Name() == "completion" {
+			return
+		}
+		for _, text := range []string{c.Short, c.Long, c.Example} {
+			for _, err := range checkInlineCommands(root, c.CommandPath(), text) {
+				t.Error(err)
+			}
+			for _, ex := range helpExamples(text) {
+				if err := checkExample(root, ex); err != nil {
+					t.Errorf("%s: %v", c.CommandPath(), err)
+				}
+			}
+		}
+		for _, sub := range c.Commands() {
+			walk(sub)
+		}
+	}
+	walk(root)
+}
+
+// helpExamples returns the langsmith commands written one per line in text,
+// without a leading "$ ", a trailing comment, or a shell redirect, and with
+// each command of a pipeline on its own. Lines that continue onto the next
+// one, and those that pass global flags before the command, are skipped.
+func helpExamples(text string) []string {
+	var out []string
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimPrefix(strings.TrimSpace(line), "$ ")
+		if before, _, ok := strings.Cut(line, " #"); ok {
+			line = before
+		}
+		if strings.HasSuffix(line, `\`) {
+			continue
+		}
+		for _, part := range strings.Split(line, " | ") {
+			part = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(part), "xargs "))
+			if before, _, ok := strings.Cut(part, " > "); ok {
+				part = before
+			}
+			words := strings.Fields(part)
+			if len(words) < 2 || words[0] != "langsmith" || strings.HasPrefix(words[1], "-") || strings.Contains(part, "<command>") {
+				continue
+			}
+			out = append(out, part)
+		}
+	}
+	return out
 }

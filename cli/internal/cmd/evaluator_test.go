@@ -1026,7 +1026,7 @@ func TestEvaluatorDelete_RejectsNameWithoutCallingAPI(t *testing.T) {
 	cmd := newEvaluatorDeleteCmd()
 	_ = cmd.Flags().Set("yes", "true")
 	err := runTestCommand(t, cmd, []string{"accuracy"})
-	if err == nil || !strings.Contains(err.Error(), "evaluator rule delete") {
+	if err == nil || !strings.Contains(err.Error(), "evaluators rule delete") {
 		t.Fatalf("expected error pointing to rule delete, got %v", err)
 	}
 	if calls != 0 {

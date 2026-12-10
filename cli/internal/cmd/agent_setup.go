@@ -161,7 +161,7 @@ The MCP server URL comes from the selected profile or --api-url
 self-hosted install), or set it with --mcp-url. No API key is written; each
 agent signs in to the server with OAuth.
 
-Tracing is separate: run 'langsmith trace setup' to send your agent sessions to
+Tracing is separate: run 'langsmith traces setup' to send your agent sessions to
 LangSmith.
 
   langsmith setup                      # detect agents, preview, confirm
@@ -401,7 +401,7 @@ func reportAgentSetup(cmd *cobra.Command, agents []setupAgent, env *setupPlanEnv
 				fmt.Fprintf(out, "  %s: %s\n", a.name, a.nextStep)
 			}
 		}
-		fmt.Fprintln(out, "\nTo trace your agent sessions to LangSmith, run: langsmith trace setup")
+		fmt.Fprintln(out, "\nTo trace your agent sessions to LangSmith, run: langsmith traces setup")
 	} else {
 		result := map[string]any{
 			"status": status,

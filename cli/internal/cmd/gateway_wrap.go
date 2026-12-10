@@ -89,6 +89,7 @@ to it, so -- is only needed when COMMAND itself starts with a dash.
 	}
 	// Flags after COMMAND belong to it.
 	cmd.Flags().SetInterspersed(false)
+	cmd.Annotations = map[string]string{passthroughArgsAnnotation: "true"}
 	addGatewayURLFlag(cmd, &gatewayURL)
 	return cmd
 }

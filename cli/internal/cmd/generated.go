@@ -52,14 +52,18 @@ const generatedAnnotation = "langsmith/generated-resource"
 var generatedOperationNames = map[string]string{
 	"annotation-queues annotation-queues":          "create",
 	"annotation-queues retrieve-annotation-queues": "list",
-	"custom-apps retrieve":                         "get",
 	"sessions create-v2":                           "create",
 }
 
 // operationCommandName returns the command name of a generated operation.
+// Operations the SDK names retrieve run as get, the verb hand-written
+// commands use; retrieve stays as an alias.
 func operationCommandName(resource, op string) string {
 	if name, ok := generatedOperationNames[resource+" "+op]; ok {
 		return name
+	}
+	if op == "retrieve" {
+		return "get"
 	}
 	return op
 }
@@ -69,7 +73,12 @@ func operationCommandName(resource, op string) string {
 func renameGeneratedOperations(resources []*cli.Command) {
 	for _, r := range resources {
 		for _, op := range r.Commands {
-			op.Name = operationCommandName(r.Name, op.Name)
+			if name := operationCommandName(r.Name, op.Name); name != op.Name {
+				if op.Name == "retrieve" {
+					op.Aliases = append(op.Aliases, op.Name)
+				}
+				op.Name = name
+			}
 		}
 	}
 }
@@ -370,8 +379,10 @@ func operationName(resource *cli.Command, args []string, valueFlags map[string]b
 		return ""
 	}
 	for _, op := range resource.Commands {
-		if arg == op.Name {
-			return arg
+		// Renamed operations keep their old name as an alias, as in
+		// "agents retrieve".
+		if arg == op.Name || slices.Contains(op.Aliases, arg) {
+			return op.Name
 		}
 	}
 	return ""

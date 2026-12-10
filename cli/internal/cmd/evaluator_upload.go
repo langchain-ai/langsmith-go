@@ -203,13 +203,13 @@ func createAndAttachEvaluator(ctx context.Context, c *client.Client, u wholeFile
 // The evaluator keeps its mode unless --advanced is set.
 func replaceEvaluatorCode(ctx context.Context, cmd *cobra.Command, c *client.Client, u wholeFileUpload, existing langsmith.Rule, code, language, dependencies string) (langsmith.OnlineEvaluator, error) {
 	if existing.EvaluatorID == "" {
-		return langsmith.OnlineEvaluator{}, fmt.Errorf("rule %q (%s) has no evaluator ID, so its code cannot be replaced through the evaluators API; delete the rule with 'langsmith evaluator rule delete' and upload again", existing.DisplayName, existing.ID)
+		return langsmith.OnlineEvaluator{}, fmt.Errorf("rule %q (%s) has no evaluator ID, so its code cannot be replaced through the evaluators API; delete the rule with 'langsmith evaluators rule delete' and upload again", existing.DisplayName, existing.ID)
 	}
 	// The rules API rejects moving a rule into or out of trajectory grouping.
 	// The SDK's RuleGroupBy constants are upper case; the API returns lower case.
 	groupBy := groupByForInput(u.input)
 	if u.input != "" && (groupBy == "trajectory_id") != strings.EqualFold(string(existing.GroupBy), "trajectory_id") {
-		return langsmith.OnlineEvaluator{}, fmt.Errorf("rule %q (%s) cannot switch to or from trajectory input; delete the rule with 'langsmith evaluator rule delete' and upload again", existing.DisplayName, existing.ID)
+		return langsmith.OnlineEvaluator{}, fmt.Errorf("rule %q (%s) cannot switch to or from trajectory input; delete the rule with 'langsmith evaluators rule delete' and upload again", existing.DisplayName, existing.ID)
 	}
 	// The rule payload is built before any write so that a rule the CLI
 	// refuses to update leaves the evaluator unchanged too.
@@ -311,7 +311,7 @@ func waitForEvaluatorBuild(ctx context.Context, c *client.Client, id string) (*l
 			fmt.Fprintf(os.Stderr, "Waiting for evaluator %s to build (--no-wait skips this)...\n", id)
 		}
 		if time.Now().After(deadline) {
-			return nil, fmt.Errorf("evaluator %s is still %s after %s; check it later with 'langsmith evaluator get %s'", id, ev.CodeEvaluator.EvaluatorBuildStatus, evaluatorBuildTimeout, id)
+			return nil, fmt.Errorf("evaluator %s is still %s after %s; check it later with 'langsmith evaluators get %s'", id, ev.CodeEvaluator.EvaluatorBuildStatus, evaluatorBuildTimeout, id)
 		}
 		select {
 		case <-ctx.Done():

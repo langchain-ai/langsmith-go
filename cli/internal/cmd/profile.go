@@ -73,9 +73,9 @@ which also moves keys already in the file the next time the config is saved.
 Where no keychain is available, such as on a headless Linux machine, the key
 is saved in the file with a warning. The LangSmith Go SDK reads keychain
 profiles; the Python, JavaScript, and Java SDKs do not yet.`,
-		Example: `  langsmith profile create prod --api-key-env PROD_LANGSMITH_API_KEY
-  langsmith profile create prod --api-key-cmd 'op read "op://Private/LangSmith/credential"'
-  langsmith profile create prod --api-key "$KEY" --keychain`,
+		Example: `  langsmith profiles create prod --api-key-env PROD_LANGSMITH_API_KEY
+  langsmith profiles create prod --api-key-cmd 'op read "op://Private/LangSmith/credential"'
+  LANGSMITH_API_KEY="$KEY" langsmith profiles create prod --keychain`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runProfileCreate(cmd, args[0], flagWorkspaceID, setCurrent, keyEnv, keyCmd, keychain)

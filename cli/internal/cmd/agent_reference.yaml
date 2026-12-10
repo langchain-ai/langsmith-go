@@ -242,10 +242,10 @@ sections:
         flags: [--include-feedback, --filter, --feedback-since]
         examples:
           - "langsmith runs list --project my-app --filter 'and(eq(feedback_key, \"correctness\"), eq(feedback_score, 0))' --include-feedback --format json"
-      - path: feedback retrieve
+      - path: feedback get
         flags: [--feedback-id]
         examples:
-          - langsmith feedback retrieve --feedback-id 0190a3c4-1234-7abc-8def-0123456789ab --format json
+          - langsmith feedback get --feedback-id 0190a3c4-1234-7abc-8def-0123456789ab --format json
       - path: feedback update
         flags: [--feedback-id, --score, --value, --comment, --correction]
   - title: Annotation queues
@@ -256,7 +256,7 @@ sections:
         flags: [--run-id]
         examples:
           - langsmith annotation-queues retrieve-queues --run-id 0190a3c4-1234-7abc-8def-0123456789ab --format json
-      - path: annotation-queues retrieve
+      - path: annotation-queues get
         flags: [--queue-id]
       - path: annotation-queues items list
         flags: [--queue-id, --status, --item-type, --page-size, --cursor]

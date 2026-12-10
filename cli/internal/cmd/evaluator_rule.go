@@ -25,12 +25,12 @@ evaluator is attached and does not follow later evaluator renames, so rule
 output shows both rule_name and evaluator_name.
 
 Examples:
-  langsmith evaluator rule list
-  langsmith evaluator rule list --project my-app
-  langsmith evaluator rule list --evaluator-id <evaluator-id>
-  langsmith evaluator rule get <rule-id>
-  langsmith evaluator rule delete <rule-id>
-  langsmith evaluator rule delete accuracy --dataset my-eval-set --yes`,
+  langsmith evaluators rule list
+  langsmith evaluators rule list --project my-app
+  langsmith evaluators rule list --evaluator-id <evaluator-id>
+  langsmith evaluators rule get <rule-id>
+  langsmith evaluators rule delete <rule-id>
+  langsmith evaluators rule delete accuracy --dataset my-eval-set --yes`,
 	}
 
 	cmd.AddCommand(newEvaluatorRuleListCmd())
@@ -71,9 +71,9 @@ Each rule's actions field lists what it does: evaluator, webhook, add_to_dataset
 add_to_annotation_queue, or alert. 'rule get' shows the details.
 
 Examples:
-  langsmith evaluator rule list --project my-app
-  langsmith evaluator rule list --type dataset --name-contains accuracy
-  langsmith evaluator rule list --limit 20 --cursor ""`,
+  langsmith evaluators rule list --project my-app
+  langsmith evaluators rule list --type dataset --name-contains accuracy
+  langsmith evaluators rule list --limit 20 --cursor ""`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if evaluatorID != "" {
@@ -173,7 +173,7 @@ func newEvaluatorRuleGetCmd() *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if _, err := uuid.Parse(args[0]); err != nil {
-				return fmt.Errorf("rule get takes a rule ID (see 'langsmith evaluator rule list')")
+				return fmt.Errorf("rule get takes a rule ID (see 'langsmith evaluators rule list')")
 			}
 			c, err := getClient()
 			if err != nil {
@@ -207,8 +207,8 @@ dataset. The evaluator and its other rules are kept. A rule name must be
 combined with --project, --project-id, or --dataset and match exactly one rule.
 
 Examples:
-  langsmith evaluator rule delete <rule-id>
-  langsmith evaluator rule delete accuracy --project my-app --yes`,
+  langsmith evaluators rule delete <rule-id>
+  langsmith evaluators rule delete accuracy --project my-app --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			nameOrID := args[0]

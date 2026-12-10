@@ -318,6 +318,11 @@ func checkInlineCommands(root *cobra.Command, where, text string) []error {
 	return errs
 }
 
+// passthroughArgsAnnotation marks a command that passes everything from its
+// first argument on to another program, like `langsmith gateway wrap claude
+// -p ...`, so later flags aren't its own.
+const passthroughArgsAnnotation = "langsmith/passthrough-args"
+
 // checkExample checks that ex runs an existing command with flags it accepts.
 // Arguments are split on spaces and quotes are not interpreted, so quoted
 // values must not contain words starting with "-".
@@ -341,6 +346,9 @@ func checkExample(root *cobra.Command, ex string) error {
 			break
 		}
 		if !strings.HasPrefix(w, "-") || w == "-" {
+			if c.cobra.Annotations[passthroughArgsAnnotation] != "" {
+				break
+			}
 			continue
 		}
 		name, _, _ := strings.Cut(w, "=")

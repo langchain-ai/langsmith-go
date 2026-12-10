@@ -494,7 +494,7 @@ func resolveDatasetEvaluatorRules(ctx context.Context, c *client.Client, dataset
 		case 1:
 			ids = append(ids, matches[0].ID)
 		case 0:
-			return nil, fmt.Errorf("no evaluator rule named %q is attached to this dataset; see 'langsmith evaluator rule list --dataset <dataset>'", ref)
+			return nil, fmt.Errorf("no evaluator rule named %q is attached to this dataset; see 'langsmith evaluators rule list --dataset <dataset>'", ref)
 		default:
 			dup := make([]string, 0, len(matches))
 			for _, r := range matches {

@@ -723,7 +723,7 @@ Usage: `langsmith runs list [flags]`
 langsmith runs list --project my-app --filter 'and(eq(feedback_key, "correctness"), eq(feedback_score, 0))' --include-feedback --format json
 ```
 
-### `langsmith feedback retrieve`
+### `langsmith feedback get`
 
 Get a specific feedback.
 
@@ -732,7 +732,7 @@ Get a specific feedback.
 | `--feedback-id string` | — |
 
 ```bash
-langsmith feedback retrieve --feedback-id 0190a3c4-1234-7abc-8def-0123456789ab --format json
+langsmith feedback get --feedback-id 0190a3c4-1234-7abc-8def-0123456789ab --format json
 ```
 
 ### `langsmith feedback update`
@@ -763,7 +763,7 @@ Get Annotation Queues For Run
 langsmith annotation-queues retrieve-queues --run-id 0190a3c4-1234-7abc-8def-0123456789ab --format json
 ```
 
-### `langsmith annotation-queues retrieve`
+### `langsmith annotation-queues get`
 
 Get Annotation Queue
 
@@ -864,10 +864,11 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 |---|---|
 | `langsmith agents create` | Creates an Agent with a caller-assigned ID. |
 | `langsmith agents delete` | Permanently deletes an Agent, along with its environments, runtime bindings, runtimes, and tracing projects. *(confirms)* |
+| `langsmith agents get` | Returns an Agent with the environments visible to the caller. |
 | `langsmith agents list` | Returns Agents visible to the caller. |
-| `langsmith agents retrieve` | Returns an Agent with the environments visible to the caller. |
 | `langsmith agents update` | Updates an Agent's name, source_type, agent_type, or owner_id. |
 | `langsmith annotation-queues delete` | Delete Annotation Queue *(confirms)* |
+| `langsmith annotation-queues get` | Get Annotation Queue |
 | `langsmith annotation-queues items create` | Add RUN or THREAD items to a single annotation queue. |
 | `langsmith annotation-queues items create-status` | Log the caller's reviewer status for a RUN or THREAD annotation queue item. |
 | `langsmith annotation-queues items delete-all` | Remove RUN or THREAD items from a single annotation queue by item ID. *(confirms)* |
@@ -876,7 +877,6 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith annotation-queues items retrieve-placement` | Resolve a RUN or THREAD item to its current review section and zero-based position for deep linking. |
 | `langsmith annotation-queues items update` | Partially update mutable timestamps (added_at, last_reviewed_time) for a RUN or THREAD annotation queue item. |
 | `langsmith annotation-queues populate` | Populate annotation queue with runs from an experiment. |
-| `langsmith annotation-queues retrieve` | Get Annotation Queue |
 | `langsmith annotation-queues retrieve-queues` | Get Annotation Queues For Run |
 | `langsmith annotation-queues update` | Update Annotation Queue |
 | `langsmith api` | Browse API endpoints and make authenticated requests |
@@ -908,9 +908,9 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith datasets retrieve-version` | Get dataset version by as_of or exact tag. |
 | `langsmith datasets share create` | Share a dataset publicly and return its share token. |
 | `langsmith datasets share delete-all` | Stop sharing a dataset. *(confirms)* |
-| `langsmith datasets share retrieve` | Get a dataset's share token. |
+| `langsmith datasets share get` | Get a dataset's share token. |
 | `langsmith datasets splits create` | Add examples to a split, or remove them from it. |
-| `langsmith datasets splits retrieve` | List the split names a dataset's examples belong to. |
+| `langsmith datasets splits get` | List the split names a dataset's examples belong to. |
 | `langsmith datasets update` | Update a dataset. |
 | `langsmith datasets update-tags` | Tag a dataset version. |
 | `langsmith datasets upload` | Upload a JSON file as a new dataset |
@@ -929,8 +929,8 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith examples create` | Create a new example in a dataset, or one example per run with --from-run |
 | `langsmith examples delete` | Delete an example by its UUID *(confirms)* |
 | `langsmith examples delete-all` | Soft delete examples. *(confirms)* |
+| `langsmith examples get` | Get a specific example. |
 | `langsmith examples list` | List examples in a dataset (default: 20) |
-| `langsmith examples retrieve` | Get a specific example. |
 | `langsmith examples retrieve-count` | Count the examples that match the filters. |
 | `langsmith examples update` | Update a specific example. |
 | `langsmith experiments compare` | Compare two experiments on the same dataset |
@@ -940,8 +940,8 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith feedback configs delete` | Soft delete one feedback config by id, or every config of a feedback key. *(confirms)* |
 | `langsmith feedback create` | Create a new feedback. |
 | `langsmith feedback delete` | Delete a feedback. *(confirms)* |
+| `langsmith feedback get` | Get a specific feedback. |
 | `langsmith feedback list` | List feedback, newest first. |
-| `langsmith feedback retrieve` | Get a specific feedback. |
 | `langsmith feedback tokens create` | Create a new feedback ingest token. |
 | `langsmith feedback tokens update` | Submit feedback for the token's run and key. |
 | `langsmith feedback update` | Replace an existing feedback entry with a new, modified entry. |
@@ -967,7 +967,7 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith online-evaluators create` | Create a new LLM or code evaluator for the current workspace. |
 | `langsmith online-evaluators spend` | Returns per-day LLM evaluator spend for the requested 7-day period, grouped by evaluator, resource, or run rule. |
 | `langsmith online-evaluators update` | Update an existing evaluator's name, LLM configuration, or code configuration. |
-| `langsmith product-feedback retrieve` | Alpha: may change without notice. |
+| `langsmith product-feedback get` | Alpha: may change without notice. |
 | `langsmith profiles create` | Create an API-key profile |
 | `langsmith profiles delete` | Delete a saved profile *(confirms)* |
 | `langsmith profiles list` | List saved profiles |
@@ -1003,12 +1003,12 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith prompt tag update` | Move a tag to a different commit |
 | `langsmith prompt-webhooks create` | Create a new prompt webhook. |
 | `langsmith prompt-webhooks delete` | Delete a specific prompt webhook. *(confirms)* |
+| `langsmith prompt-webhooks get` | Get a specific prompt webhook. |
 | `langsmith prompt-webhooks list` | List all prompt webhooks for the current tenant. |
-| `langsmith prompt-webhooks retrieve` | Get a specific prompt webhook. |
 | `langsmith prompt-webhooks test` | Test a specific prompt webhook. |
 | `langsmith prompt-webhooks update` | Update a specific prompt webhook. |
+| `langsmith public runs get` | Returns one run within the trace identified by the share token. |
 | `langsmith public runs query` | Returns all runs within the trace identified by the share token. |
-| `langsmith public runs retrieve` | Returns one run within the trace identified by the share token. |
 | `langsmith relay connect` | Serve a LangSmith relay from this machine |
 | `langsmith replay` | Re-run failed production traces against your app to check a fix before shipping it |
 | `langsmith report` | Submit feedback about the LangSmith CLI |
@@ -1031,8 +1031,8 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith sandboxes browsers attachments tabs delete` | Beta: close a tab in the window. *(confirms)* |
 | `langsmith sandboxes browsers attachments update` | Beta: size a window so its page is width by height CSS pixels. |
 | `langsmith sandboxes browsers create` | Beta: create a browser sandbox, which runs one persistent Chrome that other sandboxes attach to. |
+| `langsmith sandboxes browsers get` | Beta: get a browser and the windows attached to it. |
 | `langsmith sandboxes browsers load-extensions` | Beta: bring the browser's Chrome in line with the unpacked extensions in its /var/lib/browserd/extensions (one per directory). |
-| `langsmith sandboxes browsers retrieve` | Beta: get a browser and the windows attached to it. |
 | `langsmith sandboxes console` | Open an interactive shell inside a sandbox |
 | `langsmith sandboxes cp` | Copy a file to or from a sandbox |
 | `langsmith sandboxes create` | Create a sandbox VM |
@@ -1045,8 +1045,8 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith sandboxes ls` | List files in a sandbox |
 | `langsmith sandboxes registries create` | Create a sandbox registry for pulling private images. |
 | `langsmith sandboxes registries delete` | Delete a sandbox registry by name. *(confirms)* |
+| `langsmith sandboxes registries get` | Get a sandbox registry by name. |
 | `langsmith sandboxes registries list` | List sandbox registries for pulling private images. |
-| `langsmith sandboxes registries retrieve` | Get a sandbox registry by name. |
 | `langsmith sandboxes registries update` | Update a sandbox registry's name and/or credentials. |
 | `langsmith sandboxes service-url` | Generate an authenticated URL for a sandbox HTTP service |
 | `langsmith sandboxes snapshot build` | Build a snapshot from a Docker image or a local Dockerfile |
@@ -1064,8 +1064,8 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith sandboxes volumes clone` | **Beta:** This API is in active development and may change without notice. |
 | `langsmith sandboxes volumes create` | **Beta:** This API is in active development and may change without notice. |
 | `langsmith sandboxes volumes delete` | **Beta:** This API is in active development and may change without notice. *(confirms)* |
+| `langsmith sandboxes volumes get` | **Beta:** This API is in active development and may change without notice. |
 | `langsmith sandboxes volumes list` | **Beta:** This API is in active development and may change without notice. |
-| `langsmith sandboxes volumes retrieve` | **Beta:** This API is in active development and may change without notice. |
 | `langsmith sandboxes volumes update` | **Beta:** This API is in active development and may change without notice. |
 | `langsmith self-update` | Update langsmith to the latest version |
 | `langsmith settings list` | Get the current workspace. |
@@ -1078,7 +1078,7 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith threads query` | Returns the threads in a tracing project matching the query passed as the request payload. |
 | `langsmith threads share create` | Mints a public share token for a thread. |
 | `langsmith threads share delete` | Deletes the share token for a thread. *(confirms)* |
-| `langsmith threads share retrieve` | Returns the share token for a thread. |
+| `langsmith threads share get` | Returns the share token for a thread. |
 | `langsmith threads stats` | Compute aggregate stats for a single thread (turn count, latency percentiles, token/cost sums, and detail breakdowns) within a project. |
 | `langsmith threads streaming query` | Returns the threads in a tracing project matching the query passed as the request payload. |
 | `langsmith traces export` | Export traces to a directory as JSONL files (one file per trace) |
@@ -1095,7 +1095,7 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith verify` | Check that failures seen before a fix stopped after it |
 | `langsmith workspaces create` | Create a new workspace. |
 | `langsmith workspaces delete` | Delete a workspace and its data. *(confirms)* |
+| `langsmith workspaces get` | Get a single workspace by ID, scoped to the current org and identity. |
 | `langsmith workspaces list` | List workspaces visible to the current profile |
-| `langsmith workspaces retrieve` | Get a single workspace by ID, scoped to the current org and identity. |
 | `langsmith workspaces set-default` | Set the default workspace for the selected profile |
 | `langsmith workspaces update` | Rename a workspace in the current organization. |

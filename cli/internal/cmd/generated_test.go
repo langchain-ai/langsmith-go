@@ -303,6 +303,19 @@ func TestIsDeleteInvocationConfirmsBulkDelete(t *testing.T) {
 	}
 }
 
+// A renamed operation run by its old name, with "delete" as a flag value, reads
+// rather than deletes, so it doesn't ask for confirmation.
+func TestIsDeleteInvocationResolvesRenamedOperations(t *testing.T) {
+	resource := &cli.Command{Commands: []*cli.Command{{Name: "get", Aliases: []string{"retrieve"}}, {Name: "delete"}}}
+	valueFlags := generatedValueFlags()
+	if got := operationName(resource, []string{"retrieve", "--agent-id", "delete"}, valueFlags); got != "get" {
+		t.Errorf("operationName = %q, want get", got)
+	}
+	if isDeleteInvocation(resource, []string{"retrieve", "--agent-id", "delete"}, valueFlags) {
+		t.Error("agents retrieve --agent-id delete asks for confirmation")
+	}
+}
+
 // generatedRequest is a request a generated command sent to a fake API.
 type generatedRequest struct {
 	host, method, path, apiKey, tenant, authorization string

@@ -35,13 +35,13 @@ have many rules, and a rule's name can differ from its evaluator's name.
   create-llm          Create an LLM-as-judge evaluator rule (--model-config required)
 
 Examples:
-  langsmith evaluator list
-  langsmith evaluator get ready_for_task_grade
-  langsmith evaluator delete <evaluator-id> --delete-rules --yes
-  langsmith evaluator rule list --project my-app
-  langsmith evaluator rule delete accuracy --project my-app --yes
-  langsmith evaluator upload eval.py --name accuracy --dataset my-eval-set
-  langsmith evaluator create-llm --name relevance --project my-app --prompt prompt.json --schema schema.json --model-config model.json`,
+  langsmith evaluators list
+  langsmith evaluators get ready_for_task_grade
+  langsmith evaluators delete <evaluator-id> --delete-rules --yes
+  langsmith evaluators rule list --project my-app
+  langsmith evaluators rule delete accuracy --project my-app --yes
+  langsmith evaluators upload eval.py --name accuracy --dataset my-eval-set
+  langsmith evaluators create-llm --name relevance --project my-app --prompt prompt.json --schema schema.json --model-config model.json`,
 	}
 
 	cmd.AddCommand(newEvaluatorGetCmd())
@@ -64,12 +64,12 @@ func newEvaluatorListCmd() *cobra.Command {
 		Use:   "list",
 		Short: "List evaluators and the projects or datasets each one is attached to",
 		Long: `List evaluators in the workspace. Each entry includes the rules that attach
-it to projects or datasets. Use 'langsmith evaluator rule list' for rule details.
+it to projects or datasets. Use 'langsmith evaluators rule list' for rule details.
 
 Examples:
-  langsmith evaluator list
-  langsmith evaluator list --type llm
-  langsmith evaluator list --name-contains grade`,
+  langsmith evaluators list
+  langsmith evaluators list --type llm
+  langsmith evaluators list --name-contains grade`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c, err := getClient()
@@ -123,8 +123,8 @@ func newEvaluatorGetCmd() *cobra.Command {
 it to projects or datasets. NAME is the evaluator name shown in the UI.
 
 Examples:
-  langsmith evaluator get ready_for_task_grade
-  langsmith evaluator get <evaluator-id>`,
+  langsmith evaluators get ready_for_task_grade
+  langsmith evaluators get <evaluator-id>`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c, err := getClient()
@@ -158,16 +158,16 @@ func newEvaluatorDeleteCmd() *cobra.Command {
 		Long: `Delete an evaluator. This affects every project and dataset it is attached
 to, so it takes an ID rather than a name. An evaluator that still has rules is
 only deleted with --delete-rules. To detach it from one project or dataset,
-use 'langsmith evaluator rule delete' instead.
+use 'langsmith evaluators rule delete' instead.
 
 Examples:
-  langsmith evaluator delete <evaluator-id>
-  langsmith evaluator delete <evaluator-id> --delete-rules --yes`,
+  langsmith evaluators delete <evaluator-id>
+  langsmith evaluators delete <evaluator-id> --delete-rules --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
 			if _, err := uuid.Parse(id); err != nil {
-				return fmt.Errorf("evaluator delete takes an evaluator ID (see 'langsmith evaluator list'); to delete one rule, use 'langsmith evaluator rule delete'")
+				return fmt.Errorf("evaluator delete takes an evaluator ID (see 'langsmith evaluators list'); to delete one rule, use 'langsmith evaluators rule delete'")
 			}
 			c, err := getClient()
 			if err != nil {
@@ -420,10 +420,10 @@ mode (advanced or not) unless --advanced is set. Rule settings such as filters,
 webhooks and actions are kept.
 
 Examples:
-  langsmith evaluator upload eval.py --name accuracy --project my-app
-  langsmith evaluator upload eval.py --name accuracy --dataset my-eval-set --advanced --dependencies requirements.txt
-  langsmith evaluator upload eval.py --name accuracy --project my-app --advanced --input thread --workspace-secret OPENAI_KEY
-  langsmith evaluator upload eval.py --name accuracy --project my-app --replace --yes`,
+  langsmith evaluators upload eval.py --name accuracy --project my-app
+  langsmith evaluators upload eval.py --name accuracy --dataset my-eval-set --advanced --dependencies requirements.txt
+  langsmith evaluators upload eval.py --name accuracy --project my-app --advanced --input thread --workspace-secret OPENAI_KEY
+  langsmith evaluators upload eval.py --name accuracy --project my-app --replace --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			evaluatorFile := args[0]
@@ -605,9 +605,9 @@ Provide the judge prompt inline with --prompt and --schema, or point at Prompt H
 with --hub-ref (which replaces --prompt and --schema). The model is configured separately.
 
 Examples:
-  langsmith evaluator create-llm --name relevance --project my-app \
+  langsmith evaluators create-llm --name relevance --project my-app \
     --prompt prompt.json --schema schema.json --model-config model.json
-  langsmith evaluator create-llm --name relevance --project my-app \
+  langsmith evaluators create-llm --name relevance --project my-app \
     --hub-ref my-org/relevance:latest --model-config model.json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := MustGetClient()
@@ -835,7 +835,7 @@ func findRuleForReplace(rules []langsmith.Rule, name, datasetID, projectID strin
 		for _, r := range matches {
 			ids = append(ids, r.ID)
 		}
-		return nil, fmt.Errorf("%d evaluator rules on this target match %q by rule or evaluator name (%s); remove the extras with 'langsmith evaluator rule delete'", len(matches), name, strings.Join(ids, ", "))
+		return nil, fmt.Errorf("%d evaluator rules on this target match %q by rule or evaluator name (%s); remove the extras with 'langsmith evaluators rule delete'", len(matches), name, strings.Join(ids, ", "))
 	}
 }
 
