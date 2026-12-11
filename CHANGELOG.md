@@ -1,5 +1,67 @@
 # Changelog
 
+## [0.36.0](https://github.com/langchain-ai/langsmith-go/compare/v0.35.1...v0.36.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **annotation-queues:** items.list returns ItemsBidirectionalCursorGetPagination instead of ItemsCursorGetPagination in Python, TypeScript and Go
+* **runs:** cursor-paginate GET /v2/traces/{trace_id}/runs [closes LSO-5055]
+
+### Features
+
+* **annotation-queues:** expose previous_cursor on items.list pages ([be791e8](https://github.com/langchain-ai/langsmith-go/commit/be791e8634b8c3cba18aaa64b73c69f5726ade41))
+* **annotation-queues:** items.list returns ItemsBidirectionalCursorGetPagination instead of ItemsCursorGetPagination in Python, TypeScript and Go ([be791e8](https://github.com/langchain-ai/langsmith-go/commit/be791e8634b8c3cba18aaa64b73c69f5726ade41))
+* **annotation-queues:** let backward item lists start from the end ([a3b89c1](https://github.com/langchain-ai/langsmith-go/commit/a3b89c1efa1d0a0b14a2005c74c6310e3c4dbbf4))
+* **byoc:** accept a custom hostname for Azure data planes ([ed08986](https://github.com/langchain-ai/langsmith-go/commit/ed08986a3a35ed4088147d59332168929a3565dc))
+* **byoc:** serve GCP data planes at a customer hostname ([71c6f14](https://github.com/langchain-ai/langsmith-go/commit/71c6f14f696aff238a9a282eb34125ed22b4502d))
+* **charts:** record and show dashboard creators ([2221342](https://github.com/langchain-ai/langsmith-go/commit/222134207e5d1dacb9311d153e214b57cca00f1b))
+* **cli,mcp:** let agents create tracing projects ([0d84e7f](https://github.com/langchain-ai/langsmith-go/commit/0d84e7f605f5cc458817de78d0baadb0c0ba3241))
+* **cli:** accept --skill to tag usage by agent skill ([3e7cadd](https://github.com/langchain-ai/langsmith-go/commit/3e7cadd534191ac942b8bf77500a990f91500cd1))
+* **cli:** add a topic index and per-topic output to docs agents ([8eb7234](https://github.com/langchain-ai/langsmith-go/commit/8eb7234d38c67cdabb5debe3d2ac353efa788ccc))
+* **cli:** expose organization model prices in the SDKs, CLI and MCP catalog ([2fe7851](https://github.com/langchain-ai/langsmith-go/commit/2fe7851060804c3334bd50efe7217ca22f5db5ad))
+* **cli:** expose user groups in the SDKs, CLI and MCP catalog ([60cfcbb](https://github.com/langchain-ai/langsmith-go/commit/60cfcbbf5eb053ce0b7a985a40e59d4b85a38e7d))
+* **cli:** hint langsmith setup when a coding agent has no LangSmith skills ([9261808](https://github.com/langchain-ai/langsmith-go/commit/9261808189b95394a75969821239b47b177eeb60))
+* **cli:** page trace runs by cursor on v2 ([9cdd406](https://github.com/langchain-ai/langsmith-go/commit/9cdd406ec7fe1ee4db4cb7174110688a05b3fd36))
+* **cli:** report whether the calling agent has the LangSmith skills installed ([400e6c3](https://github.com/langchain-ai/langsmith-go/commit/400e6c3fddb6cb175a93e9e7c56936abe78f9d6d))
+* **cli:** say how to upgrade when a request hits a plan limit ([3c2cb00](https://github.com/langchain-ai/langsmith-go/commit/3c2cb009ef36ee4fe60fec6e57cd959944869193))
+* **cli:** show traces `traces messages` skipped ([f12c933](https://github.com/langchain-ai/langsmith-go/commit/f12c9339f9223805e93a73ba567a7cb4bea111f5))
+* **cli:** warn on renamed generated flags and v1-only run reads ([0ca950b](https://github.com/langchain-ai/langsmith-go/commit/0ca950b7a05f38dac8fbe63a50fc0038ac92807d))
+* **data-planes:** let BYOC customers set the sandbox host pool size on AWS ([a662755](https://github.com/langchain-ai/langsmith-go/commit/a6627553c4b735c3e9ca8a0c6914b17906e0adbf))
+* **runs:** cursor-paginate GET /v2/traces/{trace_id}/runs [closes LSO-5055] ([ae5c261](https://github.com/langchain-ai/langsmith-go/commit/ae5c26102b23dcf982fcbb230bd1243cfd6b1127))
+* **sandboxes:** configurable refresh interval for bucket mounts ([d181385](https://github.com/langchain-ai/langsmith-go/commit/d181385307cc139b32bff2190f093b6d797c3a20))
+* **sessions:** add Go v2 project delete routes ([63dcb9d](https://github.com/langchain-ai/langsmith-go/commit/63dcb9d517535244fe417f522aefc4d53b3fab12))
+* **tracing:** allow read-only API calls from trace custom views ([2d74051](https://github.com/langchain-ai/langsmith-go/commit/2d7405144b2c2241cf7413829f2c0a7d483efd82))
+
+
+### Bug Fixes
+
+* **cli:** hint at an old server when a generated command gets a 404 ([3acbb0b](https://github.com/langchain-ai/langsmith-go/commit/3acbb0b197a3c8d630f78c4e0adab471d71f8ee7))
+* **cli:** keep API nulls in explorer rows loaded after the first page ([6636470](https://github.com/langchain-ai/langsmith-go/commit/6636470a6afce0f25cb2765258bc647ca1473b11))
+* **cli:** keep example metadata and null fields on dataset upload ([499d744](https://github.com/langchain-ai/langsmith-go/commit/499d744ecd051cbd59e03c294988116c2caa0b8f))
+* **cli:** print [] instead of null for empty lists ([f2ad503](https://github.com/langchain-ai/langsmith-go/commit/f2ad5039be06898563138f9d251c7f3a55dcb407))
+* **cli:** say what to try when trace get can't find a trace ([2744773](https://github.com/langchain-ai/langsmith-go/commit/2744773958cc9c3e77eeae7cac6099398ba94a2e))
+* **cli:** show the feedback hint after any failed command ([4bbb5dc](https://github.com/langchain-ai/langsmith-go/commit/4bbb5dc1b719fd1b284ab36ceaf4810a02b421dc))
+* **cli:** use one name per command in help and generated operations ([184879c](https://github.com/langchain-ai/langsmith-go/commit/184879c87744cc1e075dffc0ed7923c2be466a26))
+* **cli:** warn about the Jan 11 brownouts on examples create --from-run ([4edc3bd](https://github.com/langchain-ai/langsmith-go/commit/4edc3bd0796d1f269da7b8e1a09025c576cd99b0))
+* **sdk:** keep null values inside maps in Go SDK request bodies ([6bbe86e](https://github.com/langchain-ai/langsmith-go/commit/6bbe86ea69c7f7d6f5fefc5f1bb63fcbdbf0e8ac))
+
+
+### Chores
+
+* **deps:** bump gjson and x/sys in the Go modules ([c1f4b30](https://github.com/langchain-ai/langsmith-go/commit/c1f4b3061cd97d18e7568c72eaf4ec6aff537386))
+* **deps:** bump the minor-and-patch group across 2 directories with 11 updates ([2714f16](https://github.com/langchain-ai/langsmith-go/commit/2714f16faecf1f5b5ab5a2be663b0eff5e9f7a1e))
+
+
+### Documentation
+
+* **sql:** describe the SQL dialect for query_sql and sql query ([f2df403](https://github.com/langchain-ai/langsmith-go/commit/f2df403250f200740709f20361ee81af380a0399))
+
+
+### Build System
+
+* upgrade Go to 1.27.5 everywhere ([678f50d](https://github.com/langchain-ai/langsmith-go/commit/678f50d16d11314491777c3d35f9b0a3a9109cf1))
+
 ## [0.35.1](https://github.com/langchain-ai/langsmith-go/compare/v0.35.0...v0.35.1) (2026-12-07)
 
 
