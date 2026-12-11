@@ -155,7 +155,8 @@ func warnFromRunWithoutProject(w io.Writer, asJSON bool) {
 		ServerRemovalDate: v1RunsRemovalDate,
 		Replacement:       "--project",
 		Message: "reading runs for --from-run without --project or --project-id uses GET /api/v1/runs/{run_id}, " +
-			"which LangSmith Cloud removes on Feb 15, 2027 (self-hosted in v0.19). Pass --project or --project-id now.",
+			"which LangSmith Cloud starts failing some calls to on Jan 11, 2027 and removes on Feb 15, 2027 (self-hosted in v0.19). " +
+			"Pass --project or --project-id now.",
 	}
 	if asJSON {
 		b, _ := json.Marshal(warning)
@@ -201,6 +202,9 @@ func fetchSourceRun(ctx context.Context, c *client.Client, runID, sessionID stri
 	}
 	run, err := c.SDK.Runs.Get(ctx, runID, langsmith.RunGetParams{})
 	if err != nil {
+		if sessionID == "" && isHTTPStatus(err, http.StatusGone) {
+			return sourceRun{}, fmt.Errorf("%w\nhint: reading a run without its project uses GET /api/v1/runs/{run_id}, which this deployment is retiring; pass --project or --project-id", err)
+		}
 		if sessionID == "" && isHTTPStatus(err, http.StatusNotImplemented) {
 			return sourceRun{}, fmt.Errorf("%w\nhint: this deployment reads runs by project; pass --project or --project-id", err)
 		}

@@ -36,6 +36,9 @@ type fromRunServer struct {
 	// ClickHouse queries disabled does; runs are then read from v2 in
 	// fromRunSession.
 	v1Disabled bool
+	// v1Gone answers v1 single-run reads with 410, as SaaS does during a
+	// deprecation brownout.
+	v1Gone bool
 	// converted maps a source run ID to the inputs /examples/validate/bulk
 	// returns for it.
 	converted map[string]any
@@ -61,6 +64,9 @@ func (f *fromRunServer) handler(t *testing.T) http.HandlerFunc {
 				return
 			}
 			_ = json.NewEncoder(w).Encode(f.existing)
+		case r.Method == http.MethodGet && strings.HasPrefix(path, "/api/v1/runs/") && f.v1Gone:
+			w.WriteHeader(http.StatusGone)
+			_, _ = w.Write([]byte(`{"detail":"This endpoint is deprecated."}`))
 		case r.Method == http.MethodGet && strings.HasPrefix(path, "/api/v1/runs/") && f.v1Disabled:
 			w.WriteHeader(http.StatusNotImplemented)
 			_, _ = w.Write([]byte(`{"detail":"Single run read requires ClickHouse query support, which is disabled."}`))
@@ -257,7 +263,7 @@ func TestExampleCreateFromRuns_SingleRunUsesCreateEndpoint(t *testing.T) {
 }
 
 // Without a project, --from-run reads runs through the v1 single-run read,
-// which LangSmith Cloud removes on Feb 15, 2027. Deployments with the v2 API
+// which LangSmith Cloud browns out from Jan 11 and removes on Feb 15, 2027. Deployments with the v2 API
 // get a deprecation warning on stderr; older self-hosted ones, where v1 is the
 // only read, do not.
 func TestExampleCreateFromRuns_WarnsWithoutProjectOnV2(t *testing.T) {
@@ -439,6 +445,17 @@ func TestExampleCreateFromRuns_ReadsRunsFromV2WithProject(t *testing.T) {
 		"from-run": {runA},
 	})
 	if err == nil || !strings.Contains(err.Error(), "pass --project or --project-id") {
+		t.Fatalf("error = %v, want a hint to pass --project", err)
+	}
+}
+
+func TestExampleCreateFromRuns_BrownoutHintsAtTheProject(t *testing.T) {
+	srv := &fromRunServer{v1Gone: true, runs: map[string]map[string]any{runA: fakeRun(runA, map[string]any{"q": "hi"}, nil)}}
+	_, err := runFromRunCreate(t, srv, "", map[string][]string{
+		"dataset":  {fromRunDatasetID},
+		"from-run": {runA},
+	})
+	if err == nil || !strings.Contains(err.Error(), "which this deployment is retiring; pass --project or --project-id") {
 		t.Fatalf("error = %v, want a hint to pass --project", err)
 	}
 }
