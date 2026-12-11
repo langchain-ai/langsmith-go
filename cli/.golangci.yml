@@ -1,15 +1,34 @@
+version: "2"
+
 linters:
+  settings:
+    staticcheck:
+      # Only the checks v1's staticcheck and gosimple ran; v2's staticcheck also
+      # runs the stylecheck and quickfix checks.
+      checks:
+        - "SA*"
+        - "S1*"
+  exclusions:
+    # The exclusions golangci-lint v1 applied by default.
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    # Generated from the API definition and replaced by sync PRs; lint the
+    # generator's input instead of its output.
+    paths:
+      - internal/generated
+    rules:
+      # Keep v1 session listing compatible with self-hosted deployments that lack v2.
+      - path: internal/(client/(client|auth_hint_test)|cmd/(experiment|project))\.go
+        linters:
+          - staticcheck
+        text: 'SA1019: .*\.List(AutoPaging)? is deprecated: use GET /api/v2/sessions'
+
+formatters:
   enable:
     - gofmt
-
-issues:
-  # Generated from the API definition and replaced by sync PRs; lint the
-  # generator's input instead of its output.
-  exclude-dirs:
-    - internal/generated
-  exclude-rules:
-    # Keep v1 session listing compatible with self-hosted deployments that lack v2.
-    - path: internal/(client/(client|auth_hint_test)|cmd/(experiment|project))\.go
-      linters:
-        - staticcheck
-      text: 'SA1019: .*Sessions\.List(AutoPaging)? is deprecated:'
+  exclusions:
+    paths:
+      - internal/generated
