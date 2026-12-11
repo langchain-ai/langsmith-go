@@ -11,8 +11,16 @@ import (
 )
 
 // traceRunsV1Limit caps how many runs a v1 trace fetch returns. The v2 trace
-// endpoint returns the whole trace in one response.
+// fetch reads every page of the trace.
 const traceRunsV1Limit = 1000
+
+// traceRunsV2PageSize is the largest page /v2/traces/{trace_id}/runs serves.
+const traceRunsV2PageSize = 100
+
+// traceRunsV2PagedAttempts is how many times a paged walk of a trace runs
+// before falling back to one unpaged request, when a storage-backend switch
+// keeps restarting it.
+const traceRunsV2PagedAttempts = 3
 
 // queryTracesAuto lists traces (root runs). On v2 it reads /v2/traces/query,
 // whose total_tokens, total_cost and first_token_time cover the whole trace; a
@@ -166,8 +174,8 @@ func hydrateTraceAggregates(ctx context.Context, c *client.Client, sessionID str
 }
 
 // fetchTraceRuns returns every run in one trace, oldest first. On v2 it reads
-// /v2/traces/{trace_id}/runs, which returns the whole trace in one response and
-// finds it without a start-time window; since, when set, keeps only runs that
+// /v2/traces/{trace_id}/runs page by page, which finds the trace without a
+// start-time window; since, when set, keeps only runs that
 // started at or after it. v1 queries runs by trace from v1Start and caps the
 // result at traceRunsV1Limit.
 func fetchTraceRuns(ctx context.Context, c *client.Client, sessionID, traceID string, v1Start, since time.Time, v1Select []langsmith.RunQueryParamsSelect, v2Selects []langsmith.RunSelectField) ([]langsmith.RunSchema, error) {
@@ -193,22 +201,34 @@ func fetchTraceRuns(ctx context.Context, c *client.Client, sessionID, traceID st
 	for i, s := range v2Selects {
 		selects[i] = langsmith.TraceListRunsParamsSelect(s)
 	}
-	params := langsmith.TraceListRunsParams{
+	unpaged := langsmith.TraceListRunsParams{
 		ProjectID: langsmith.F(sessionID),
 		Selects:   langsmith.F(selects),
 	}
 	// The endpoint takes both bounds or neither.
 	if !since.IsZero() {
-		params.MinStartTime = langsmith.F(since)
-		params.MaxStartTime = langsmith.F(time.Now().UTC())
+		unpaged.MinStartTime = langsmith.F(since)
+		unpaged.MaxStartTime = langsmith.F(time.Now().UTC())
 	}
-	resp, err := c.SDK.Traces.ListRuns(ctx, traceID, params)
+	// Servers without trace paging ignore page_size and return the whole trace
+	// with no next_cursor, which ends the walk after one page.
+	paged := unpaged
+	paged.PageSize = langsmith.F(int64(traceRunsV2PageSize))
+	// While a project is split between storage backends, each page request
+	// can land on either one, and a cursor from the other backend restarts at
+	// page one. Walk the pages again a few times before falling back to one
+	// unpaged request: the whole trace in one response can exceed the native
+	// reader's response limit even when every page fits.
+	var runs []langsmith.RunSchema
+	restarted := true
+	for attempt := 0; err == nil && restarted && attempt < traceRunsV2PagedAttempts; attempt++ {
+		runs, restarted, err = listTraceRunPages(ctx, c, traceID, paged)
+	}
+	if err == nil && restarted {
+		runs, _, err = listTraceRunPages(ctx, c, traceID, unpaged)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("querying trace runs (v2): %w", err)
-	}
-	runs := make([]langsmith.RunSchema, len(resp.Items))
-	for i, r := range resp.Items {
-		runs[i] = runV2ToSchema(r)
 	}
 	// The endpoint does not order its items.
 	sort.SliceStable(runs, func(i, j int) bool {
@@ -218,4 +238,23 @@ func fetchTraceRuns(ctx context.Context, c *client.Client, sessionID, traceID st
 		return runs[i].DottedOrder < runs[j].DottedOrder
 	})
 	return runs, nil
+}
+
+// listTraceRunPages follows next_cursor through every page of a trace's runs.
+// restarted reports a page that repeated a run already read, which means the
+// walk started over, and the runs read so far should be discarded.
+func listTraceRunPages(ctx context.Context, c *client.Client, traceID string, params langsmith.TraceListRunsParams) (runs []langsmith.RunSchema, restarted bool, err error) {
+	seen := map[string]bool{}
+	page, err := c.SDK.Traces.ListRuns(ctx, traceID, params)
+	for err == nil && page != nil && len(page.Items) > 0 {
+		for _, r := range page.Items {
+			if seen[r.ID] {
+				return nil, true, nil
+			}
+			seen[r.ID] = true
+			runs = append(runs, runV2ToSchema(r))
+		}
+		page, err = page.GetNextPage()
+	}
+	return runs, false, err
 }

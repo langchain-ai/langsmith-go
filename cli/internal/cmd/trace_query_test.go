@@ -73,38 +73,121 @@ func TestTraceList_V2SelectsByTraceTotals(t *testing.T) {
 	}
 }
 
+func traceGetRunIDs(got any) string {
+	var ids []string
+	for _, r := range got.(map[string]any)["runs"].([]any) {
+		ids = append(ids, r.(map[string]any)["run_id"].(string))
+	}
+	return strings.Join(ids, ",")
+}
+
+// An older server ignores page_size and returns the whole trace with no cursor.
 func TestTraceGet_V2ReadsWholeTraceOldestFirst(t *testing.T) {
 	const traceID = "01a10aa3-0e17-7eb6-b255-d8a470732c91"
-	var query map[string][]string
+	var queries []map[string][]string
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/v2/traces/"+traceID+"/runs" || r.Method != http.MethodGet {
 			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
 			http.Error(w, "not found", http.StatusNotFound)
 			return
 		}
-		query = r.URL.Query()
+		queries = append(queries, r.URL.Query())
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"items":[
 			{"id":"c","start_time":"2026-01-01T00:00:03Z"},
 			{"id":"a","start_time":"2026-01-01T00:00:01Z"},
 			{"id":"b","start_time":"2026-01-01T00:00:02Z"}
-		]}`))
+		],"next_cursor":null}`))
 	})
 
-	got := runTraceCmdJSON(t, ts.URL, "get", traceID, "--project-id", testProjectID).(map[string]any)
+	got := runTraceCmdJSON(t, ts.URL, "get", traceID, "--project-id", testProjectID)
 
+	if len(queries) != 1 {
+		t.Fatalf("requests = %d, want 1", len(queries))
+	}
+	query := queries[0]
 	if query["project_id"][0] != testProjectID {
 		t.Errorf("project_id = %v", query["project_id"])
+	}
+	if got := query["page_size"]; len(got) != 1 || got[0] != "100" {
+		t.Errorf("page_size = %v, want 100", got)
 	}
 	if _, ok := query["min_start_time"]; ok {
 		t.Errorf("sent a start-time window without --since: %v", query)
 	}
-	var ids []string
-	for _, r := range got["runs"].([]any) {
-		ids = append(ids, r.(map[string]any)["run_id"].(string))
-	}
-	if strings.Join(ids, ",") != "a,b,c" {
+	if ids := traceGetRunIDs(got); ids != "a,b,c" {
 		t.Errorf("run order = %v, want oldest first", ids)
+	}
+}
+
+func TestTraceGet_V2ReadsEveryPage(t *testing.T) {
+	const traceID = "01a10aa3-0e17-7eb6-b255-d8a470732c91"
+	page1 := `{"items":[
+		{"id":"c","start_time":"2026-01-01T00:00:03Z"},
+		{"id":"a","start_time":"2026-01-01T00:00:01Z"}
+	],"next_cursor":"next"}`
+	page2 := `{"items":[{"id":"b","start_time":"2026-01-01T00:00:02Z"}],"next_cursor":null}`
+	whole := `{"items":[
+		{"id":"b","start_time":"2026-01-01T00:00:02Z"},
+		{"id":"a","start_time":"2026-01-01T00:00:01Z"},
+		{"id":"c","start_time":"2026-01-01T00:00:03Z"}
+	],"next_cursor":null}`
+	tests := []struct {
+		name      string
+		pages     []string // paged responses, served in order
+		wantPages int
+		wantWhole bool
+	}{
+		{name: "two pages", pages: []string{page1, page2}, wantPages: 2},
+		// A cursor that lands on the other storage backend restarts at page one;
+		// the walk starts over and a clean pass reads the trace page by page.
+		{name: "restart, then a clean walk", pages: []string{page1, page1, page1, page2}, wantPages: 4},
+		// Only when every walk restarts does it ask for the whole trace at once.
+		{name: "restarts every time falls back to one unpaged request", pages: []string{page1, page1, page1, page1, page1, page1}, wantPages: 6, wantWhole: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var cursors []string
+			var unpaged int
+			ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+				q := r.URL.Query()
+				if q.Get("project_id") != testProjectID {
+					t.Errorf("project_id = %v", q["project_id"])
+				}
+				w.Header().Set("Content-Type", "application/json")
+				if q.Get("page_size") == "" {
+					if q.Get("cursor") != "" {
+						t.Errorf("unpaged request sent cursor %q", q.Get("cursor"))
+					}
+					unpaged++
+					_, _ = w.Write([]byte(whole))
+					return
+				}
+				if q.Get("page_size") != "100" {
+					t.Errorf("page_size = %q, want 100", q.Get("page_size"))
+				}
+				if c := q.Get("cursor"); c != "" && c != "next" {
+					t.Errorf("cursor = %q, want none (a new walk) or the previous page's next_cursor", c)
+				}
+				cursors = append(cursors, q.Get("cursor"))
+				if len(cursors) > len(tt.pages) {
+					t.Fatalf("paged requests = %d, want %d", len(cursors), len(tt.pages))
+				}
+				_, _ = w.Write([]byte(tt.pages[len(cursors)-1]))
+			})
+
+			got := runTraceCmdJSON(t, ts.URL, "get", traceID, "--project-id", testProjectID)
+
+			if len(cursors) != tt.wantPages {
+				t.Errorf("paged requests = %d, want %d", len(cursors), tt.wantPages)
+			}
+			if want := map[bool]int{false: 0, true: 1}[tt.wantWhole]; unpaged != want {
+				t.Errorf("unpaged requests = %d, want %d", unpaged, want)
+			}
+			if ids := traceGetRunIDs(got); ids != "a,b,c" {
+				t.Errorf("runs = %v, want each run once, oldest first", ids)
+			}
+		})
 	}
 }
 
