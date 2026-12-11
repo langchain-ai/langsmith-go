@@ -610,9 +610,52 @@ func formatHTTPErrorBody(body []byte) string {
 // that matched nothing.
 var ErrNotFound = errors.New("not found")
 
+// statusError carries the HTTP status, and optionally the body, of a response
+// the CLI already printed, so HTTPStatus and HTTPResponseBody can still read
+// them.
+type statusError struct {
+	status int
+	body   []byte
+	err    error
+}
+
+func (e *statusError) Error() string { return e.err.Error() }
+func (e *statusError) Unwrap() error { return e.err }
+
+// WithHTTPStatus returns err marked with the status of the API response that
+// caused it, for commands that handle the response themselves.
+func WithHTTPStatus(err error, status int) error {
+	return &statusError{status: status, err: err}
+}
+
+// WithHTTPResponse is WithHTTPStatus that also keeps the response body, so a
+// hint can read the server's explanation without repeating it in the error.
+func WithHTTPResponse(err error, status int, body []byte) error {
+	return &statusError{status: status, body: body, err: err}
+}
+
+// HTTPResponseBody returns the body WithHTTPResponse kept for err, or "".
+func HTTPResponseBody(err error) string {
+	for err != nil {
+		var statusErr *statusError
+		if !errors.As(err, &statusErr) {
+			return ""
+		}
+		if len(statusErr.body) > 0 {
+			return string(statusErr.body)
+		}
+		err = statusErr.err
+	}
+	return ""
+}
+
 // HTTPStatus returns the status code of the API response that caused err, or 0
 // when err did not come from an API response.
 func HTTPStatus(err error) int {
+	var statusErr *statusError
+	if errors.As(err, &statusErr) {
+		return statusErr.status
+	}
 	var httpErr *httpError
 	if errors.As(err, &httpErr) {
 		return httpErr.statusCode

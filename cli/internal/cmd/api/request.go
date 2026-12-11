@@ -110,7 +110,10 @@ func runRequest(c *client.Client, method, path, body, input string, params map[s
 		if err := json.Unmarshal(respBody, &data); err != nil {
 			return statusCode, fmt.Errorf("--jq needs JSON output, but the response is not JSON: %w", err)
 		}
-		return statusCode, output.RenderJQ(w, data, expr)
+		if err := output.RenderJQ(w, data, expr); err != nil {
+			return statusCode, err
+		}
+		return statusCode, responseError(statusCode, respBody)
 	}
 
 	// Pretty-print JSON if possible, otherwise print raw
@@ -124,7 +127,16 @@ func runRequest(c *client.Client, method, path, body, input string, params map[s
 		fmt.Fprintln(w)
 	}
 
-	return statusCode, nil
+	return statusCode, responseError(statusCode, respBody)
+}
+
+// responseError returns an error for an error status, keeping the body, which
+// was already printed, so hints can read the server's explanation.
+func responseError(statusCode int, body []byte) error {
+	if statusCode < 400 {
+		return nil
+	}
+	return client.WithHTTPResponse(fmt.Errorf("HTTP %d", statusCode), statusCode, body)
 }
 
 func resolveRequestBody(method, body, input string, params map[string]any) (io.Reader, error) {

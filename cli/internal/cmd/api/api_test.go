@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/langchain-ai/langsmith-go/cli/internal/client"
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
 	"github.com/langchain-ai/langsmith-go/cli/internal/output"
 )
@@ -295,5 +296,36 @@ func TestNewCmd_ErrorStatusSetsExitCode(t *testing.T) {
 				t.Errorf("exit code = %d, want %d (err: %v)", got, exitcode.NotFound, err)
 			}
 		})
+	}
+}
+
+// The plan limit hint reads the HTTP status from the returned error, so a raw
+// request that got a 402 must keep it.
+func TestNewCmd_ErrorKeepsHTTPStatus(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/openapi.json" {
+			_ = json.NewEncoder(w).Encode(map[string]any{"openapi": "3.1.0", "paths": map[string]any{}})
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusPaymentRequired)
+		_, _ = w.Write([]byte(`{"detail":"monthly trace limit reached"}`))
+	}))
+	defer ts.Close()
+
+	root := newTestRoot()
+	var out bytes.Buffer
+	root.SetOut(&out)
+	root.SetErr(&out)
+	root.SetArgs([]string{"api", "--api-key", "test-key", "--api-url", ts.URL, "playground/experiments", "-X", "POST", "--body", "{}"})
+	err := root.Execute()
+	if got := client.HTTPStatus(err); got != http.StatusPaymentRequired {
+		t.Errorf("HTTPStatus = %d, want 402 (err: %v)", got, err)
+	}
+	if got := exitcode.For(err); got != exitcode.Conflict {
+		t.Errorf("exit code = %d, want %d", got, exitcode.Conflict)
+	}
+	if got := client.HTTPResponseBody(err); !strings.Contains(got, "monthly trace limit reached") {
+		t.Errorf("HTTPResponseBody = %q, want the server's explanation", got)
 	}
 }

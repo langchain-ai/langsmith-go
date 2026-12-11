@@ -23,6 +23,7 @@ func Main(version, commit, date string) int {
 		var reported cmd.ReportedError
 		if !errors.As(err, &reported) {
 			fmt.Fprintln(os.Stderr, err.Error())
+			cmd.PrintPlanLimitHint(os.Stderr, err)
 		}
 		cmd.NoteFailedCommand(c)
 		return cmd.ExitCode(err)

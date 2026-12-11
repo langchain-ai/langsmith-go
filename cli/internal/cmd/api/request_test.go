@@ -182,11 +182,12 @@ func TestRunRequest_4xxPrintsBody(t *testing.T) {
 	var out bytes.Buffer
 	c := client.New("key", ts.URL)
 	code, err := runRequest(c, "GET", "sessions", "", "", nil, nil, false, &out, io.Discard)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
 	if code != 404 {
 		t.Errorf("expected 404, got %d", code)
+	}
+	// The body is printed, and also kept on the error for hints to read.
+	if client.HTTPStatus(err) != 404 || !strings.Contains(client.HTTPResponseBody(err), "not found") {
+		t.Errorf("err = %v, want an HTTP 404 error that keeps the body", err)
 	}
 	if !strings.Contains(out.String(), "not found") {
 		t.Errorf("expected error body in output, got %q", out.String())

@@ -603,6 +603,9 @@ func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest [
 		if hint := oldServerHint(cmd.Context(), opts, err); hint != "" {
 			fmt.Fprintln(cmd.ErrOrStderr(), "hint: "+hint)
 		}
+		if hint := planLimitHint(err, func() string { return opts.APIURL }); hint != "" {
+			fmt.Fprintln(cmd.ErrOrStderr(), "hint: "+hint)
+		}
 		showFeedbackHint(cmd)
 		exitGenerated(generatedExitCode(cmd.ErrOrStderr(), err, jq != "" || argsRequestJSON(rest)))
 		return nil

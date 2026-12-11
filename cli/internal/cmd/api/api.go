@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/langchain-ai/langsmith-go/cli/internal/client"
 	"github.com/langchain-ai/langsmith-go/cli/internal/cmdutil"
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
 	"github.com/spf13/cobra"
@@ -78,7 +79,7 @@ Make requests:
 				if err == nil {
 					err = fmt.Errorf("HTTP %d", statusCode)
 				}
-				return exitcode.WithCode(err, exitcode.FromHTTPStatus(statusCode))
+				return exitcode.WithCode(client.WithHTTPStatus(err, statusCode), exitcode.FromHTTPStatus(statusCode))
 			}
 			if err != nil {
 				return err

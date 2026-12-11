@@ -508,6 +508,7 @@ func ExitErrorf(format string, args ...any) {
 	for _, arg := range args {
 		if err, ok := arg.(error); ok {
 			fmt.Fprintln(os.Stderr, msg)
+			PrintPlanLimitHint(os.Stderr, err)
 			exitFailed(ExitCode(err))
 			return
 		}
