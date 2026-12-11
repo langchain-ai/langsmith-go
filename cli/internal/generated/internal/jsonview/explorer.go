@@ -158,7 +158,9 @@ func (tv *TableView) loadMoreData(raw bool) tea.Cmd {
 
 		obj := tv.iterator.Current()
 		var result gjson.Result
-		if jsonBytes, err := json.Marshal(obj); err != nil {
+		if rawJSON, ok := rawJSONOf(obj); ok {
+			result = gjson.Parse(rawJSON)
+		} else if jsonBytes, err := json.Marshal(obj); err != nil {
 			return err
 		} else {
 			result = gjson.ParseBytes(jsonBytes)

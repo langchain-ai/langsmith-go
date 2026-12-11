@@ -64,3 +64,24 @@ func TestMarshalItemsToJSONArray_WithoutHasRawJSON(t *testing.T) {
 	require.NoError(t, err)
 	require.JSONEq(t, `[{"id":1,"name":"alice"},{"id":2,"name":"bob"}]`, string(got))
 }
+
+type rawJSONIterator struct {
+	items []rawJSONItem
+	i     int
+}
+
+func (it *rawJSONIterator) Next() bool   { it.i++; return it.i <= len(it.items) }
+func (it *rawJSONIterator) Err() error   { return nil }
+func (it *rawJSONIterator) Current() any { return it.items[it.i-1] }
+
+func TestLoadMoreData_KeepsAPINulls(t *testing.T) {
+	t.Parallel()
+
+	tv, err := newTableView("", gjson.Parse(`[{"id":1,"limit":null}]`), false)
+	require.NoError(t, err)
+	tv.iterator = &rawJSONIterator{items: []rawJSONItem{{raw: `{"id":2,"limit":null}`}}}
+
+	require.Nil(t, tv.loadMoreData(false)())
+	require.Len(t, tv.rowData, 2)
+	require.JSONEq(t, `{"id":2,"limit":null}`, tv.rowData[1].Raw)
+}
