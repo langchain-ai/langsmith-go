@@ -76,7 +76,10 @@ func (r *AnnotationQueueItemService) Update(ctx context.Context, queueID string,
 // time; items with no start time are excluded when either bound is set.
 // direction=backward returns the page before the supplied cursor, or the last page
 // of the list when no cursor is given. Items in a page are always in list order;
-// use previous_cursor to keep going backward. open, waiting_on_others and
+// use previous_cursor to keep going backward. next_cursor marks the end of the
+// page; pass it with direction=forward to get the page after it. SDK auto-paging
+// sends next_cursor with your original direction, so to page backward, call list
+// once per page and pass previous_cursor. open, waiting_on_others and
 // needs_my_review list oldest first; needs_others_review and archived list newest
 // first, so their last page holds the oldest items. The response contains item
 // metadata only, not expanded run or thread payloads. status=open returns every
@@ -85,7 +88,7 @@ func (r *AnnotationQueueItemService) Update(ctx context.Context, queueID string,
 // needs_my_review, oldest first, including items dealt only to other reviewers.
 // status=archived returns items whose queue review requirements have been
 // satisfied, not merely items the caller personally marked completed.
-func (r *AnnotationQueueItemService) List(ctx context.Context, queueID string, query AnnotationQueueItemListParams, opts ...option.RequestOption) (res *pagination.ItemsCursorGetPagination[AnnotationQueueItemListResponse], err error) {
+func (r *AnnotationQueueItemService) List(ctx context.Context, queueID string, query AnnotationQueueItemListParams, opts ...option.RequestOption) (res *pagination.ItemsBidirectionalCursorGetPagination[AnnotationQueueItemListResponse], err error) {
 	var raw *http.Response
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
@@ -112,7 +115,10 @@ func (r *AnnotationQueueItemService) List(ctx context.Context, queueID string, q
 // time; items with no start time are excluded when either bound is set.
 // direction=backward returns the page before the supplied cursor, or the last page
 // of the list when no cursor is given. Items in a page are always in list order;
-// use previous_cursor to keep going backward. open, waiting_on_others and
+// use previous_cursor to keep going backward. next_cursor marks the end of the
+// page; pass it with direction=forward to get the page after it. SDK auto-paging
+// sends next_cursor with your original direction, so to page backward, call list
+// once per page and pass previous_cursor. open, waiting_on_others and
 // needs_my_review list oldest first; needs_others_review and archived list newest
 // first, so their last page holds the oldest items. The response contains item
 // metadata only, not expanded run or thread payloads. status=open returns every
@@ -121,8 +127,8 @@ func (r *AnnotationQueueItemService) List(ctx context.Context, queueID string, q
 // needs_my_review, oldest first, including items dealt only to other reviewers.
 // status=archived returns items whose queue review requirements have been
 // satisfied, not merely items the caller personally marked completed.
-func (r *AnnotationQueueItemService) ListAutoPaging(ctx context.Context, queueID string, query AnnotationQueueItemListParams, opts ...option.RequestOption) *pagination.ItemsCursorGetPaginationAutoPager[AnnotationQueueItemListResponse] {
-	return pagination.NewItemsCursorGetPaginationAutoPager(r.List(ctx, queueID, query, opts...))
+func (r *AnnotationQueueItemService) ListAutoPaging(ctx context.Context, queueID string, query AnnotationQueueItemListParams, opts ...option.RequestOption) *pagination.ItemsBidirectionalCursorGetPaginationAutoPager[AnnotationQueueItemListResponse] {
+	return pagination.NewItemsBidirectionalCursorGetPaginationAutoPager(r.List(ctx, queueID, query, opts...))
 }
 
 // Remove the final for one rubric key. The key's answer goes back to the
