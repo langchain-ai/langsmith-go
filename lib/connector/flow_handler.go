@@ -76,23 +76,19 @@ func (h *flowHandler) dispatch(ctx context.Context, stream net.Conn, flows *sync
 	if !h.tryAcquire() {
 		select {
 		case h.rejectionSlots <- struct{}{}:
-			flows.Add(1)
-			go func() {
-				defer flows.Done()
+			flows.Go(func() {
 				defer func() { <-h.rejectionSlots }()
 				_ = h.rejectAtCapacity(ctx, stream)
-			}()
+			})
 		default:
 			_ = stream.Close()
 		}
 		return
 	}
-	flows.Add(1)
-	go func() {
-		defer flows.Done()
+	flows.Go(func() {
 		defer h.release()
 		_ = h.handleAdmitted(ctx, stream, true)
-	}()
+	})
 }
 
 func (h *flowHandler) rejectAtCapacity(ctx context.Context, stream net.Conn) error {
@@ -346,13 +342,11 @@ func (h *flowHandler) dialTarget(ctx context.Context, target Target, destination
 // dialFailureHint names the fix for TLS failures an operator resolves in the
 // connector's own environment, or returns "" when the error speaks for itself.
 func dialFailureHint(err error) string {
-	var unknownAuthority x509.UnknownAuthorityError
-	if errors.As(err, &unknownAuthority) {
+	if _, ok := errors.AsType[x509.UnknownAuthorityError](err); ok {
 		return "the target's certificate is signed by a CA the connector does not trust; " +
 			"mount that CA and point SSL_CERT_FILE at it"
 	}
-	var hostname x509.HostnameError
-	if errors.As(err, &hostname) {
+	if _, ok := errors.AsType[x509.HostnameError](err); ok {
 		return "the target's certificate does not list the hostname in the target address"
 	}
 	return ""

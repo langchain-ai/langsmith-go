@@ -56,8 +56,7 @@ func TestSandboxErrorFromWSMessage(t *testing.T) {
 		ErrorType: "CommandTimeout",
 		Error:     "deadline exceeded",
 	}, "cmd-1")
-	var commandTimeout *SandboxCommandTimeoutError
-	if !errors.As(timeoutErr, &commandTimeout) {
+	if _, ok := errors.AsType[*SandboxCommandTimeoutError](timeoutErr); !ok {
 		t.Fatalf("expected SandboxCommandTimeoutError, got %T: %v", timeoutErr, timeoutErr)
 	}
 

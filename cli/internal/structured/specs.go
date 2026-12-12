@@ -158,8 +158,8 @@ func resolveRows(model any, path string) ([]any, error) {
 
 	value := reflect.ValueOf(model)
 	if path != "." {
-		parts := strings.Split(strings.TrimPrefix(path, "."), ".")
-		for _, part := range parts {
+		parts := strings.SplitSeq(strings.TrimPrefix(path, "."), ".")
+		for part := range parts {
 			if part == "" {
 				continue
 			}

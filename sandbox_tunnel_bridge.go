@@ -135,10 +135,7 @@ func (t *SandboxTunnel) ensureSession(ctx context.Context) (*yamuxSession, error
 			return session, nil
 		}
 		lastErr = err
-		delay := 500 * time.Millisecond << attempt
-		if delay > 8*time.Second {
-			delay = 8 * time.Second
-		}
+		delay := min(500*time.Millisecond<<attempt, 8*time.Second)
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()

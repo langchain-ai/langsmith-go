@@ -20,8 +20,7 @@ import (
 func Main(version, commit, date string) int {
 	rootCmd := cmd.NewRootCmd(version, fmt.Sprintf("%s (commit: %s, built: %s)", version, commit, date))
 	if c, err := rootCmd.ExecuteC(); err != nil {
-		var reported cmd.ReportedError
-		if !errors.As(err, &reported) {
+		if _, ok := errors.AsType[cmd.ReportedError](err); !ok {
 			fmt.Fprintln(os.Stderr, err.Error())
 			cmd.PrintPlanLimitHint(os.Stderr, err)
 		}

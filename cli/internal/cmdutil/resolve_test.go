@@ -486,9 +486,7 @@ func TestConcurrentClientsShareOneRefresh(t *testing.T) {
 	const commands = 6
 	var wg sync.WaitGroup
 	for range commands {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			c, err := GetClient(newTestCmd())
 			if err != nil {
 				t.Error(err)
@@ -497,7 +495,7 @@ func TestConcurrentClientsShareOneRefresh(t *testing.T) {
 			if err := c.RawGet(t.Context(), "/api/v1/ping", nil); err != nil {
 				t.Error(err)
 			}
-		}()
+		})
 	}
 	wg.Wait()
 

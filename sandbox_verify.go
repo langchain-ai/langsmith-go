@@ -514,12 +514,7 @@ func (v *SandboxTokenVerifier) verify(ctx context.Context, token string, lookup 
 }
 
 func anyAudience(auds []string, match func(string) bool) bool {
-	for _, aud := range auds {
-		if match(aud) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(auds, match)
 }
 
 func decodeSandboxTokenSegment(segment string, into any) error {

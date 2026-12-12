@@ -3,6 +3,7 @@ package models
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 
 	"github.com/google/uuid"
 )
@@ -64,9 +65,7 @@ func mergeInto(dst, src *SerializedOp) {
 		if dst.Attachments == nil {
 			dst.Attachments = make(map[string]Attachment, len(src.Attachments))
 		}
-		for k, v := range src.Attachments {
-			dst.Attachments[k] = v
-		}
+		maps.Copy(dst.Attachments, src.Attachments)
 	}
 }
 

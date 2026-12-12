@@ -707,7 +707,7 @@ func TestSetUsageAttributes(t *testing.T) {
 	span, _ := startTestSpan(t)
 	parentSpan, _ := startTestSpan(t)
 
-	usage := map[string]interface{}{
+	usage := map[string]any{
 		"input_tokens":                float64(100),
 		"output_tokens":               float64(50),
 		"cache_creation_input_tokens": float64(10),
@@ -751,7 +751,7 @@ func TestSetUsageAttributes_PropagatesTokensToParent(t *testing.T) {
 		t.Fatal("parent span is not ReadWriteSpan")
 	}
 
-	usage := map[string]interface{}{
+	usage := map[string]any{
 		"input_tokens":  float64(10),
 		"output_tokens": float64(5),
 	}
@@ -768,7 +768,7 @@ func TestSetUsageAttributes_PropagatesTokensToParent(t *testing.T) {
 func TestSetUsageAttributes_EmptyUsage(t *testing.T) {
 	span, _ := startTestSpan(t)
 	parentSpan, _ := startTestSpan(t)
-	setUsageAttributes(span, map[string]interface{}{}, parentSpan)
+	setUsageAttributes(span, map[string]any{}, parentSpan)
 
 	if _, ok := getAttr(span, "gen_ai.usage.input_tokens"); ok {
 		t.Error("should not set input_tokens for empty usage")
@@ -827,7 +827,7 @@ func TestSetUsageAttributes_AllTokenTypes(t *testing.T) {
 	parentSpan, _ := startTestSpan(t)
 
 	// Mirrors the full Anthropic Messages API usage object.
-	usage := map[string]interface{}{
+	usage := map[string]any{
 		"input_tokens":                float64(2095),
 		"output_tokens":               float64(503),
 		"cache_creation_input_tokens": float64(2051),
@@ -899,21 +899,21 @@ func TestSetUsageAttributes_AllTokenTypes(t *testing.T) {
 func TestBuildUsageMetadata(t *testing.T) {
 	tests := []struct {
 		name       string
-		usage      map[string]interface{}
+		usage      map[string]any
 		wantUM     map[string]any
 		wantInput  int64
 		wantOutput int64
 	}{
 		{
 			name:       "basic input/output only",
-			usage:      map[string]interface{}{"input_tokens": float64(10), "output_tokens": float64(5)},
+			usage:      map[string]any{"input_tokens": float64(10), "output_tokens": float64(5)},
 			wantUM:     map[string]any{"input_tokens": int64(10), "output_tokens": int64(5), "total_tokens": int64(15)},
 			wantInput:  10,
 			wantOutput: 5,
 		},
 		{
 			name: "cache total without TTL breakdown",
-			usage: map[string]interface{}{
+			usage: map[string]any{
 				"input_tokens": float64(100), "output_tokens": float64(50),
 				"cache_creation_input_tokens": float64(10), "cache_read_input_tokens": float64(5),
 			},
@@ -927,7 +927,7 @@ func TestBuildUsageMetadata(t *testing.T) {
 		},
 		{
 			name: "ephemeral breakdown omits cache_creation total",
-			usage: map[string]interface{}{
+			usage: map[string]any{
 				"input_tokens": float64(2095), "output_tokens": float64(503),
 				"cache_creation_input_tokens": float64(2051), "cache_read_input_tokens": float64(1800),
 				"cache_creation": map[string]any{
@@ -950,7 +950,7 @@ func TestBuildUsageMetadata(t *testing.T) {
 		},
 		{
 			name: "thinking maps to reasoning",
-			usage: map[string]interface{}{
+			usage: map[string]any{
 				"input_tokens": float64(10), "output_tokens": float64(64),
 				"output_tokens_details": map[string]any{"thinking_tokens": float64(40)},
 			},
@@ -963,7 +963,7 @@ func TestBuildUsageMetadata(t *testing.T) {
 		},
 		{
 			name:       "empty usage",
-			usage:      map[string]interface{}{},
+			usage:      map[string]any{},
 			wantUM:     map[string]any{},
 			wantInput:  0,
 			wantOutput: 0,

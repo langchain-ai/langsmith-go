@@ -178,10 +178,10 @@ func createBulkExamples(ctx context.Context, client *langsmith.Client, datasetID
 func buildExampleParams(datasetID string, ex exampleData) langsmith.ExampleNewParams {
 	return langsmith.ExampleNewParams{
 		DatasetID: langsmith.F(datasetID),
-		Inputs: langsmith.F(map[string]interface{}{
+		Inputs: langsmith.F(map[string]any{
 			"question": ex.question,
 		}),
-		Outputs: langsmith.F(map[string]interface{}{
+		Outputs: langsmith.F(map[string]any{
 			"answer": ex.answer,
 		}),
 	}
@@ -191,10 +191,10 @@ func buildExampleParams(datasetID string, ex exampleData) langsmith.ExampleNewPa
 func buildBulkExampleBody(datasetID string, ex exampleData) langsmith.ExampleBulkNewParamsBody {
 	return langsmith.ExampleBulkNewParamsBody{
 		DatasetID: langsmith.F(datasetID),
-		Inputs: langsmith.F(map[string]interface{}{
+		Inputs: langsmith.F(map[string]any{
 			"question": ex.question,
 		}),
-		Outputs: langsmith.F(map[string]interface{}{
+		Outputs: langsmith.F(map[string]any{
 			"answer": ex.answer,
 		}),
 	}

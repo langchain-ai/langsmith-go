@@ -280,8 +280,7 @@ var startSandboxCommandAttemptFn = startSandboxCommandAttempt
 
 // sandboxCommandStartRetryable reports whether a failed attempt left the command unstarted, and so can be re-issued.
 func sandboxCommandStartRetryable(err error) bool {
-	var connErr *SandboxConnectTimeoutError
-	if errors.As(err, &connErr) {
+	if _, ok := errors.AsType[*SandboxConnectTimeoutError](err); ok {
 		return true
 	}
 	var earlyClose *sandboxStreamEndedBeforeStartedError
@@ -314,8 +313,7 @@ func startSandboxCommandAttempt(ctx context.Context, dataplaneURL string, payloa
 	started, err := receiveSandboxWSMessage(ctx, ws)
 	if err != nil {
 		_ = ws.Close()
-		var connErr *SandboxConnectionError
-		if errors.As(err, &connErr) {
+		if connErr, ok := errors.AsType[*SandboxConnectionError](err); ok {
 			return nil, &sandboxStreamEndedBeforeStartedError{Message: connErr.Message}
 		}
 		return nil, err

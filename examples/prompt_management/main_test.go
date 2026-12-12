@@ -16,11 +16,11 @@ func TestChatPromptBuilderBuild(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	kwargs, ok := manifest["kwargs"].(map[string]interface{})
+	kwargs, ok := manifest["kwargs"].(map[string]any)
 	if !ok {
 		t.Fatal("expected kwargs in manifest")
 	}
-	messages, ok := kwargs["messages"].([]interface{})
+	messages, ok := kwargs["messages"].([]any)
 	if !ok {
 		t.Fatal("expected messages in kwargs")
 	}
@@ -55,7 +55,7 @@ func TestChatPromptBuilderExplicitVars(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	kwargs := manifest["kwargs"].(map[string]interface{})
+	kwargs := manifest["kwargs"].(map[string]any)
 	vars := kwargs["input_variables"].([]string)
 	if len(vars) != 2 {
 		t.Errorf("expected 2 explicit vars, got %d", len(vars))
@@ -92,27 +92,27 @@ func TestExtractVariablesFromTemplate(t *testing.T) {
 func TestGetMessageType(t *testing.T) {
 	tests := []struct {
 		name     string
-		message  map[string]interface{}
+		message  map[string]any
 		expected string
 	}{
 		{
 			"system message",
-			map[string]interface{}{"id": []interface{}{"langchain_core", "prompts", "chat", "SystemMessagePromptTemplate"}},
+			map[string]any{"id": []any{"langchain_core", "prompts", "chat", "SystemMessagePromptTemplate"}},
 			"system",
 		},
 		{
 			"AI message",
-			map[string]interface{}{"id": []interface{}{"langchain_core", "prompts", "chat", "AIMessagePromptTemplate"}},
+			map[string]any{"id": []any{"langchain_core", "prompts", "chat", "AIMessagePromptTemplate"}},
 			"assistant",
 		},
 		{
 			"human message",
-			map[string]interface{}{"id": []interface{}{"langchain_core", "prompts", "chat", "HumanMessagePromptTemplate"}},
+			map[string]any{"id": []any{"langchain_core", "prompts", "chat", "HumanMessagePromptTemplate"}},
 			"user",
 		},
 		{
 			"no id",
-			map[string]interface{}{},
+			map[string]any{},
 			"user",
 		},
 	}
@@ -146,14 +146,14 @@ func TestExtractOwner(t *testing.T) {
 }
 
 func TestExtractPromptContent(t *testing.T) {
-	manifest := map[string]interface{}{
-		"kwargs": map[string]interface{}{
-			"messages": []interface{}{
-				map[string]interface{}{
-					"id": []interface{}{"langchain_core", "prompts", "chat", "SystemMessagePromptTemplate"},
-					"kwargs": map[string]interface{}{
-						"prompt": map[string]interface{}{
-							"kwargs": map[string]interface{}{
+	manifest := map[string]any{
+		"kwargs": map[string]any{
+			"messages": []any{
+				map[string]any{
+					"id": []any{"langchain_core", "prompts", "chat", "SystemMessagePromptTemplate"},
+					"kwargs": map[string]any{
+						"prompt": map[string]any{
+							"kwargs": map[string]any{
 								"template": "You are helpful.",
 							},
 						},
@@ -169,7 +169,7 @@ func TestExtractPromptContent(t *testing.T) {
 }
 
 func TestExtractPromptContentInvalid(t *testing.T) {
-	content := extractPromptContent(map[string]interface{}{})
+	content := extractPromptContent(map[string]any{})
 	if content != "Unable to parse prompt content" {
 		t.Errorf("expected fallback message, got: %q", content)
 	}

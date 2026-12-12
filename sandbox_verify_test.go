@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -94,9 +95,7 @@ func callbackTestBody(t *testing.T, overrides map[string]any) []byte {
 			"organization_id": "1bb652ad-e88f-48e8-87d3-60b551a777a3", "ls_user_id": "6f212209-4157-4e51-bf40-187513192ee6",
 		},
 	}
-	for k, v := range overrides {
-		payload[k] = v
-	}
+	maps.Copy(payload, overrides)
 	body, err := json.Marshal(payload)
 	require.NoError(t, err)
 	return body

@@ -25,8 +25,8 @@ func TestGetTestCases(t *testing.T) {
 
 func TestGenerateExampleID_Deterministic(t *testing.T) {
 	dsID := "550e8400-e29b-41d4-a716-446655440000"
-	input := map[string]interface{}{"question": "test"}
-	output := map[string]interface{}{"answer": "test"}
+	input := map[string]any{"question": "test"}
+	output := map[string]any{"answer": "test"}
 
 	id1, err := generateExampleID(dsID, input, output)
 	if err != nil {
@@ -42,8 +42,8 @@ func TestGenerateExampleID_Deterministic(t *testing.T) {
 }
 
 func TestGenerateExampleID_InvalidDatasetID(t *testing.T) {
-	input := map[string]interface{}{"q": "a"}
-	output := map[string]interface{}{"a": "1"}
+	input := map[string]any{"q": "a"}
+	output := map[string]any{"a": "1"}
 
 	id, err := generateExampleID("not-a-uuid", input, output)
 	if err != nil {

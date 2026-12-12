@@ -26,6 +26,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"strings"
 
@@ -429,9 +430,7 @@ func (b *contentBlock) setDefaultType(blockType string) {
 // message returns the block in the shape a non-streaming response carries it.
 func (b *contentBlock) message() map[string]any {
 	out := make(map[string]any, len(b.fields)+1)
-	for k, v := range b.fields {
-		out[k] = v
-	}
+	maps.Copy(out, b.fields)
 	if b.hasText {
 		out["text"] = b.text.String()
 	}
@@ -505,9 +504,7 @@ func (a *anthropicStreamAccumulator) feed(chunk map[string]any) {
 	case "message_start":
 		if message, ok := chunk["message"].(map[string]any); ok {
 			if curUsage, ok := message["usage"].(map[string]any); ok {
-				for k, v := range curUsage {
-					a.usage[k] = v
-				}
+				maps.Copy(a.usage, curUsage)
 			}
 			if model, ok := message["model"].(string); ok {
 				a.model = model
@@ -562,9 +559,7 @@ func (a *anthropicStreamAccumulator) feed(chunk map[string]any) {
 
 	case "message_delta":
 		if curUsage, ok := chunk["usage"].(map[string]any); ok {
-			for k, v := range curUsage {
-				a.usage[k] = v
-			}
+			maps.Copy(a.usage, curUsage)
 		}
 		if delta, ok := chunk["delta"].(map[string]any); ok {
 			if stopReason, ok := delta["stop_reason"].(string); ok && stopReason != "" {
@@ -622,7 +617,7 @@ func extractStreamingResponseAttributes(span trace.Span, data []byte, parentSpan
 // extractResponseAttributes extracts attributes from Anthropic response body.
 // withoutContent skips gen_ai.completion.
 func extractResponseAttributes(span trace.Span, body []byte, parentSpan trace.Span, withoutContent bool) {
-	var resp map[string]interface{}
+	var resp map[string]any
 	if err := json.Unmarshal(body, &resp); err != nil {
 		return
 	}
@@ -633,7 +628,7 @@ func extractResponseAttributes(span trace.Span, body []byte, parentSpan trace.Sp
 	}
 
 	// Extract usage
-	if usage, ok := resp["usage"].(map[string]interface{}); ok {
+	if usage, ok := resp["usage"].(map[string]any); ok {
 		setUsageAttributes(span, usage, parentSpan)
 	}
 
@@ -677,19 +672,19 @@ func extractResponseAttributes(span trace.Span, body []byte, parentSpan trace.Sp
 //
 // Only token-count fields map into usage_metadata; non-token fields
 // (server_tool_use, service_tier, inference_geo, speed) are handled by the caller.
-func buildUsageMetadata(usage map[string]interface{}) (usageMetadata map[string]any, totalInput, outputTokens int64) {
+func buildUsageMetadata(usage map[string]any) (usageMetadata map[string]any, totalInput, outputTokens int64) {
 	// getInt reads a token count, defaulting to 0 when the field is absent.
 	// Anthropic omits zero-valued usage fields, and both the streaming and
 	// non-streaming paths decode JSON numbers as float64, so a missing/0 field
 	// are equivalent here — every emission below is guarded by a > 0 check.
-	getInt := func(m map[string]interface{}, key string) int64 {
+	getInt := func(m map[string]any, key string) int64 {
 		if v, ok := m[key].(float64); ok {
 			return int64(v)
 		}
 		return 0
 	}
-	getNested := func(key string) map[string]interface{} {
-		if m, ok := usage[key].(map[string]interface{}); ok {
+	getNested := func(key string) map[string]any {
+		if m, ok := usage[key].(map[string]any); ok {
 			return m
 		}
 		return nil
@@ -763,7 +758,7 @@ func buildUsageMetadata(usage map[string]interface{}) (usageMetadata map[string]
 // cost-driving path) plus the flat gen_ai.usage.* attributes that
 // Thread-list aggregation reads from root spans. Non-token usage fields are
 // recorded as run metadata.
-func setUsageAttributes(span trace.Span, usage map[string]interface{}, parentSpan trace.Span) {
+func setUsageAttributes(span trace.Span, usage map[string]any, parentSpan trace.Span) {
 	usageMetadata, totalInput, outputTokens := buildUsageMetadata(usage)
 	totalTokens := totalInput + outputTokens
 
@@ -795,7 +790,7 @@ func setUsageAttributes(span trace.Span, usage map[string]interface{}, parentSpa
 	// These are request counts (server_tool_use) and price modifiers
 	// (service_tier, inference_geo, speed), not token counts, so they go in
 	// metadata. Putting them in usage_metadata token details would corrupt cost math.
-	if stu, ok := usage["server_tool_use"].(map[string]interface{}); ok {
+	if stu, ok := usage["server_tool_use"].(map[string]any); ok {
 		for k, raw := range stu {
 			if v, ok := raw.(float64); ok && v > 0 {
 				span.SetAttributes(attribute.Int64(genaiattr.ServerToolUseMetadataKeyPrefix+k, int64(v)))

@@ -397,8 +397,7 @@ func runAPIKeyCmd(ctx context.Context, command string) (string, error) {
 	defer cancel()
 	out, err := shellCommand(ctx, command).Output()
 	if err != nil {
-		var exitErr *exec.ExitError
-		if errors.As(err, &exitErr) {
+		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
 			if stderr := lastLine(exitErr.Stderr); stderr != "" {
 				return "", fmt.Errorf("%w: %s", err, stderr)
 			}

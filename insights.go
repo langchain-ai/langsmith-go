@@ -41,16 +41,16 @@ type InsightsReportResult struct {
 	StartTime *time.Time
 	EndTime   *time.Time
 	ConfigID  string
-	Metadata  map[string]interface{}
+	Metadata  map[string]any
 	Shape     map[string]int64
 	Error     string
 	Clusters  []SessionInsightGetJobResponseCluster
 	Report    *SessionInsightGetJobResponseReport
-	Runs      []map[string]interface{}
+	Runs      []map[string]any
 }
 
 type GenerateInsightsParams struct {
-	ChatHistories   [][]map[string]interface{}
+	ChatHistories   [][]map[string]any
 	Instructions    string
 	Name            string
 	Model           string
@@ -248,9 +248,9 @@ func (r *Client) GetInsightsReport(ctx context.Context, params GetInsightsReport
 	return result, nil
 }
 
-func (r *Client) fetchAllInsightsRuns(ctx context.Context, projectID, jobID, clusterID string, opts ...option.RequestOption) ([]map[string]interface{}, error) {
+func (r *Client) fetchAllInsightsRuns(ctx context.Context, projectID, jobID, clusterID string, opts ...option.RequestOption) ([]map[string]any, error) {
 	const pageSize = 100
-	var all []map[string]interface{}
+	var all []map[string]any
 
 	for offset := int64(0); ; offset += pageSize {
 		q := SessionInsightGetRunsParams{
@@ -275,7 +275,7 @@ func (r *Client) fetchAllInsightsRuns(ctx context.Context, projectID, jobID, clu
 	return all, nil
 }
 
-func (r *Client) ingestInsightsRuns(ctx context.Context, chatHistories [][]map[string]interface{}, name string, opts ...option.RequestOption) (*TracerSessionWithoutVirtualFields, error) {
+func (r *Client) ingestInsightsRuns(ctx context.Context, chatHistories [][]map[string]any, name string, opts ...option.RequestOption) (*TracerSessionWithoutVirtualFields, error) {
 	if len(chatHistories) > maxInsightsChatHistories {
 		fmt.Printf("langsmith: warning: can only generate insights over %d items; truncating to first %d\n",
 			maxInsightsChatHistories, maxInsightsChatHistories)
@@ -299,7 +299,7 @@ func (r *Client) ingestInsightsRuns(ctx context.Context, chatHistories [][]map[s
 	runs := make([]RunIngestParam, 0, len(chatHistories))
 	for _, history := range chatHistories {
 		runID := uuid.New().String()
-		inputs := map[string]interface{}{}
+		inputs := map[string]any{}
 		if len(history) > 0 {
 			inputs["messages"] = history[:1]
 		}
@@ -308,7 +308,7 @@ func (r *Client) ingestInsightsRuns(ctx context.Context, chatHistories [][]map[s
 			Name:        F("trace"),
 			RunType:     F(RunIngestRunTypeChain),
 			Inputs:      F(inputs),
-			Outputs:     F(map[string]interface{}{"messages": history}),
+			Outputs:     F(map[string]any{"messages": history}),
 			SessionID:   F(project.ID),
 			TraceID:     F(runID),
 			DottedOrder: F(timePrefix + runID),

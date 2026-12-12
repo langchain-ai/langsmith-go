@@ -25,10 +25,7 @@ type DrainConfig struct {
 // DefaultDrainConfig returns production-grade defaults.
 // MaxWorkers is capped to min(GOMAXPROCS, 32).
 func DefaultDrainConfig() DrainConfig {
-	maxWorkers := runtime.GOMAXPROCS(0)
-	if maxWorkers > 32 {
-		maxWorkers = 32
-	}
+	maxWorkers := min(runtime.GOMAXPROCS(0), 32)
 	return DrainConfig{
 		MaxBatchSize:  100,
 		MaxBatchBytes: 20 * 1024 * 1024, // 20 MiB

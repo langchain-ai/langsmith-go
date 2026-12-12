@@ -688,8 +688,7 @@ func TestProfileAuthUsesUnexpiredTokenWhenRefreshLockIsBusy(t *testing.T) {
 			defer cancel()
 			got, err := auth.currentProfile(ctx)
 			if tc.wantErr {
-				var authErr *ProfileAuthError
-				if !errors.As(err, &authErr) {
+				if _, ok := errors.AsType[*ProfileAuthError](err); !ok {
 					t.Fatalf("expected profile auth error, got %v", err)
 				}
 			} else {

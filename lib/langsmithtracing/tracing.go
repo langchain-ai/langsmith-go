@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"maps"
 	"math/rand/v2"
 	"net/http"
 	"strings"
@@ -529,19 +530,13 @@ func (c *TracingClient) shouldSampleUpdate(id, traceID uuid.UUID) bool {
 
 func mergeRuntimeEnv(extra map[string]any, mergeEnvMetadata bool) map[string]any {
 	result := make(map[string]any, len(extra)+2)
-	for k, v := range extra {
-		result[k] = v
-	}
+	maps.Copy(result, extra)
 
 	baseRuntime := env.RuntimeEnvironment()
 	userRuntime, _ := result["runtime"].(map[string]any)
 	runtime := make(map[string]any, len(baseRuntime)+len(userRuntime))
-	for k, v := range baseRuntime {
-		runtime[k] = v
-	}
-	for k, v := range userRuntime {
-		runtime[k] = v
-	}
+	maps.Copy(runtime, baseRuntime)
+	maps.Copy(runtime, userRuntime)
 	result["runtime"] = runtime
 
 	var envMeta map[string]any
@@ -553,12 +548,8 @@ func mergeRuntimeEnv(extra map[string]any, mergeEnvMetadata bool) map[string]any
 	if len(envMeta) > 0 {
 		oldMeta, _ := result["metadata"].(map[string]any)
 		metadata := make(map[string]any, len(envMeta)+len(oldMeta))
-		for k, v := range envMeta {
-			metadata[k] = v
-		}
-		for k, v := range oldMeta {
-			metadata[k] = v
-		}
+		maps.Copy(metadata, envMeta)
+		maps.Copy(metadata, oldMeta)
 		result["metadata"] = metadata
 	}
 

@@ -228,10 +228,10 @@ func createWeatherToolDefinition() openai.FunctionDefinition {
 	return openai.FunctionDefinition{
 		Name:        "get_weather",
 		Description: "Get the current weather for a given location",
-		Parameters: map[string]interface{}{
+		Parameters: map[string]any{
 			"type": "object",
-			"properties": map[string]interface{}{
-				"location": map[string]interface{}{
+			"properties": map[string]any{
+				"location": map[string]any{
 					"type":        "string",
 					"description": "The city and state, e.g., San Francisco, CA",
 				},
@@ -397,7 +397,7 @@ func buildPromptText(messages []openai.ChatCompletionMessage) string {
 
 // executeTool simulates executing a tool based on its name and arguments.
 func executeTool(toolName, arguments string) string {
-	var args map[string]interface{}
+	var args map[string]any
 	if err := json.Unmarshal([]byte(arguments), &args); err != nil {
 		return fmt.Sprintf(`{"error": "Failed to parse arguments: %s"}`, err.Error())
 	}
@@ -415,13 +415,13 @@ func executeTool(toolName, arguments string) string {
 }
 
 // executeWeatherTool simulates a weather API call.
-func executeWeatherTool(args map[string]interface{}) string {
+func executeWeatherTool(args map[string]any) string {
 	location := "unknown"
 	if loc, ok := args["location"].(string); ok {
 		location = loc
 	}
 
-	result := map[string]interface{}{
+	result := map[string]any{
 		"location":    location,
 		"temperature": "18°C",
 		"condition":   "Partly Cloudy",

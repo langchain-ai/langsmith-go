@@ -35,12 +35,12 @@ import (
 
 // ExperimentResult represents a single experiment result with input, reference output, and actual output.
 type ExperimentResult struct {
-	Input           map[string]interface{} `json:"input"`
-	ReferenceOutput map[string]interface{} `json:"reference_output"`
-	ActualOutput    map[string]interface{} `json:"actual_output"`
-	StartTime       time.Time              `json:"start_time"`
-	EndTime         time.Time              `json:"end_time"`
-	Metadata        map[string]interface{} `json:"metadata"`
+	Input           map[string]any `json:"input"`
+	ReferenceOutput map[string]any `json:"reference_output"`
+	ActualOutput    map[string]any `json:"actual_output"`
+	StartTime       time.Time      `json:"start_time"`
+	EndTime         time.Time      `json:"end_time"`
+	Metadata        map[string]any `json:"metadata"`
 }
 
 func main() {
@@ -127,18 +127,18 @@ func defineExperimentResults() []ExperimentResult {
 	now := time.Now()
 	return []ExperimentResult{
 		{
-			Input: map[string]interface{}{
+			Input: map[string]any{
 				"question": "What is the capital of France?",
 			},
-			ReferenceOutput: map[string]interface{}{
+			ReferenceOutput: map[string]any{
 				"answer": "Paris",
 			},
-			ActualOutput: map[string]interface{}{
+			ActualOutput: map[string]any{
 				"answer": "The capital of France is Marseille.",
 			},
 			StartTime: now.Add(-10 * time.Second),
 			EndTime:   now.Add(-8 * time.Second),
-			Metadata: map[string]interface{}{
+			Metadata: map[string]any{
 				"model":       "gpt-4",
 				"temperature": 0.7,
 				"tokens":      25,
@@ -146,18 +146,18 @@ func defineExperimentResults() []ExperimentResult {
 			},
 		},
 		{
-			Input: map[string]interface{}{
+			Input: map[string]any{
 				"question": "What is 2 + 2?",
 			},
-			ReferenceOutput: map[string]interface{}{
+			ReferenceOutput: map[string]any{
 				"answer": "4",
 			},
-			ActualOutput: map[string]interface{}{
+			ActualOutput: map[string]any{
 				"answer": "2 + 2 equals 4",
 			},
 			StartTime: now.Add(-8 * time.Second),
 			EndTime:   now.Add(-7 * time.Second),
-			Metadata: map[string]interface{}{
+			Metadata: map[string]any{
 				"model":       "gpt-4",
 				"temperature": 0.7,
 				"tokens":      18,
@@ -165,18 +165,18 @@ func defineExperimentResults() []ExperimentResult {
 			},
 		},
 		{
-			Input: map[string]interface{}{
+			Input: map[string]any{
 				"question": "Who wrote Romeo and Juliet?",
 			},
-			ReferenceOutput: map[string]interface{}{
+			ReferenceOutput: map[string]any{
 				"answer": "William Shakespeare",
 			},
-			ActualOutput: map[string]interface{}{
+			ActualOutput: map[string]any{
 				"answer": "Romeo and Juliet was written by William Shakespeare.",
 			},
 			StartTime: now.Add(-7 * time.Second),
 			EndTime:   now.Add(-5 * time.Second),
-			Metadata: map[string]interface{}{
+			Metadata: map[string]any{
 				"model":       "gpt-4",
 				"temperature": 0.7,
 				"tokens":      22,
@@ -184,18 +184,18 @@ func defineExperimentResults() []ExperimentResult {
 			},
 		},
 		{
-			Input: map[string]interface{}{
+			Input: map[string]any{
 				"question": "What is the largest planet in our solar system?",
 			},
-			ReferenceOutput: map[string]interface{}{
+			ReferenceOutput: map[string]any{
 				"answer": "Jupiter",
 			},
-			ActualOutput: map[string]interface{}{
+			ActualOutput: map[string]any{
 				"answer": "Jupiter is the largest planet in our solar system.",
 			},
 			StartTime: now.Add(-5 * time.Second),
 			EndTime:   now.Add(-3 * time.Second),
-			Metadata: map[string]interface{}{
+			Metadata: map[string]any{
 				"model":       "gpt-4",
 				"temperature": 0.7,
 				"tokens":      20,
@@ -234,7 +234,7 @@ func getOrCreateDataset(ctx context.Context, client *langsmith.Client, datasetNa
 
 // generateExampleID generates a deterministic UUID v5 based on dataset ID, input, and reference output.
 // This ensures idempotent example creation. UUID v5 uses SHA-1 hashing with a namespace UUID.
-func generateExampleID(datasetID string, input, referenceOutput map[string]interface{}) (string, error) {
+func generateExampleID(datasetID string, input, referenceOutput map[string]any) (string, error) {
 	inputJSON, err := json.Marshal(input)
 	if err != nil {
 		return "", fmt.Errorf("marshaling input: %w", err)

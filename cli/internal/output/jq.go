@@ -29,8 +29,7 @@ func JQ() string { return activeJQ }
 func CompileJQ(expr string) (*gojq.Code, error) {
 	query, err := gojq.Parse(expr)
 	if err != nil {
-		var e *gojq.ParseError
-		if errors.As(err, &e) {
+		if e, ok := errors.AsType[*gojq.ParseError](err); ok {
 			str, line, column := jqLineColumn(expr, e.Offset-len(e.Token))
 			return nil, fmt.Errorf("failed to parse jq expression (line %d, column %d)\n    %s\n    %*c  %w", line, column, str, column, '^', err)
 		}

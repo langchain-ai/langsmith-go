@@ -93,8 +93,7 @@ func TestSandboxCommandWrapperRejectsMissingDataplaneURL(t *testing.T) {
 	}
 
 	_, err := sandbox.Run(context.Background(), SandboxBoxRunParams{Command: String("echo ok")})
-	var notConfigured *SandboxDataplaneNotConfiguredError
-	if !errors.As(err, &notConfigured) {
+	if _, ok := errors.AsType[*SandboxDataplaneNotConfiguredError](err); !ok {
 		t.Fatalf("expected SandboxDataplaneNotConfiguredError, got %T: %v", err, err)
 	}
 }

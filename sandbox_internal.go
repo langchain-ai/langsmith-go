@@ -125,8 +125,7 @@ func dialSandboxWebSocketURL(ctx context.Context, wsURL string, connectTimeout t
 			if errors.As(cause, &dialErr) && dialErr.Err != nil {
 				cause = dialErr.Err
 			}
-			var protoErr *websocket.ProtocolError
-			if errors.As(cause, &protoErr) {
+			if _, ok := errors.AsType[*websocket.ProtocolError](cause); ok {
 				return nil, &SandboxConnectionError{Message: msg}
 			}
 			return nil, &SandboxConnectTimeoutError{Message: msg}

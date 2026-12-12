@@ -273,7 +273,7 @@ func validateOriginAuthority(authority string) error {
 	if len(host) > 253 || host != strings.ToLower(host) || strings.HasSuffix(host, ".") {
 		return invalidProtocolField("origin_authority")
 	}
-	for _, label := range strings.Split(host, ".") {
+	for label := range strings.SplitSeq(host, ".") {
 		if len(label) == 0 || len(label) > 63 || !isAlphaNumeric(label[0]) ||
 			!isAlphaNumeric(label[len(label)-1]) {
 			return invalidProtocolField("origin_authority")

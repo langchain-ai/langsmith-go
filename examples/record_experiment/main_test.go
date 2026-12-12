@@ -32,8 +32,8 @@ func TestDefineExperimentResults(t *testing.T) {
 
 func TestGenerateExampleID_Deterministic(t *testing.T) {
 	dsID := "550e8400-e29b-41d4-a716-446655440000"
-	input := map[string]interface{}{"question": "test"}
-	output := map[string]interface{}{"answer": "test"}
+	input := map[string]any{"question": "test"}
+	output := map[string]any{"answer": "test"}
 
 	id1, err := generateExampleID(dsID, input, output)
 	if err != nil {
@@ -51,8 +51,8 @@ func TestGenerateExampleID_Deterministic(t *testing.T) {
 func TestGenerateExampleID_DifferentInputsDifferentIDs(t *testing.T) {
 	dsID := "550e8400-e29b-41d4-a716-446655440000"
 
-	id1, _ := generateExampleID(dsID, map[string]interface{}{"q": "a"}, map[string]interface{}{"a": "1"})
-	id2, _ := generateExampleID(dsID, map[string]interface{}{"q": "b"}, map[string]interface{}{"a": "2"})
+	id1, _ := generateExampleID(dsID, map[string]any{"q": "a"}, map[string]any{"a": "1"})
+	id2, _ := generateExampleID(dsID, map[string]any{"q": "b"}, map[string]any{"a": "2"})
 	if id1 == id2 {
 		t.Error("different inputs should produce different IDs")
 	}

@@ -250,12 +250,12 @@ func (b *ChatPromptBuilder) InputVariables(variables ...string) *ChatPromptBuild
 }
 
 // Build creates the prompt manifest compatible with LangSmith.
-func (b *ChatPromptBuilder) Build() (map[string]interface{}, error) {
+func (b *ChatPromptBuilder) Build() (map[string]any, error) {
 	if len(b.messages) == 0 {
 		return nil, errors.New("at least one message is required")
 	}
 
-	manifestMessages := make([]interface{}, 0, len(b.messages))
+	manifestMessages := make([]any, 0, len(b.messages))
 	for _, msg := range b.messages {
 		manifestMessages = append(manifestMessages, msg.toManifest())
 	}
@@ -275,11 +275,11 @@ func (b *ChatPromptBuilder) Build() (map[string]interface{}, error) {
 		}
 	}
 
-	return map[string]interface{}{
+	return map[string]any{
 		"lc":   1,
 		"type": "constructor",
 		"id":   []string{"langchain_core", "prompts", "chat", "ChatPromptTemplate"},
-		"kwargs": map[string]interface{}{
+		"kwargs": map[string]any{
 			"input_variables": finalInputVariables,
 			"messages":        manifestMessages,
 		},
@@ -306,7 +306,7 @@ func extractVariablesFromTemplate(template string) []string {
 }
 
 // toManifest converts a Message to its manifest representation.
-func (m Message) toManifest() map[string]interface{} {
+func (m Message) toManifest() map[string]any {
 	var className string
 	switch m.Type {
 	case MessageTypeSystem:
@@ -317,27 +317,27 @@ func (m Message) toManifest() map[string]interface{} {
 		className = "HumanMessagePromptTemplate"
 	}
 
-	promptTemplate := map[string]interface{}{
+	promptTemplate := map[string]any{
 		"lc":   1,
 		"type": "constructor",
 		"id":   []string{"langchain_core", "prompts", "prompt", "PromptTemplate"},
-		"kwargs": map[string]interface{}{
+		"kwargs": map[string]any{
 			"template": m.Template,
 		},
 	}
 
-	return map[string]interface{}{
+	return map[string]any{
 		"lc":   1,
 		"type": "constructor",
 		"id":   []string{"langchain_core", "prompts", "chat", className},
-		"kwargs": map[string]interface{}{
+		"kwargs": map[string]any{
 			"prompt": promptTemplate,
 		},
 	}
 }
 
 // getMessageType determines message type from the message object's id field.
-func getMessageType(message map[string]interface{}) string {
+func getMessageType(message map[string]any) string {
 	idObj, ok := message["id"]
 	if !ok {
 		return "user"
@@ -345,7 +345,7 @@ func getMessageType(message map[string]interface{}) string {
 
 	var className string
 	switch v := idObj.(type) {
-	case []interface{}:
+	case []any:
 		if len(v) > 0 {
 			if str, ok := v[len(v)-1].(string); ok {
 				className = str
@@ -416,7 +416,7 @@ func createCommit(ctx context.Context, client *langsmith.Client, promptName, own
 		return fmt.Errorf("building manifest: %w", err)
 	}
 
-	params := map[string]interface{}{
+	params := map[string]any{
 		"manifest": manifest,
 	}
 	if parentCommit != "" {
@@ -424,7 +424,7 @@ func createCommit(ctx context.Context, client *langsmith.Client, promptName, own
 	}
 
 	path := fmt.Sprintf("api/v1/commits/%s/%s", owner, promptName)
-	var createResp interface{}
+	var createResp any
 	if err := client.Post(ctx, path, params, &createResp); err != nil {
 		return fmt.Errorf("posting commit: %w", err)
 	}
@@ -434,8 +434,8 @@ func createCommit(ctx context.Context, client *langsmith.Client, promptName, own
 }
 
 // extractPromptContent extracts prompt content from a manifest for display (shows all messages).
-func extractPromptContent(manifest map[string]interface{}) string {
-	kwargs, ok := manifest["kwargs"].(map[string]interface{})
+func extractPromptContent(manifest map[string]any) string {
+	kwargs, ok := manifest["kwargs"].(map[string]any)
 	if !ok {
 		return "Unable to parse prompt content"
 	}
@@ -445,29 +445,29 @@ func extractPromptContent(manifest map[string]interface{}) string {
 		return "Unable to parse prompt content"
 	}
 
-	messages, ok := messagesObj.([]interface{})
+	messages, ok := messagesObj.([]any)
 	if !ok {
 		return "Unable to parse prompt content"
 	}
 
 	parts := make([]string, 0, len(messages))
 	for i, messageObj := range messages {
-		message, ok := messageObj.(map[string]interface{})
+		message, ok := messageObj.(map[string]any)
 		if !ok {
 			continue
 		}
 
-		msgKwargs, ok := message["kwargs"].(map[string]interface{})
+		msgKwargs, ok := message["kwargs"].(map[string]any)
 		if !ok {
 			continue
 		}
 
-		prompt, ok := msgKwargs["prompt"].(map[string]interface{})
+		prompt, ok := msgKwargs["prompt"].(map[string]any)
 		if !ok {
 			continue
 		}
 
-		promptKwargs, ok := prompt["kwargs"].(map[string]interface{})
+		promptKwargs, ok := prompt["kwargs"].(map[string]any)
 		if !ok {
 			continue
 		}

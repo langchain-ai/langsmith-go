@@ -23,7 +23,7 @@ func TestCreateWeatherToolDefinition(t *testing.T) {
 
 func TestExecuteToolWeather(t *testing.T) {
 	result := executeTool("get_weather", `{"location":"Paris"}`)
-	var parsed map[string]interface{}
+	var parsed map[string]any
 	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
 		t.Fatalf("result is not valid JSON: %v", err)
 	}

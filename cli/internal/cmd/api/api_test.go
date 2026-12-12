@@ -215,9 +215,9 @@ func TestNewCmd_PrintsNonJSONErrorBody(t *testing.T) {
 }
 
 func TestNewCmd_RetriesRetryableStatus(t *testing.T) {
-	var attempts int32
+	var attempts atomic.Int32
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if atomic.AddInt32(&attempts, 1) == 1 {
+		if attempts.Add(1) == 1 {
 			w.WriteHeader(http.StatusTooManyRequests)
 			_, _ = w.Write([]byte(`{"detail":"slow down"}`))
 			return
@@ -235,7 +235,7 @@ func TestNewCmd_RetriesRetryableStatus(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if got := atomic.LoadInt32(&attempts); got < 2 {
+	if got := attempts.Load(); got < 2 {
 		t.Fatalf("server saw %d attempt(s); a 429 should have been retried", got)
 	}
 	if !strings.Contains(out.String(), `"ok"`) {

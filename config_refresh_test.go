@@ -383,15 +383,13 @@ func TestAuthHeadersConcurrentClientsRotateOnce(t *testing.T) {
 	var wg sync.WaitGroup
 	errs := make(chan error, callers)
 	for range callers {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			headers, err := NewClient().AuthHeaders(context.Background())
 			if got := headers.Get("Authorization"); err == nil && got != "Bearer new-access-token" {
 				err = errors.New("unexpected authorization " + got)
 			}
 			errs <- err
-		}()
+		})
 	}
 	wg.Wait()
 	close(errs)

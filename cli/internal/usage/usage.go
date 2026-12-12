@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"time"
 
@@ -147,10 +148,8 @@ func invokedName(c *cobra.Command, args []string) string {
 		return name
 	}
 	for _, alias := range c.Aliases {
-		for _, arg := range args {
-			if arg == alias {
-				return alias
-			}
+		if slices.Contains(args, alias) {
+			return alias
 		}
 	}
 	return c.Name()

@@ -37,7 +37,7 @@ func TestGenerateInsights(t *testing.T) {
 
 		// POST create session
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/sessions":
-			json.NewEncoder(w).Encode(map[string]interface{}{
+			json.NewEncoder(w).Encode(map[string]any{
 				"id":         sessionID,
 				"tenant_id":  "tenant-id",
 				"name":       "test-insights",
@@ -46,23 +46,23 @@ func TestGenerateInsights(t *testing.T) {
 
 		// POST ingest runs — verify run name is "trace"
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/runs/batch":
-			var body map[string]interface{}
+			var body map[string]any
 			json.NewDecoder(r.Body).Decode(&body)
-			posts, _ := body["post"].([]interface{})
+			posts, _ := body["post"].([]any)
 			if len(posts) == 0 {
 				http.Error(w, "no runs posted", http.StatusBadRequest)
 				return
 			}
-			run, _ := posts[0].(map[string]interface{})
+			run, _ := posts[0].(map[string]any)
 			if run["name"] != "trace" {
 				http.Error(w, "expected run name 'trace', got: "+run["name"].(string), http.StatusBadRequest)
 				return
 			}
-			json.NewEncoder(w).Encode(map[string]interface{}{})
+			json.NewEncoder(w).Encode(map[string]any{})
 
 		// POST create insights job — verify user_context and last_n_hours are sent
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/sessions/"+sessionID+"/insights":
-			var body map[string]interface{}
+			var body map[string]any
 			json.NewDecoder(r.Body).Decode(&body)
 			if body["last_n_hours"] == nil {
 				http.Error(w, "expected last_n_hours in body", http.StatusBadRequest)
@@ -72,7 +72,7 @@ func TestGenerateInsights(t *testing.T) {
 				http.Error(w, "expected user_context in body", http.StatusBadRequest)
 				return
 			}
-			json.NewEncoder(w).Encode(map[string]interface{}{
+			json.NewEncoder(w).Encode(map[string]any{
 				"id":     jobID,
 				"name":   "test-insights",
 				"status": "pending",
@@ -88,7 +88,7 @@ func TestGenerateInsights(t *testing.T) {
 	client := newInsightsTestClient(t, srv)
 
 	report, err := client.GenerateInsights(context.Background(), langsmith.GenerateInsightsParams{
-		ChatHistories: [][]map[string]interface{}{
+		ChatHistories: [][]map[string]any{
 			{
 				{"role": "user", "content": "hello"},
 				{"role": "assistant", "content": "hi!"},
@@ -125,7 +125,7 @@ func TestGenerateInsights_StoresAPIKey(t *testing.T) {
 		switch {
 		// No existing secrets
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/workspaces/current/secrets":
-			json.NewEncoder(w).Encode([]interface{}{})
+			json.NewEncoder(w).Encode([]any{})
 
 		// POST secrets — verify array format with key/value fields
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/workspaces/current/secrets":
@@ -136,19 +136,19 @@ func TestGenerateInsights_StoresAPIKey(t *testing.T) {
 				return
 			}
 			storedKey = body[0]["key"]
-			json.NewEncoder(w).Encode(map[string]interface{}{})
+			json.NewEncoder(w).Encode(map[string]any{})
 
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/sessions":
-			json.NewEncoder(w).Encode(map[string]interface{}{
+			json.NewEncoder(w).Encode(map[string]any{
 				"id": sessionID, "tenant_id": "t", "name": "x",
 				"start_time": time.Now().Format(time.RFC3339),
 			})
 
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/runs/batch":
-			json.NewEncoder(w).Encode(map[string]interface{}{})
+			json.NewEncoder(w).Encode(map[string]any{})
 
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/sessions/"+sessionID+"/insights":
-			json.NewEncoder(w).Encode(map[string]interface{}{
+			json.NewEncoder(w).Encode(map[string]any{
 				"id": jobID, "name": "x", "status": "pending", "error": nil,
 			})
 
@@ -161,7 +161,7 @@ func TestGenerateInsights_StoresAPIKey(t *testing.T) {
 	client := newInsightsTestClient(t, srv)
 
 	_, err := client.GenerateInsights(context.Background(), langsmith.GenerateInsightsParams{
-		ChatHistories: [][]map[string]interface{}{},
+		ChatHistories: [][]map[string]any{},
 		OpenAIAPIKey:  "sk-test",
 	})
 	if err != nil {
@@ -184,9 +184,9 @@ func TestPollInsights_Success(t *testing.T) {
 		if call >= 2 {
 			status = "success"
 		}
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id": jobID, "name": "report", "status": status,
-			"clusters": []interface{}{}, "error": nil,
+			"clusters": []any{}, "error": nil,
 		})
 	}))
 	defer srv.Close()
@@ -213,9 +213,9 @@ func TestPollInsights_ErrorStatus(t *testing.T) {
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id": jobID, "name": "report", "status": "error",
-			"error": "something went wrong", "clusters": []interface{}{},
+			"error": "something went wrong", "clusters": []any{},
 		})
 	}))
 	defer srv.Close()
@@ -241,9 +241,9 @@ func TestPollInsights_Timeout(t *testing.T) {
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"id": jobID, "name": "report", "status": "pending",
-			"clusters": []interface{}{}, "error": nil,
+			"clusters": []any{}, "error": nil,
 		})
 	}))
 	defer srv.Close()
@@ -287,26 +287,26 @@ func TestGetInsightsReport(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/sessions/"+projectID+"/insights/"+jobID:
-			json.NewEncoder(w).Encode(map[string]interface{}{
+			json.NewEncoder(w).Encode(map[string]any{
 				"id": jobID, "name": "report", "status": "success",
 				"start_time": "2026-01-01T00:00:00Z",
 				"end_time":   "2026-01-01T01:00:00Z",
 				"shape":      map[string]int{"cluster-a": 3},
-				"clusters": []map[string]interface{}{
+				"clusters": []map[string]any{
 					{"id": "cid", "name": "cluster-a", "description": "Cluster A",
 						"level": 0, "num_runs": 3, "stats": nil},
 				},
-				"report": map[string]interface{}{
+				"report": map[string]any{
 					"key_points":         []string{"topic X"},
 					"title":              "Usage Summary",
-					"highlighted_traces": []interface{}{},
+					"highlighted_traces": []any{},
 				},
 				"error": nil,
 			})
 
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/sessions/"+projectID+"/insights/"+jobID+"/runs":
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"runs":   []map[string]interface{}{{"id": "r1"}, {"id": "r2"}},
+			json.NewEncoder(w).Encode(map[string]any{
+				"runs":   []map[string]any{{"id": "r1"}, {"id": "r2"}},
 				"offset": 0,
 			})
 

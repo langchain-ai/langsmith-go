@@ -66,7 +66,7 @@ func TestQueueFullDrop(t *testing.T) {
 	cfg.DrainInterval = 10 * time.Second // don't drain during test
 	sink := NewTraceSink(context.Background(), exp, cfg, endpoint, nil, nil)
 
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		sink.Submit(makeOp())
 	}
 
@@ -130,7 +130,7 @@ func TestCollectBatchRespectsMaxBatchBytes(t *testing.T) {
 	sink := NewTraceSink(context.Background(), exp, cfg, endpoint, nil, nil)
 	defer sink.Close()
 
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		sink.queue <- makeOpWithSize(50)
 	}
 
@@ -154,7 +154,7 @@ func TestAllItemsDrained(t *testing.T) {
 	cfg.MaxBatchSize = 5
 	sink := NewTraceSink(context.Background(), exp, cfg, endpoint, nil, nil)
 
-	for i := 0; i < 20; i++ {
+	for range 20 {
 		sink.Submit(makeOp())
 	}
 
@@ -168,10 +168,7 @@ func TestAllItemsDrained(t *testing.T) {
 func TestDefaultDrainConfigValues(t *testing.T) {
 	cfg := DefaultDrainConfig()
 
-	wantMaxWorkers := runtime.GOMAXPROCS(0)
-	if wantMaxWorkers > 32 {
-		wantMaxWorkers = 32
-	}
+	wantMaxWorkers := min(runtime.GOMAXPROCS(0), 32)
 
 	checks := []struct {
 		name string

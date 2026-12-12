@@ -86,10 +86,10 @@ func TestFormatDuration(t *testing.T) {
 		expected string
 	}{
 		{nil, "N/A"},
-		{int64Ptr(5), "5ms"},
-		{int64Ptr(999), "999ms"},
-		{int64Ptr(1000), "1.00s"},
-		{int64Ptr(2500), "2.50s"},
+		{new(int64(5)), "5ms"},
+		{new(int64(999)), "999ms"},
+		{new(int64(1000)), "1.00s"},
+		{new(int64(2500)), "2.50s"},
 	}
 
 	for _, tt := range tests {
@@ -134,10 +134,6 @@ func TestOutputTree(t *testing.T) {
 
 	// Just ensure it doesn't panic
 	OutputTree(runs, "")
-}
-
-func int64Ptr(v int64) *int64 {
-	return &v
 }
 
 func TestJSONWritersPrintEmptyListsAsArrays(t *testing.T) {

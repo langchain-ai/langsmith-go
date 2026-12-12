@@ -123,8 +123,7 @@ func For(err error) int {
 	if err == nil {
 		return OK
 	}
-	var coded *codedError
-	if errors.As(err, &coded) {
+	if coded, ok := errors.AsType[*codedError](err); ok {
 		return coded.code
 	}
 	if status := client.HTTPStatus(err); status >= 400 {

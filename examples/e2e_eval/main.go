@@ -194,10 +194,10 @@ func createExamplesFromTestCases(ctx context.Context, client *langsmith.Client, 
 
 	exampleBodies := make([]langsmith.ExampleBulkNewParamsBody, 0, len(testCases))
 	for _, tc := range testCases {
-		input := map[string]interface{}{
+		input := map[string]any{
 			"question": tc.question,
 		}
-		referenceOutput := map[string]interface{}{
+		referenceOutput := map[string]any{
 			"answer": tc.expectedAnswer,
 		}
 
@@ -233,7 +233,7 @@ func createExamplesFromTestCases(ctx context.Context, client *langsmith.Client, 
 }
 
 // generateExampleID generates a deterministic UUID v5 for an example.
-func generateExampleID(datasetID string, inputs, outputs map[string]interface{}) (string, error) {
+func generateExampleID(datasetID string, inputs, outputs map[string]any) (string, error) {
 	// Serialize inputs and outputs to JSON for deterministic hashing
 	inputJSON, err := json.Marshal(inputs)
 	if err != nil {

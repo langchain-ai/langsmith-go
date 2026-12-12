@@ -511,7 +511,7 @@ func TestWorkerPoolThroughputLive(t *testing.T) {
 	runs := make([]runInfo, numRuns)
 
 	start := time.Now()
-	for i := 0; i < numRuns; i++ {
+	for i := range numRuns {
 		id := uuid.New()
 		ts := now.Add(time.Duration(i) * time.Millisecond)
 		dotted := formatDottedOrder(ts, id)
@@ -594,7 +594,7 @@ func TestWorkerPoolConcurrency(t *testing.T) {
 	)
 
 	now := time.Now().UTC()
-	for i := 0; i < 200; i++ {
+	for i := range 200 {
 		id := uuid.New()
 		ts := now.Add(time.Duration(i) * time.Millisecond)
 		dotted := formatDottedOrder(ts, id)
@@ -649,7 +649,7 @@ func TestSamplingRateZero(t *testing.T) {
 	)
 
 	now := time.Now().UTC()
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		id := uuid.New()
 		ts := now.Add(time.Duration(i) * time.Millisecond)
 		dotted := formatDottedOrder(ts, id)
@@ -697,7 +697,7 @@ func TestSamplingRateOne(t *testing.T) {
 	)
 
 	now := time.Now().UTC()
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		id := uuid.New()
 		ts := now.Add(time.Duration(i) * time.Millisecond)
 		dotted := formatDottedOrder(ts, id)

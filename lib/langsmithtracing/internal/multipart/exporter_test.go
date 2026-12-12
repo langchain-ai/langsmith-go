@@ -774,7 +774,7 @@ func TestExporter_BatchSplitsOversizedPayload(t *testing.T) {
 	// Create 5 ops with ~150 bytes each in their JSON form — total ~750 bytes,
 	// which exceeds the 500-byte limit and should produce multiple chunks.
 	var ops []*models.SerializedOp
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		id := uuid.New()
 		info, _ := json.Marshal(map[string]any{
 			"id":   id.String(),
@@ -1346,13 +1346,13 @@ func TestRetryConfig_BackoffJitterBounds(t *testing.T) {
 		BackoffMax:  1 * time.Second,
 	}
 
-	for attempt := 0; attempt < 4; attempt++ {
+	for attempt := range 4 {
 		expectedMax := float64(rc.BackoffBase) * float64(int(1)<<attempt)
 		if expectedMax > float64(rc.BackoffMax) {
 			expectedMax = float64(rc.BackoffMax)
 		}
 
-		for i := 0; i < 100; i++ {
+		for range 100 {
 			d := rc.backoff(attempt)
 			if d < 0 {
 				t.Fatalf("attempt %d: backoff returned negative duration %v", attempt, d)

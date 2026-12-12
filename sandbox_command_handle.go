@@ -308,8 +308,7 @@ func (h *SandboxCommandHandle) readLoop() {
 }
 
 func (h *SandboxCommandHandle) shouldReconnect(err error, attempts int) bool {
-	var connErr *SandboxConnectionError
-	if !errors.As(err, &connErr) {
+	if _, ok := errors.AsType[*SandboxConnectionError](err); !ok {
 		return false
 	}
 	h.stateMu.Lock()
@@ -321,10 +320,7 @@ func (h *SandboxCommandHandle) shouldReconnect(err error, attempts int) bool {
 }
 
 func (h *SandboxCommandHandle) reconnectForReadLoop(attempt int) bool {
-	delay := sandboxCommandReconnectBackoffBase << max(0, attempt-1)
-	if delay > sandboxCommandReconnectBackoffMax {
-		delay = sandboxCommandReconnectBackoffMax
-	}
+	delay := min(sandboxCommandReconnectBackoffBase<<max(0, attempt-1), sandboxCommandReconnectBackoffMax)
 	time.Sleep(delay)
 	if h.isClosedOrKilled() {
 		return false

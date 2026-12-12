@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -197,10 +198,8 @@ func EnsureAgent(a AgentAddress) (AgentAddress, error) {
 		return AgentAddress{}, fmt.Errorf("%w: agent id must be 1 to 63 lowercase ASCII letters, digits, or hyphens, start with a letter, and end with a letter or digit", ErrInvalidAddress)
 	}
 	env := strings.ToUpper(a.Environment)
-	for _, e := range environments {
-		if env == e {
-			return AgentAddress{Kind: KindAgent, ID: a.ID, Environment: env}, nil
-		}
+	if slices.Contains(environments, env) {
+		return AgentAddress{Kind: KindAgent, ID: a.ID, Environment: env}, nil
 	}
 	return AgentAddress{}, fmt.Errorf("%w: environment must be one of %s", ErrInvalidAddress, strings.ToLower(strings.Join(environments, ", ")))
 }

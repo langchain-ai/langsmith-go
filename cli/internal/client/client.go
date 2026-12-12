@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -498,9 +499,7 @@ func (c *Client) doUnauthenticated(ctx context.Context, method, path string, req
 	if c.workspaceID != "" {
 		req.Header.Set("x-tenant-id", c.workspaceID)
 	}
-	for k, vals := range extraHeaders {
-		req.Header[k] = vals
-	}
+	maps.Copy(req.Header, extraHeaders)
 
 	res, err := (&http.Client{Timeout: rawRequestTimeout}).Do(req)
 	if err != nil {
@@ -652,16 +651,13 @@ func HTTPResponseBody(err error) string {
 // HTTPStatus returns the status code of the API response that caused err, or 0
 // when err did not come from an API response.
 func HTTPStatus(err error) int {
-	var statusErr *statusError
-	if errors.As(err, &statusErr) {
+	if statusErr, ok := errors.AsType[*statusError](err); ok {
 		return statusErr.status
 	}
-	var httpErr *httpError
-	if errors.As(err, &httpErr) {
+	if httpErr, ok := errors.AsType[*httpError](err); ok {
 		return httpErr.statusCode
 	}
-	var apiErr *langsmith.Error
-	if errors.As(err, &apiErr) {
+	if apiErr, ok := errors.AsType[*langsmith.Error](err); ok {
 		return apiErr.StatusCode
 	}
 	return 0

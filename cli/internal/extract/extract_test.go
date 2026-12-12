@@ -121,7 +121,7 @@ func TestExtractRunWithIO(t *testing.T) {
 		Inputs:    map[string]any{"query": "hello"},
 		Outputs:   map[string]any{"response": "world"},
 		Error:     "some error",
-		Events:    []map[string]interface{}{{"name": "new_token", "kwargs": map[string]interface{}{"token": "hi"}}},
+		Events:    []map[string]any{{"name": "new_token", "kwargs": map[string]any{"token": "hi"}}},
 	}
 
 	result := ExtractRun(run, false, true, false)
@@ -140,7 +140,7 @@ func TestExtractRunWithIO(t *testing.T) {
 		t.Errorf("expected error='some error', got %v", result["error"])
 	}
 
-	events, ok := result["events"].([]map[string]interface{})
+	events, ok := result["events"].([]map[string]any)
 	if !ok {
 		t.Fatalf("expected events to be []map[string]interface{}, got %T", result["events"])
 	}
@@ -188,7 +188,7 @@ func TestExtractRunWithFeedback(t *testing.T) {
 		Name:      "ChatOpenAI",
 		RunType:   "llm",
 		StartTime: time.Now(),
-		FeedbackStats: map[string]map[string]interface{}{
+		FeedbackStats: map[string]map[string]any{
 			"correctness": {"avg": 0.8, "count": float64(5)},
 			"helpfulness": {"avg": 1.0, "count": float64(3)},
 		},
@@ -200,7 +200,7 @@ func TestExtractRunWithFeedback(t *testing.T) {
 	if !ok {
 		t.Fatal("expected feedback_stats key to be present")
 	}
-	stats, ok := fs.(map[string]map[string]interface{})
+	stats, ok := fs.(map[string]map[string]any)
 	if !ok {
 		t.Fatalf("expected feedback_stats to be map, got %T", fs)
 	}
@@ -235,7 +235,7 @@ func TestExtractRunWithoutFeedbackFlag(t *testing.T) {
 		Name:      "ChatOpenAI",
 		RunType:   "llm",
 		StartTime: time.Now(),
-		FeedbackStats: map[string]map[string]interface{}{
+		FeedbackStats: map[string]map[string]any{
 			"correctness": {"avg": 0.8},
 		},
 	}

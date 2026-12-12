@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"strings"
 
@@ -48,9 +49,7 @@ func Notice(kind, prefix, message string, asJSON bool, fields map[string]any) {
 		return
 	}
 	obj := make(map[string]any, len(fields)+2)
-	for k, v := range fields {
-		obj[k] = v
-	}
+	maps.Copy(obj, fields)
 	obj["notice"] = kind
 	obj["message"] = message
 	b, _ := json.Marshal(obj)
