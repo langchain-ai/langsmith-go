@@ -106,8 +106,9 @@ func TestSandboxBoxNewWithOptionalParams(t *testing.T) {
 					KmsKey: langsmith.F("kms_key"),
 				}),
 				Gcs: langsmith.F(langsmith.SandboxMountConfigMountsSandboxapiS3BucketMountSpecGcsParam{
-					Bucket: langsmith.F("bucket"),
-					Prefix: langsmith.F("prefix"),
+					Bucket:   langsmith.F("bucket"),
+					Location: langsmith.F("location"),
+					Prefix:   langsmith.F("prefix"),
 				}),
 				Git: langsmith.F(langsmith.SandboxMountConfigMountsSandboxapiS3BucketMountSpecGitParam{
 					RemoteURL: langsmith.F("remote_url"),

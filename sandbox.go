@@ -2872,15 +2872,23 @@ func (r sandboxMountConfigMountsSandboxapiS3BucketMountSpecEncryptionJSON) RawJS
 }
 
 type SandboxMountConfigMountsSandboxapiS3BucketMountSpecGcs struct {
-	Bucket string                                                     `json:"bucket" api:"required"`
-	Prefix string                                                     `json:"prefix"`
-	JSON   sandboxMountConfigMountsSandboxapiS3BucketMountSpecGcsJSON `json:"-"`
+	Bucket string `json:"bucket" api:"required"`
+	// Location sends the mount's requests to the regional endpoint
+	// https://storage.<location>.rep.googleapis.com instead of the global
+	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
+	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
+	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
+	// EU, ASIA) or dual-region bucket.
+	Location string                                                     `json:"location"`
+	Prefix   string                                                     `json:"prefix"`
+	JSON     sandboxMountConfigMountsSandboxapiS3BucketMountSpecGcsJSON `json:"-"`
 }
 
 // sandboxMountConfigMountsSandboxapiS3BucketMountSpecGcsJSON contains the JSON
 // metadata for the struct [SandboxMountConfigMountsSandboxapiS3BucketMountSpecGcs]
 type sandboxMountConfigMountsSandboxapiS3BucketMountSpecGcsJSON struct {
 	Bucket      apijson.Field
+	Location    apijson.Field
 	Prefix      apijson.Field
 	raw         string
 	ExtraFields map[string]apijson.Field
@@ -3011,9 +3019,16 @@ func (r sandboxMountConfigMountsSandboxapiGcsBucketMountSpecJSON) RawJSON() stri
 func (r SandboxMountConfigMountsSandboxapiGcsBucketMountSpec) implementsSandboxMountConfigMount() {}
 
 type SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGcs struct {
-	Bucket string                                                      `json:"bucket" api:"required"`
-	Prefix string                                                      `json:"prefix"`
-	JSON   sandboxMountConfigMountsSandboxapiGcsBucketMountSpecGcsJSON `json:"-"`
+	Bucket string `json:"bucket" api:"required"`
+	// Location sends the mount's requests to the regional endpoint
+	// https://storage.<location>.rep.googleapis.com instead of the global
+	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
+	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
+	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
+	// EU, ASIA) or dual-region bucket.
+	Location string                                                      `json:"location"`
+	Prefix   string                                                      `json:"prefix"`
+	JSON     sandboxMountConfigMountsSandboxapiGcsBucketMountSpecGcsJSON `json:"-"`
 }
 
 // sandboxMountConfigMountsSandboxapiGcsBucketMountSpecGcsJSON contains the JSON
@@ -3021,6 +3036,7 @@ type SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGcs struct {
 // [SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGcs]
 type sandboxMountConfigMountsSandboxapiGcsBucketMountSpecGcsJSON struct {
 	Bucket      apijson.Field
+	Location    apijson.Field
 	Prefix      apijson.Field
 	raw         string
 	ExtraFields map[string]apijson.Field
@@ -3493,15 +3509,23 @@ func (r sandboxMountConfigMountsSandboxapiGitRepoMountSpecEncryptionJSON) RawJSO
 }
 
 type SandboxMountConfigMountsSandboxapiGitRepoMountSpecGcs struct {
-	Bucket string                                                    `json:"bucket" api:"required"`
-	Prefix string                                                    `json:"prefix"`
-	JSON   sandboxMountConfigMountsSandboxapiGitRepoMountSpecGcsJSON `json:"-"`
+	Bucket string `json:"bucket" api:"required"`
+	// Location sends the mount's requests to the regional endpoint
+	// https://storage.<location>.rep.googleapis.com instead of the global
+	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
+	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
+	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
+	// EU, ASIA) or dual-region bucket.
+	Location string                                                    `json:"location"`
+	Prefix   string                                                    `json:"prefix"`
+	JSON     sandboxMountConfigMountsSandboxapiGitRepoMountSpecGcsJSON `json:"-"`
 }
 
 // sandboxMountConfigMountsSandboxapiGitRepoMountSpecGcsJSON contains the JSON
 // metadata for the struct [SandboxMountConfigMountsSandboxapiGitRepoMountSpecGcs]
 type sandboxMountConfigMountsSandboxapiGitRepoMountSpecGcsJSON struct {
 	Bucket      apijson.Field
+	Location    apijson.Field
 	Prefix      apijson.Field
 	raw         string
 	ExtraFields map[string]apijson.Field
@@ -3720,9 +3744,16 @@ func (r sandboxMountConfigMountsSandboxapiContextHubRepoMountSpecEncryptionJSON)
 }
 
 type SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcs struct {
-	Bucket string                                                           `json:"bucket" api:"required"`
-	Prefix string                                                           `json:"prefix"`
-	JSON   sandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcsJSON `json:"-"`
+	Bucket string `json:"bucket" api:"required"`
+	// Location sends the mount's requests to the regional endpoint
+	// https://storage.<location>.rep.googleapis.com instead of the global
+	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
+	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
+	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
+	// EU, ASIA) or dual-region bucket.
+	Location string                                                           `json:"location"`
+	Prefix   string                                                           `json:"prefix"`
+	JSON     sandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcsJSON `json:"-"`
 }
 
 // sandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcsJSON contains the
@@ -3730,6 +3761,7 @@ type SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcs struct {
 // [SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcs]
 type sandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcsJSON struct {
 	Bucket      apijson.Field
+	Location    apijson.Field
 	Prefix      apijson.Field
 	raw         string
 	ExtraFields map[string]apijson.Field
@@ -4016,9 +4048,16 @@ func (r sandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecEncryptionJ
 }
 
 type SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcs struct {
-	Bucket string                                                               `json:"bucket" api:"required"`
-	Prefix string                                                               `json:"prefix"`
-	JSON   sandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcsJSON `json:"-"`
+	Bucket string `json:"bucket" api:"required"`
+	// Location sends the mount's requests to the regional endpoint
+	// https://storage.<location>.rep.googleapis.com instead of the global
+	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
+	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
+	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
+	// EU, ASIA) or dual-region bucket.
+	Location string                                                               `json:"location"`
+	Prefix   string                                                               `json:"prefix"`
+	JSON     sandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcsJSON `json:"-"`
 }
 
 // sandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcsJSON contains
@@ -4026,6 +4065,7 @@ type SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcs struct {
 // [SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcs]
 type sandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcsJSON struct {
 	Bucket      apijson.Field
+	Location    apijson.Field
 	Prefix      apijson.Field
 	raw         string
 	ExtraFields map[string]apijson.Field
@@ -4555,7 +4595,14 @@ func (r SandboxMountConfigMountsSandboxapiS3BucketMountSpecEncryptionParam) Mars
 
 type SandboxMountConfigMountsSandboxapiS3BucketMountSpecGcsParam struct {
 	Bucket param.Field[string] `json:"bucket" api:"required"`
-	Prefix param.Field[string] `json:"prefix"`
+	// Location sends the mount's requests to the regional endpoint
+	// https://storage.<location>.rep.googleapis.com instead of the global
+	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
+	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
+	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
+	// EU, ASIA) or dual-region bucket.
+	Location param.Field[string] `json:"location"`
+	Prefix   param.Field[string] `json:"prefix"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiS3BucketMountSpecGcsParam) MarshalJSON() (data []byte, err error) {
@@ -4612,7 +4659,14 @@ func (r SandboxMountConfigMountsSandboxapiGcsBucketMountSpecParam) implementsSan
 
 type SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGcsParam struct {
 	Bucket param.Field[string] `json:"bucket" api:"required"`
-	Prefix param.Field[string] `json:"prefix"`
+	// Location sends the mount's requests to the regional endpoint
+	// https://storage.<location>.rep.googleapis.com instead of the global
+	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
+	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
+	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
+	// EU, ASIA) or dual-region bucket.
+	Location param.Field[string] `json:"location"`
+	Prefix   param.Field[string] `json:"prefix"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGcsParam) MarshalJSON() (data []byte, err error) {
@@ -4792,7 +4846,14 @@ func (r SandboxMountConfigMountsSandboxapiGitRepoMountSpecEncryptionParam) Marsh
 
 type SandboxMountConfigMountsSandboxapiGitRepoMountSpecGcsParam struct {
 	Bucket param.Field[string] `json:"bucket" api:"required"`
-	Prefix param.Field[string] `json:"prefix"`
+	// Location sends the mount's requests to the regional endpoint
+	// https://storage.<location>.rep.googleapis.com instead of the global
+	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
+	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
+	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
+	// EU, ASIA) or dual-region bucket.
+	Location param.Field[string] `json:"location"`
+	Prefix   param.Field[string] `json:"prefix"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiGitRepoMountSpecGcsParam) MarshalJSON() (data []byte, err error) {
@@ -4885,7 +4946,14 @@ func (r SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecEncryptionParam
 
 type SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcsParam struct {
 	Bucket param.Field[string] `json:"bucket" api:"required"`
-	Prefix param.Field[string] `json:"prefix"`
+	// Location sends the mount's requests to the regional endpoint
+	// https://storage.<location>.rep.googleapis.com instead of the global
+	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
+	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
+	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
+	// EU, ASIA) or dual-region bucket.
+	Location param.Field[string] `json:"location"`
+	Prefix   param.Field[string] `json:"prefix"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcsParam) MarshalJSON() (data []byte, err error) {
@@ -4999,7 +5067,14 @@ func (r SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecEncryptionP
 
 type SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcsParam struct {
 	Bucket param.Field[string] `json:"bucket" api:"required"`
-	Prefix param.Field[string] `json:"prefix"`
+	// Location sends the mount's requests to the regional endpoint
+	// https://storage.<location>.rep.googleapis.com instead of the global
+	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
+	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
+	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
+	// EU, ASIA) or dual-region bucket.
+	Location param.Field[string] `json:"location"`
+	Prefix   param.Field[string] `json:"prefix"`
 }
 
 func (r SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcsParam) MarshalJSON() (data []byte, err error) {
