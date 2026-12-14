@@ -878,3 +878,67 @@ func TestQueryRuns_LookupTimeoutHint(t *testing.T) {
 		t.Fatalf("error = %v, want the lookup hint without filter advice", err)
 	}
 }
+
+// SmithDB rejects a window over 401 days, and agents searching "all time"
+// pass --since 2000-01-01. A v2 request served by the legacy backend accepts
+// the window, so the CLI sends the requested start and retries from 400 days
+// before the end only when the server rejects it.
+func TestQueryRunsV2_RetriesLongWindowOnlyWhenRejected(t *testing.T) {
+	requested := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+	preEpoch := time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC)
+	end := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+	shortened := end.Add(-400 * 24 * time.Hour)
+	tooLong := `{"status":400,"detail":"invalid request: Query execution failed: time_range duration exceeds maximum of 401 days (actual: 9648 days)"}`
+	negative := `{"status":400,"detail":"invalid request: Timestamp cannot be negative"}`
+	for _, tc := range []struct {
+		name       string
+		start      time.Time
+		rejectWith string
+		wantStarts []time.Time
+		wantNotice bool
+	}{
+		{"rejected", requested, tooLong, []time.Time{requested, shortened}, true},
+		{"pre-epoch start rejected", preEpoch, negative, []time.Time{preEpoch, shortened}, true},
+		{"accepted", requested, "", []time.Time{requested}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var starts []time.Time
+			ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+				var body struct {
+					MinStartTime time.Time `json:"min_start_time"`
+				}
+				_ = json.NewDecoder(r.Body).Decode(&body)
+				starts = append(starts, body.MinStartTime)
+				w.Header().Set("Content-Type", "application/json")
+				if tc.rejectWith != "" && body.MinStartTime.Before(end.Add(-401*24*time.Hour)) {
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(tc.rejectWith))
+					return
+				}
+				_ = json.NewEncoder(w).Encode(map[string]any{"items": []map[string]any{{"id": "run-1"}}})
+			})
+			defer setupTestEnv(t, ts.URL)()
+			flagOutputFormat = "json"
+			stderr := captureNotices(t)
+
+			params := langsmith.RunQueryV2Params{MinStartTime: langsmith.F(tc.start), MaxStartTime: langsmith.F(end)}
+			runs, _, err := queryRunsV2(context.Background(), MustGetClient(), params, "", "", 10, 0)
+			if err != nil || len(runs) != 1 {
+				t.Fatalf("runs = %v, err = %v; want one run", runs, err)
+			}
+			if len(starts) != len(tc.wantStarts) {
+				t.Fatalf("sent starts %v, want %v", starts, tc.wantStarts)
+			}
+			for i := range starts {
+				if !starts[i].Equal(tc.wantStarts[i]) {
+					t.Errorf("request %d min_start_time = %v, want %v", i, starts[i], tc.wantStarts[i])
+				}
+			}
+			var notice map[string]any
+			gotNotice := json.Unmarshal(stderr.Bytes(), &notice) == nil && notice["notice"] == "time_window_clamped"
+			if gotNotice != tc.wantNotice {
+				t.Errorf("stderr = %q, want time_window_clamped notice: %v", stderr.String(), tc.wantNotice)
+			}
+		})
+	}
+}

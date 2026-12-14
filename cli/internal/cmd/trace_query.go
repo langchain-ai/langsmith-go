@@ -89,6 +89,10 @@ func queryTracesV2(ctx context.Context, c *client.Client, params langsmith.RunQu
 			query.Cursor = langsmith.F(cursor)
 		}
 		page, err := c.SDK.Traces.Query(ctx, query)
+		if start, ok := shortenV2Start(err, query.MinStartTime.Value, query.MaxStartTime.Value); ok {
+			query.MinStartTime = langsmith.F(start)
+			page, err = c.SDK.Traces.Query(ctx, query)
+		}
 		if err != nil {
 			return nil, "", withQueryHint(fmt.Errorf("querying traces (v2): %w", err), len(query.TraceIDs.Value) > 0)
 		}
@@ -219,13 +223,23 @@ func fetchTraceRuns(ctx context.Context, c *client.Client, sessionID, traceID st
 	// page one. Walk the pages again a few times before falling back to one
 	// unpaged request: the whole trace in one response can exceed the native
 	// reader's response limit even when every page fits.
-	var runs []langsmith.RunSchema
-	restarted := true
-	for attempt := 0; err == nil && restarted && attempt < traceRunsV2PagedAttempts; attempt++ {
-		runs, restarted, err = listTraceRunPages(ctx, c, traceID, paged)
+	walk := func() ([]langsmith.RunSchema, error) {
+		var runs []langsmith.RunSchema
+		var err error
+		restarted := true
+		for attempt := 0; err == nil && restarted && attempt < traceRunsV2PagedAttempts; attempt++ {
+			runs, restarted, err = listTraceRunPages(ctx, c, traceID, paged)
+		}
+		if err == nil && restarted {
+			runs, _, err = listTraceRunPages(ctx, c, traceID, unpaged)
+		}
+		return runs, err
 	}
-	if err == nil && restarted {
-		runs, _, err = listTraceRunPages(ctx, c, traceID, unpaged)
+	runs, err := walk()
+	if start, ok := shortenV2Start(err, unpaged.MinStartTime.Value, unpaged.MaxStartTime.Value); ok {
+		unpaged.MinStartTime = langsmith.F(start)
+		paged.MinStartTime = langsmith.F(start)
+		runs, err = walk()
 	}
 	if err != nil {
 		return nil, fmt.Errorf("querying trace runs (v2): %w", err)

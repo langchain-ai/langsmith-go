@@ -450,14 +450,20 @@ func traceSearchProjects(
 // can't read runs in any one project, so a rejected batch is split in half and
 // projects whose runs can't be read are skipped.
 func traceRootProjectID(ctx context.Context, c *client.Client, traceID string, projectIDs []string, start time.Time) (string, error) {
-	page, err := c.SDK.Runs.QueryV2(client.ExpectForbidden(ctx), langsmith.RunQueryV2Params{
+	params := langsmith.RunQueryV2Params{
 		ProjectIDs:   langsmith.F(projectIDs),
 		TraceID:      langsmith.F(traceID),
 		IsRoot:       langsmith.F(true),
 		MinStartTime: langsmith.F(start),
 		PageSize:     langsmith.F(int64(1)),
 		Selects:      langsmith.F([]langsmith.RunSelectField{langsmith.RunSelectFieldID, langsmith.RunSelectFieldProjectID}),
-	})
+	}
+	page, err := c.SDK.Runs.QueryV2(client.ExpectForbidden(ctx), params)
+	if shorter, ok := shortenV2Start(err, start, time.Time{}); ok {
+		start = shorter
+		params.MinStartTime = langsmith.F(start)
+		page, err = c.SDK.Runs.QueryV2(client.ExpectForbidden(ctx), params)
+	}
 	if isHTTPStatus(err, http.StatusForbidden) {
 		if len(projectIDs) == 1 {
 			return "", nil

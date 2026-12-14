@@ -191,6 +191,6 @@ func warnDefaultWindow(ff *FilterFlags, returned int) {
 		return
 	}
 	cmdutil.Notice(cmdutil.NoticeDefaultWindow, "warning",
-		"only runs started in the last 7 days were searched (the default); pass --since or --last-n-minutes to search a different window",
+		"only runs started in the last 7 days were searched (the default); pass --since or --last-n-minutes to search a different window (at most 400 days)",
 		noticesAsJSON(), map[string]any{"window": "7d"})
 }

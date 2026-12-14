@@ -12,6 +12,7 @@ import (
 
 	langsmith "github.com/langchain-ai/langsmith-go"
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
+	"github.com/langchain-ai/langsmith-go/cli/internal/cmdutil"
 	"github.com/langchain-ai/langsmith-go/cli/internal/extract"
 	"github.com/langchain-ai/langsmith-go/cli/internal/output"
 
@@ -104,6 +105,10 @@ func queryRunsV2(ctx context.Context, c *client.Client, params langsmith.RunQuer
 			params.Cursor = langsmith.F(cursor)
 		}
 		page, err := c.SDK.Runs.QueryV2(ctx, params)
+		if start, ok := shortenV2Start(err, params.MinStartTime.Value, params.MaxStartTime.Value); ok {
+			params.MinStartTime = langsmith.F(start)
+			page, err = c.SDK.Runs.QueryV2(ctx, params)
+		}
 		if err != nil {
 			return nil, "", withQueryHint(fmt.Errorf("querying runs (v2): %w", err), len(params.IDs.Value) > 0)
 		}
@@ -261,6 +266,44 @@ func toV2Params(p langsmith.RunQueryParams, selects []langsmith.RunSelectField) 
 		v2.IDs = langsmith.F(p.ID.Value)
 	}
 	return v2
+}
+
+// maxV2Window is the longest time window SmithDB accepts less a day, which
+// keeps a window measured from a slightly earlier "now" in range. SmithDB
+// rejects a window over 401 days with a 400.
+const maxV2Window = 400 * 24 * time.Hour
+
+// shortenV2Start returns the start to retry a v2 query with after err, and
+// whether to retry. It retries only when SmithDB rejected the window as too
+// long: a v2 request served by the legacy backend accepts any window, and
+// self-hosted retention can exceed 400 days, so the requested start is always
+// tried first. The retry starts maxV2Window before end (now when end is zero),
+// and stderr says the start moved. Agents searching "all time" pass
+// --since 2000-01-01, or a pre-1970 date that fails parsing first.
+func shortenV2Start(err error, start, end time.Time) (time.Time, bool) {
+	if start.IsZero() || !isHTTPStatus(err, http.StatusBadRequest) {
+		return time.Time{}, false
+	}
+	msg := err.Error()
+	tooLong := strings.Contains(msg, "exceeds maximum of 401 days")
+	// SmithDB parses the bounds before it checks the window, so a pre-1970
+	// start (--since 1900-01-01) fails as a negative timestamp instead.
+	preEpoch := start.Before(time.Unix(0, 0)) && strings.Contains(msg, "Timestamp cannot be negative")
+	if !tooLong && !preEpoch {
+		return time.Time{}, false
+	}
+	if end.IsZero() {
+		end = time.Now().UTC()
+	}
+	earliest := end.Add(-maxV2Window)
+	if !start.Before(earliest) {
+		return time.Time{}, false
+	}
+	cmdutil.Notice(cmdutil.NoticeWindowClamped, "warning",
+		fmt.Sprintf("the API rejected a window starting %s (windows can be at most 401 days); searched from %s instead",
+			start.UTC().Format(time.RFC3339), earliest.Format(time.RFC3339)),
+		noticesAsJSON(), map[string]any{"requested_start": start.UTC().Format(time.RFC3339), "start": earliest.Format(time.RFC3339), "max_days": 400})
+	return earliest, true
 }
 
 // maxV2PageSize is the largest page_size the v2 run query accepts under the

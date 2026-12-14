@@ -18,6 +18,7 @@ const (
 	NoticeTruncated     = "truncated"
 	NoticeLimitClamped  = "limit_clamped"
 	NoticeDefaultWindow = "default_time_window"
+	NoticeWindowClamped = "time_window_clamped"
 	NoticeFeedback      = "feedback"
 	NoticeSetup         = "setup"
 )
