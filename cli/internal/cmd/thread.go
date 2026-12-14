@@ -14,6 +14,8 @@ import (
 	"time"
 
 	langsmith "github.com/langchain-ai/langsmith-go"
+	"github.com/langchain-ai/langsmith-go/cli/internal/client"
+	"github.com/langchain-ai/langsmith-go/cli/internal/cmdutil"
 	"github.com/langchain-ai/langsmith-go/cli/internal/extract"
 	"github.com/langchain-ai/langsmith-go/cli/internal/output"
 	"github.com/spf13/cobra"
@@ -276,6 +278,10 @@ func newThreadGetCmd() *cobra.Command {
 	return cmd
 }
 
+// maxThreadMessagesPageSize is the most turns GET /v2/threads/{id}/messages
+// returns per request; it clamps larger limits.
+const maxThreadMessagesPageSize = 100
+
 func newThreadMessagesCmd() *cobra.Command {
 	var (
 		project    string
@@ -294,8 +300,9 @@ func newThreadMessagesCmd() *cobra.Command {
 Each response turn is preceded by a turn_boundary marker that carries the
 trace_id and turn index, so you can deeplink to the originating trace.
 
-Results are paginated (default: 10 turns, max: 100). Pass --cursor with the
-value from a previous response to advance forward or backward.
+Results are paginated (default: 10 turns). Without --cursor, a --limit above
+100 fetches several pages; with --cursor, one page of at most 100. Pass --cursor with the value from a previous response to
+advance forward or backward.
 
 Examples:
   langsmith threads messages <thread-id> --project my-chatbot
@@ -316,29 +323,65 @@ Examples:
 				ExitErrorf("%v", err)
 			}
 
-			q := url.Values{}
-			q.Set("project_id", sessionID)
-			if limit > 0 {
-				q.Set("limit", strconv.Itoa(limit))
+			// The server returns at most maxThreadMessagesPageSize turns per
+			// request, so a larger --limit follows cursors.next until it has
+			// asked for that many turns or the thread ends. A --cursor may be
+			// a prev cursor, and the page it returns carries a next cursor
+			// pointing forward again, so paging from a cursor stops after one
+			// page and says so.
+			if cursor != "" && limit > maxThreadMessagesPageSize {
+				cmdutil.Notice(cmdutil.NoticeLimitClamped, "warning",
+					fmt.Sprintf("--limit %d with --cursor returns one page of at most %d turns; pass cursors.next or cursors.prev from the output to continue", limit, maxThreadMessagesPageSize),
+					noticesAsJSON(), map[string]any{"limit": limit, "max": maxThreadMessagesPageSize})
+				limit = maxThreadMessagesPageSize
 			}
-			if cursor != "" {
-				q.Set("cursor", cursor)
-			}
-			if traceID != "" {
-				q.Set("trace_id", traceID)
-			}
+			var (
+				groups                 []any
+				nextCursor, prevCursor string
+			)
+			pageCursor, remaining := cursor, limit
+			for page := 0; ; page++ {
+				q := url.Values{}
+				q.Set("project_id", sessionID)
+				pageLimit := remaining
+				if pageLimit > maxThreadMessagesPageSize {
+					pageLimit = maxThreadMessagesPageSize
+				}
+				if pageLimit > 0 {
+					q.Set("limit", strconv.Itoa(pageLimit))
+				}
+				if pageCursor != "" {
+					q.Set("cursor", pageCursor)
+				}
+				if traceID != "" && page == 0 {
+					q.Set("trace_id", traceID)
+				}
 
-			path := fmt.Sprintf("/api/v2/threads/%s/messages?%s", url.PathEscape(threadID), q.Encode())
+				path := fmt.Sprintf("/api/v2/threads/%s/messages?%s", url.PathEscape(threadID), q.Encode())
 
-			extraHeaders := http.Header{"Accept": {"text/event-stream"}}
-			_, _, _, body, err := c.RawDo(ctx, http.MethodGet, path, nil, extraHeaders)
-			if err != nil {
-				ExitErrorf("%v", err)
-			}
+				extraHeaders := http.Header{"Accept": {"text/event-stream"}}
+				status, _, _, body, err := c.RawDo(ctx, http.MethodGet, path, nil, extraHeaders)
+				if err == nil {
+					err = client.StatusError(status, body)
+				}
+				if err != nil {
+					ExitErrorf("%v", err)
+				}
 
-			groups, nextCursor, prevCursor, sseErr := parseSSEGroups(body)
-			if sseErr != "" {
-				ExitErrorf("server error: %s", sseErr)
+				pageGroups, next, prev, sseErr := parseSSEGroups(body)
+				if sseErr != "" {
+					ExitErrorf("server error: %s", sseErr)
+				}
+				groups = append(groups, pageGroups...)
+				if page == 0 {
+					prevCursor = prev
+				}
+				nextCursor = next
+				remaining -= pageLimit
+				if next == "" || remaining <= 0 {
+					break
+				}
+				pageCursor = next
 			}
 
 			result := map[string]any{
@@ -362,7 +405,7 @@ Examples:
 	}
 
 	addProjectFlags(cmd, &project, &projectID)
-	cmd.Flags().IntVarP(&limit, "limit", "n", 10, "Maximum number of turns to return (max 100)")
+	cmd.Flags().IntVarP(&limit, "limit", "n", 10, "Maximum number of turns to return")
 	cmd.Flags().StringVar(&cursor, "cursor", "", "Pagination cursor from a previous response")
 	cmd.Flags().StringVar(&traceID, "trace-id", "", "Start the page at a specific trace ID")
 	cmd.Flags().StringVarP(&outputFile, "output", "o", "", "Write JSON output to a file")

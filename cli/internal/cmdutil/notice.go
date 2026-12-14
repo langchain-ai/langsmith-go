@@ -16,6 +16,7 @@ import (
 const (
 	NoticeActiveProfile = "active_profile"
 	NoticeTruncated     = "truncated"
+	NoticeLimitClamped  = "limit_clamped"
 	NoticeDefaultWindow = "default_time_window"
 	NoticeFeedback      = "feedback"
 	NoticeSetup         = "setup"

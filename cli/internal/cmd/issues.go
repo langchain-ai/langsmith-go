@@ -8,9 +8,14 @@ import (
 	"time"
 
 	langsmith "github.com/langchain-ai/langsmith-go"
+	"github.com/langchain-ai/langsmith-go/cli/internal/cmdutil"
 	"github.com/langchain-ai/langsmith-go/cli/internal/output"
 	"github.com/spf13/cobra"
 )
+
+// maxIssueEventsLimit is the largest limit GET
+// /v1/platform/sessions/{id}/issue-events accepts.
+const maxIssueEventsLimit = 500
 
 // forgeIssue mirrors the JSON shape returned by GET /v1/platform/issues.
 type forgeIssue struct {
@@ -299,6 +304,15 @@ Examples:
 				projectLabel = sessionID
 			}
 
+			// The endpoint has no cursor and rejects a limit above
+			// maxIssueEventsLimit, so a larger --limit returns the newest
+			// maxIssueEventsLimit events (newest first) and says the rest are cut.
+			if limit > maxIssueEventsLimit {
+				cmdutil.Notice(cmdutil.NoticeLimitClamped, "warning",
+					fmt.Sprintf("--limit %d is above the server maximum of %d; returning the newest %d events in the window; older ones are not returned", limit, maxIssueEventsLimit, maxIssueEventsLimit),
+					noticesAsJSON(), map[string]any{"limit": limit, "max": maxIssueEventsLimit})
+				limit = maxIssueEventsLimit
+			}
 			path := fmt.Sprintf("/api/v1/platform/sessions/%s/issue-events?look_back_minutes=%d&limit=%d",
 				sessionID, lookBackMinutes, limit)
 

@@ -392,6 +392,16 @@ func (e *httpError) Error() string {
 	return fmt.Sprintf("HTTP %d: %s", e.statusCode, formatHTTPErrorBody(e.body))
 }
 
+// StatusError returns the error a request with this status and body failed with,
+// or nil for a status below 400. It is for RawDo callers, which get the status
+// separately from transport errors.
+func StatusError(statusCode int, body []byte) error {
+	if statusCode < 400 {
+		return nil
+	}
+	return &httpError{statusCode: statusCode, body: body}
+}
+
 func IsNotFound(err error) bool {
 	var httpErr *httpError
 	return errors.As(err, &httpErr) && httpErr.statusCode == http.StatusNotFound

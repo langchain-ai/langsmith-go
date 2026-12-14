@@ -313,7 +313,7 @@ Usage: `langsmith threads messages THREAD_ID [flags]`
 | Flag | Description |
 |---|---|
 | `--project string` | Project name [env: LANGSMITH_PROJECT] |
-| `-n, --limit int` | Maximum number of turns to return (max 100) |
+| `-n, --limit int` | Maximum number of turns to return |
 | `--cursor string` | Pagination cursor from a previous response |
 
 ```bash

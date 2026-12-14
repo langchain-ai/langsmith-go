@@ -28,6 +28,9 @@ var (
 	flagWorkspaceID  string
 	flagOutputFormat string
 	flagJSON         bool
+	// writingOutputFile is true when the running command was given
+	// --output <file>. Every such flag writes JSON, so it picks json.
+	writingOutputFile bool
 )
 
 const feedbackHintInterval = 24 * time.Hour
@@ -97,6 +100,7 @@ to use these now):
 		Version:       displayVersion,
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 			runningCmd = cmd
+			writingOutputFile = outputFileFlagSet(cmd)
 			usage.SetCommand(cmd)
 			recordSkillsInstalled()
 			showSetupHint(cmd, args)
@@ -253,8 +257,9 @@ func GetWorkspaceID() string {
 	return opts.WorkspaceID
 }
 
-// GetFormat returns the output format. --jq filters JSON, so it implies json;
-// without either flag, cmdutil.DefaultFormat applies.
+// GetFormat returns the output format. --jq filters JSON and --output writes a
+// JSON file, so either implies json; without them or --format,
+// cmdutil.DefaultFormat applies.
 func GetFormat() string {
 	return resolveFormat(cmdutil.DefaultFormat)
 }
@@ -262,7 +267,7 @@ func GetFormat() string {
 // resolveFormat is GetFormat with defaultFormat picking the format when no
 // flag does.
 func resolveFormat(defaultFormat func() string) string {
-	if output.JQ() != "" {
+	if output.JQ() != "" || writingOutputFile {
 		return "json"
 	}
 	if flagOutputFormat != "" {
@@ -536,4 +541,11 @@ var exitProcess = os.Exit
 func exitWithCode(msg string, code int) {
 	fmt.Fprintln(os.Stderr, msg)
 	exitFailed(code)
+}
+
+// outputFileFlagSet reports whether cmd has its own --output flag and it names
+// a file.
+func outputFileFlagSet(cmd *cobra.Command) bool {
+	f := cmd.LocalFlags().Lookup("output")
+	return f != nil && f.Value.Type() == "string" && f.Value.String() != ""
 }
