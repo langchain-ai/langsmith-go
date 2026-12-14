@@ -5,9 +5,11 @@ package langsmith
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"slices"
 
 	"github.com/langchain-ai/langsmith-go/internal/apijson"
+	"github.com/langchain-ai/langsmith-go/internal/apiquery"
 	"github.com/langchain-ai/langsmith-go/internal/param"
 	"github.com/langchain-ai/langsmith-go/internal/requestconfig"
 	"github.com/langchain-ai/langsmith-go/option"
@@ -37,10 +39,10 @@ func NewSqlService(opts ...option.RequestOption) (r *SqlService) {
 // projects. Results are limited to a configured number of rows, 1000 by default.
 //
 // **Beta:** This endpoint is in active development and may change without notice.
-func (r *SqlService) Query(ctx context.Context, body SqlQueryParams, opts ...option.RequestOption) (res *SqlQueryResponse, err error) {
+func (r *SqlService) Query(ctx context.Context, params SqlQueryParams, opts ...option.RequestOption) (res *SqlQueryResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "v2/sql/query"
-	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
 
@@ -165,8 +167,18 @@ type SqlQueryParams struct {
 	// `count(*) FILTER (WHERE ...)`. inputs, outputs and error can be selected but not
 	// used in conditions; match text in them with `SEARCH(column, 'text')` in `WHERE`.
 	Query param.Field[string] `json:"query" api:"required"`
+	// Return the query's column names and types with zero result rows.
+	SchemaOnly param.Field[bool] `query:"schema_only"`
 }
 
 func (r SqlQueryParams) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
+}
+
+// URLQuery serializes [SqlQueryParams]'s query parameters as `url.Values`.
+func (r SqlQueryParams) URLQuery() (v url.Values) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }

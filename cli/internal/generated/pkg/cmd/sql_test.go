@@ -18,6 +18,7 @@ func TestSqlQuery(t *testing.T) {
 			"sql", "query",
 			"--project-id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
 			"--query", "query",
+			"--schema-only=true",
 		)
 	})
 
@@ -32,6 +33,7 @@ func TestSqlQuery(t *testing.T) {
 			"--api-key", "string",
 			"--tenant-id", "string",
 			"sql", "query",
+			"--schema-only=true",
 		)
 	})
 }

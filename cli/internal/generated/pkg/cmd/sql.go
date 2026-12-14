@@ -31,6 +31,11 @@ var sqlQuery = cli.Command{
 			Required: true,
 			BodyPath: "query",
 		},
+		&requestflag.Flag[bool]{
+			Name:      "schema-only",
+			Usage:     "Return the query's column names and types with zero result rows.",
+			QueryPath: "schema_only",
+		},
 	},
 	Action:          handleSqlQuery,
 	HideHelpCommand: true,

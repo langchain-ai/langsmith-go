@@ -13,7 +13,7 @@ import (
 	"github.com/langchain-ai/langsmith-go/option"
 )
 
-func TestSqlQuery(t *testing.T) {
+func TestSqlQueryWithOptionalParams(t *testing.T) {
 	t.Skip("Mock server tests are disabled")
 	baseURL := "http://localhost:4010"
 	if envURL, ok := os.LookupEnv("TEST_API_BASE_URL"); ok {
@@ -30,6 +30,7 @@ func TestSqlQuery(t *testing.T) {
 	_, err := client.Sql.Query(context.TODO(), langsmith.SqlQueryParams{
 		ProjectIDs: langsmith.F([]string{"182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"}),
 		Query:      langsmith.F("query"),
+		SchemaOnly: langsmith.F(true),
 	})
 	if err != nil {
 		var apierr *langsmith.Error
