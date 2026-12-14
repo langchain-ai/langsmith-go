@@ -418,6 +418,16 @@ func init() {
 				},
 			},
 			{
+				Name:     "workspace-secrets",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&workspaceSecretsList,
+					&workspaceSecretsDelete,
+					&workspaceSecretsUpsert,
+				},
+			},
+			{
 				Name:     "user-groups",
 				Category: "API RESOURCE",
 				Suggest:  true,

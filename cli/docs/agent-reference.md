@@ -706,6 +706,50 @@ Usage: `langsmith evaluators rule list [flags]`
 langsmith evaluators rule list --project my-app --format json
 ```
 
+## Workspace secrets
+
+Workspace secrets hold provider keys that evaluators, the Playground and other workspace features use. The API never returns a secret's value; list shows keys, and the allowed hosts with `--include-configs`. Changing or deleting a secret needs a workspace admin.
+
+### `langsmith workspace-secrets list`
+
+List the current workspace's secret keys in ascending key order.
+
+| Flag | Description |
+|---|---|
+| `--include-configs` | Include the hosts each secret may be sent to |
+
+```bash
+langsmith workspace-secrets list --format json
+```
+
+### `langsmith workspace-secrets upsert`
+
+Create or update a workspace secret and the hosts it may be sent to.
+
+| Flag | Description |
+|---|---|
+| `--key string` | — |
+| `--config` | Full replacement of the allowed hosts. Omitted or empty removes custom hosts so the built-in defaults, if any, apply. |
+
+Pipe the value as a JSON body on stdin, built by jq from an exported environment variable so it stays out of shell history and the process list, and only call upsert once the body was built (`-e` fails when the variable is unset or empty): `body=$(jq -en 'env.OPENAI_API_KEY | select(. != null and . != "") | {value: .}') && printf '%s' "$body" | langsmith workspace-secrets upsert --key OPENAI_API_KEY --format json`. Don't pass `--value` with a real secret, and don't use `--value @file`: it sends the literal text, not the file. Omitting the value keeps the current one. Every upsert replaces the secret's allowed hosts: without `--config`, custom hosts are removed and only the built-in defaults apply. When rotating a key that has custom hosts, pass them again with `--config` (see `workspace-secrets list --include-configs`).
+
+```bash
+langsmith workspace-secrets upsert --key OPENAI_API_KEY --config.host-pattern api.openai.com --format json
+```
+
+### `langsmith workspace-secrets delete`
+
+Delete a workspace secret and its allowed hosts.
+
+| Flag | Description |
+|---|---|
+| `--key string` | — |
+| `--yes` | Skip the confirmation prompt |
+
+```bash
+langsmith workspace-secrets delete --key OPENAI_API_KEY --yes
+```
+
 ## Feedback
 
 Feedback is a score, value or comment attached to a run, by a person or an evaluator. Read it alongside runs with `--include-feedback`, and filter on it with `--filter`.
@@ -1118,6 +1162,9 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith user-groups workspaces list` | Lists the workspaces an organization-wide user group has access to and its role in each. |
 | `langsmith user-groups workspaces update` | Changes an organization-wide user group's role in a workspace it has access to. |
 | `langsmith verify` | Check that failures seen before a fix stopped after it |
+| `langsmith workspace-secrets delete` | Delete a workspace secret and its allowed hosts. *(confirms)* |
+| `langsmith workspace-secrets list` | List the current workspace's secret keys in ascending key order. |
+| `langsmith workspace-secrets upsert` | Create or update a workspace secret and the hosts it may be sent to. |
 | `langsmith workspaces create` | Create a new workspace. |
 | `langsmith workspaces delete` | Delete a workspace and its data. *(confirms)* |
 | `langsmith workspaces get` | Get a single workspace by ID, scoped to the current org and identity. |

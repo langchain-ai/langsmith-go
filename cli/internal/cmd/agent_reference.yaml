@@ -235,6 +235,23 @@ sections:
         flags: [--project, --dataset, --evaluator-id, --all]
         examples:
           - langsmith evaluators rule list --project my-app --format json
+  - title: Workspace secrets
+    intro: |
+      Workspace secrets hold provider keys that evaluators, the Playground and other workspace features use. The API never returns a secret's value; list shows keys, and the allowed hosts with `--include-configs`. Changing or deleting a secret needs a workspace admin.
+    commands:
+      - path: workspace-secrets list
+        flags: [--include-configs]
+        examples:
+          - langsmith workspace-secrets list --format json
+      - path: workspace-secrets upsert
+        flags: [--key, --config]
+        note: "Pipe the value as a JSON body on stdin, built by jq from an exported environment variable so it stays out of shell history and the process list, and only call upsert once the body was built (`-e` fails when the variable is unset or empty): `body=$(jq -en 'env.OPENAI_API_KEY | select(. != null and . != \"\") | {value: .}') && printf '%s' \"$body\" | langsmith workspace-secrets upsert --key OPENAI_API_KEY --format json`. Don't pass `--value` with a real secret, and don't use `--value @file`: it sends the literal text, not the file. Omitting the value keeps the current one. Every upsert replaces the secret's allowed hosts: without `--config`, custom hosts are removed and only the built-in defaults apply. When rotating a key that has custom hosts, pass them again with `--config` (see `workspace-secrets list --include-configs`)."
+        examples:
+          - langsmith workspace-secrets upsert --key OPENAI_API_KEY --config.host-pattern api.openai.com --format json
+      - path: workspace-secrets delete
+        flags: [--key, --yes]
+        examples:
+          - langsmith workspace-secrets delete --key OPENAI_API_KEY --yes
   - title: Feedback
     intro: |
       Feedback is a score, value or comment attached to a run, by a person or an evaluator. Read it alongside runs with `--include-feedback`, and filter on it with `--filter`.
