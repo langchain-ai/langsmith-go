@@ -412,14 +412,16 @@ type AnnotationQueueItemNewResponseItem struct {
 	AddedAt  string                                      `json:"added_at"`
 	ItemType AnnotationQueueItemNewResponseItemsItemType `json:"item_type"`
 	// LastReviewedTime is always present on the wire (null until reviewed).
-	LastReviewedTime        string                                 `json:"last_reviewed_time"`
-	ProjectID               string                                 `json:"project_id"`
-	QueueID                 string                                 `json:"queue_id"`
-	RunID                   string                                 `json:"run_id"`
-	SourceProposedExampleID string                                 `json:"source_proposed_example_id"`
-	StartTime               string                                 `json:"start_time"`
-	ThreadID                string                                 `json:"thread_id"`
-	JSON                    annotationQueueItemNewResponseItemJSON `json:"-"`
+	LastReviewedTime        string                                        `json:"last_reviewed_time"`
+	ProjectID               string                                        `json:"project_id"`
+	QueueID                 string                                        `json:"queue_id"`
+	RunID                   string                                        `json:"run_id"`
+	SourceProposedExampleID string                                        `json:"source_proposed_example_id"`
+	SourceRuleID            string                                        `json:"source_rule_id" format:"uuid"`
+	SourceType              AnnotationQueueItemNewResponseItemsSourceType `json:"source_type" api:"nullable"`
+	StartTime               string                                        `json:"start_time"`
+	ThreadID                string                                        `json:"thread_id"`
+	JSON                    annotationQueueItemNewResponseItemJSON        `json:"-"`
 }
 
 // annotationQueueItemNewResponseItemJSON contains the JSON metadata for the struct
@@ -433,6 +435,8 @@ type annotationQueueItemNewResponseItemJSON struct {
 	QueueID                 apijson.Field
 	RunID                   apijson.Field
 	SourceProposedExampleID apijson.Field
+	SourceRuleID            apijson.Field
+	SourceType              apijson.Field
 	StartTime               apijson.Field
 	ThreadID                apijson.Field
 	raw                     string
@@ -462,19 +466,39 @@ func (r AnnotationQueueItemNewResponseItemsItemType) IsKnown() bool {
 	return false
 }
 
+type AnnotationQueueItemNewResponseItemsSourceType string
+
+const (
+	AnnotationQueueItemNewResponseItemsSourceTypeRule      AnnotationQueueItemNewResponseItemsSourceType = "RULE"
+	AnnotationQueueItemNewResponseItemsSourceTypeUi        AnnotationQueueItemNewResponseItemsSourceType = "UI"
+	AnnotationQueueItemNewResponseItemsSourceTypeAPI       AnnotationQueueItemNewResponseItemsSourceType = "API"
+	AnnotationQueueItemNewResponseItemsSourceTypeBulkAdd   AnnotationQueueItemNewResponseItemsSourceType = "BULK_ADD"
+	AnnotationQueueItemNewResponseItemsSourceTypeFlagIssue AnnotationQueueItemNewResponseItemsSourceType = "FLAG_ISSUE"
+)
+
+func (r AnnotationQueueItemNewResponseItemsSourceType) IsKnown() bool {
+	switch r {
+	case AnnotationQueueItemNewResponseItemsSourceTypeRule, AnnotationQueueItemNewResponseItemsSourceTypeUi, AnnotationQueueItemNewResponseItemsSourceTypeAPI, AnnotationQueueItemNewResponseItemsSourceTypeBulkAdd, AnnotationQueueItemNewResponseItemsSourceTypeFlagIssue:
+		return true
+	}
+	return false
+}
+
 type AnnotationQueueItemUpdateResponse struct {
 	ID       string                                    `json:"id"`
 	AddedAt  string                                    `json:"added_at"`
 	ItemType AnnotationQueueItemUpdateResponseItemType `json:"item_type"`
 	// LastReviewedTime is always present on the wire (null until reviewed).
-	LastReviewedTime        string                                `json:"last_reviewed_time"`
-	ProjectID               string                                `json:"project_id"`
-	QueueID                 string                                `json:"queue_id"`
-	RunID                   string                                `json:"run_id"`
-	SourceProposedExampleID string                                `json:"source_proposed_example_id"`
-	StartTime               string                                `json:"start_time"`
-	ThreadID                string                                `json:"thread_id"`
-	JSON                    annotationQueueItemUpdateResponseJSON `json:"-"`
+	LastReviewedTime        string                                      `json:"last_reviewed_time"`
+	ProjectID               string                                      `json:"project_id"`
+	QueueID                 string                                      `json:"queue_id"`
+	RunID                   string                                      `json:"run_id"`
+	SourceProposedExampleID string                                      `json:"source_proposed_example_id"`
+	SourceRuleID            string                                      `json:"source_rule_id" format:"uuid"`
+	SourceType              AnnotationQueueItemUpdateResponseSourceType `json:"source_type" api:"nullable"`
+	StartTime               string                                      `json:"start_time"`
+	ThreadID                string                                      `json:"thread_id"`
+	JSON                    annotationQueueItemUpdateResponseJSON       `json:"-"`
 }
 
 // annotationQueueItemUpdateResponseJSON contains the JSON metadata for the struct
@@ -488,6 +512,8 @@ type annotationQueueItemUpdateResponseJSON struct {
 	QueueID                 apijson.Field
 	RunID                   apijson.Field
 	SourceProposedExampleID apijson.Field
+	SourceRuleID            apijson.Field
+	SourceType              apijson.Field
 	StartTime               apijson.Field
 	ThreadID                apijson.Field
 	raw                     string
@@ -517,6 +543,24 @@ func (r AnnotationQueueItemUpdateResponseItemType) IsKnown() bool {
 	return false
 }
 
+type AnnotationQueueItemUpdateResponseSourceType string
+
+const (
+	AnnotationQueueItemUpdateResponseSourceTypeRule      AnnotationQueueItemUpdateResponseSourceType = "RULE"
+	AnnotationQueueItemUpdateResponseSourceTypeUi        AnnotationQueueItemUpdateResponseSourceType = "UI"
+	AnnotationQueueItemUpdateResponseSourceTypeAPI       AnnotationQueueItemUpdateResponseSourceType = "API"
+	AnnotationQueueItemUpdateResponseSourceTypeBulkAdd   AnnotationQueueItemUpdateResponseSourceType = "BULK_ADD"
+	AnnotationQueueItemUpdateResponseSourceTypeFlagIssue AnnotationQueueItemUpdateResponseSourceType = "FLAG_ISSUE"
+)
+
+func (r AnnotationQueueItemUpdateResponseSourceType) IsKnown() bool {
+	switch r {
+	case AnnotationQueueItemUpdateResponseSourceTypeRule, AnnotationQueueItemUpdateResponseSourceTypeUi, AnnotationQueueItemUpdateResponseSourceTypeAPI, AnnotationQueueItemUpdateResponseSourceTypeBulkAdd, AnnotationQueueItemUpdateResponseSourceTypeFlagIssue:
+		return true
+	}
+	return false
+}
+
 type AnnotationQueueItemListResponse struct {
 	ID      string `json:"id"`
 	AddedAt string `json:"added_at"`
@@ -531,15 +575,17 @@ type AnnotationQueueItemListResponse struct {
 	// The reviewers' result for each rubric key.
 	KeyAgreements map[string]AnnotationQueueItemListResponseKeyAgreement `json:"key_agreements"`
 	// LastReviewedTime is always present on the wire (null until reviewed).
-	LastReviewedTime        string                              `json:"last_reviewed_time"`
-	ProjectID               string                              `json:"project_id"`
-	QueueID                 string                              `json:"queue_id"`
-	ReservedBy              []string                            `json:"reserved_by"`
-	RunID                   string                              `json:"run_id"`
-	SourceProposedExampleID string                              `json:"source_proposed_example_id"`
-	StartTime               string                              `json:"start_time"`
-	ThreadID                string                              `json:"thread_id"`
-	JSON                    annotationQueueItemListResponseJSON `json:"-"`
+	LastReviewedTime        string                                    `json:"last_reviewed_time"`
+	ProjectID               string                                    `json:"project_id"`
+	QueueID                 string                                    `json:"queue_id"`
+	ReservedBy              []string                                  `json:"reserved_by"`
+	RunID                   string                                    `json:"run_id"`
+	SourceProposedExampleID string                                    `json:"source_proposed_example_id"`
+	SourceRuleID            string                                    `json:"source_rule_id" format:"uuid"`
+	SourceType              AnnotationQueueItemListResponseSourceType `json:"source_type" api:"nullable"`
+	StartTime               string                                    `json:"start_time"`
+	ThreadID                string                                    `json:"thread_id"`
+	JSON                    annotationQueueItemListResponseJSON       `json:"-"`
 }
 
 // annotationQueueItemListResponseJSON contains the JSON metadata for the struct
@@ -560,6 +606,8 @@ type annotationQueueItemListResponseJSON struct {
 	ReservedBy              apijson.Field
 	RunID                   apijson.Field
 	SourceProposedExampleID apijson.Field
+	SourceRuleID            apijson.Field
+	SourceType              apijson.Field
 	StartTime               apijson.Field
 	ThreadID                apijson.Field
 	raw                     string
@@ -612,6 +660,24 @@ func (r *AnnotationQueueItemListResponseKeyAgreement) UnmarshalJSON(data []byte)
 
 func (r annotationQueueItemListResponseKeyAgreementJSON) RawJSON() string {
 	return r.raw
+}
+
+type AnnotationQueueItemListResponseSourceType string
+
+const (
+	AnnotationQueueItemListResponseSourceTypeRule      AnnotationQueueItemListResponseSourceType = "RULE"
+	AnnotationQueueItemListResponseSourceTypeUi        AnnotationQueueItemListResponseSourceType = "UI"
+	AnnotationQueueItemListResponseSourceTypeAPI       AnnotationQueueItemListResponseSourceType = "API"
+	AnnotationQueueItemListResponseSourceTypeBulkAdd   AnnotationQueueItemListResponseSourceType = "BULK_ADD"
+	AnnotationQueueItemListResponseSourceTypeFlagIssue AnnotationQueueItemListResponseSourceType = "FLAG_ISSUE"
+)
+
+func (r AnnotationQueueItemListResponseSourceType) IsKnown() bool {
+	switch r {
+	case AnnotationQueueItemListResponseSourceTypeRule, AnnotationQueueItemListResponseSourceTypeUi, AnnotationQueueItemListResponseSourceTypeAPI, AnnotationQueueItemListResponseSourceTypeBulkAdd, AnnotationQueueItemListResponseSourceTypeFlagIssue:
+		return true
+	}
+	return false
 }
 
 type AnnotationQueueItemNewStatusResponse struct {
@@ -925,6 +991,8 @@ type AnnotationQueueItemListParams struct {
 	MinStartTime param.Field[time.Time] `query:"min_start_time" format:"date-time"`
 	// Page size (max 100)
 	PageSize param.Field[int64] `query:"page_size"`
+	// Only items added by this automation rule
+	SourceRuleID param.Field[string] `query:"source_rule_id" format:"uuid"`
 }
 
 // URLQuery serializes [AnnotationQueueItemListParams]'s query parameters as
@@ -1055,6 +1123,8 @@ type AnnotationQueueItemGetCountParams struct {
 	MaxStartTime param.Field[time.Time] `query:"max_start_time" format:"date-time"`
 	// Trace started at or after this time
 	MinStartTime param.Field[time.Time] `query:"min_start_time" format:"date-time"`
+	// Only items added by this automation rule
+	SourceRuleID param.Field[string] `query:"source_rule_id" format:"uuid"`
 	// Archived strictly after this time. Only used when status=archived
 	StartTime param.Field[string] `query:"start_time"`
 }

@@ -112,6 +112,7 @@ func TestAnnotationQueueItemListWithOptionalParams(t *testing.T) {
 			MaxStartTime:      langsmith.F(time.Now()),
 			MinStartTime:      langsmith.F(time.Now()),
 			PageSize:          langsmith.F(int64(0)),
+			SourceRuleID:      langsmith.F("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"),
 		},
 	)
 	if err != nil {
@@ -237,6 +238,7 @@ func TestAnnotationQueueItemGetCountWithOptionalParams(t *testing.T) {
 			HasUnresolvedKeys: langsmith.F(true),
 			MaxStartTime:      langsmith.F(time.Now()),
 			MinStartTime:      langsmith.F(time.Now()),
+			SourceRuleID:      langsmith.F("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"),
 			StartTime:         langsmith.F("start_time"),
 		},
 	)

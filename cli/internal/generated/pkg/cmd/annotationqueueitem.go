@@ -159,6 +159,11 @@ var annotationQueuesItemsList = cli.Command{
 			Default:   20,
 			QueryPath: "page_size",
 		},
+		&requestflag.Flag[string]{
+			Name:      "source-rule-id",
+			Usage:     "Only items added by this automation rule",
+			QueryPath: "source_rule_id",
+		},
 		&requestflag.Flag[int64]{
 			Name:  "max-items",
 			Usage: "The maximum number of items to return (use -1 for unlimited).",
@@ -251,6 +256,11 @@ var annotationQueuesItemsRetrieveCount = cli.Command{
 			Name:      "min-start-time",
 			Usage:     "Trace started at or after this time",
 			QueryPath: "min_start_time",
+		},
+		&requestflag.Flag[string]{
+			Name:      "source-rule-id",
+			Usage:     "Only items added by this automation rule",
+			QueryPath: "source_rule_id",
 		},
 		&requestflag.Flag[string]{
 			Name:      "start-time",

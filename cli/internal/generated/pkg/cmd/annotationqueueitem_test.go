@@ -117,6 +117,7 @@ func TestAnnotationQueuesItemsList(t *testing.T) {
 			"--max-start-time", "'2019-12-27T18:11:19.117Z'",
 			"--min-start-time", "'2019-12-27T18:11:19.117Z'",
 			"--page-size", "0",
+			"--source-rule-id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
 		)
 	})
 }
@@ -193,6 +194,7 @@ func TestAnnotationQueuesItemsRetrieveCount(t *testing.T) {
 			"--has-unresolved-keys=true",
 			"--max-start-time", "'2019-12-27T18:11:19.117Z'",
 			"--min-start-time", "'2019-12-27T18:11:19.117Z'",
+			"--source-rule-id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
 			"--start-time", "start_time",
 		)
 	})
