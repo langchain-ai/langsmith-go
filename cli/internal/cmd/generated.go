@@ -92,6 +92,7 @@ func addGeneratedCommands(root *cobra.Command) {
 	addGeneratedProjectFlags(resources)
 	addGeneratedJQFlags(resources)
 	addGeneratedIfNotExistsFlags(resources)
+	addSQLQueryFlags(resources)
 	mountGeneratedResources(root, resources)
 }
 
@@ -585,6 +586,13 @@ func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest [
 			return captureGeneratedStdout(run)
 		}
 		return nil, run()
+	}
+	if resource.Name == "sql" {
+		if op := generatedOperation(resource, "query"); op != nil {
+			original := op.Action
+			op.Action = sqlQueryAction(original, cmd.OutOrStdout(), opts, jq)
+			defer func() { op.Action = original }()
+		}
 	}
 	out, err := runArgv(argv)
 	if err != nil && ifNotExists && isHTTP409(err) {

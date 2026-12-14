@@ -189,13 +189,16 @@ Beta: run a read-only SQL query against the specified tracing projects.
 
 | Flag | Description |
 |---|---|
+| `--project string` | Project name [env: LANGSMITH_PROJECT] |
 | `--project-id string` | ProjectIDs are the tracing projects the query can read. |
 | `--query string` | Query is a single read-only SQL statement in PostgreSQL-style syntax. Queries over runs need a `start_time` lower bound. Read JSON fields such as metadata with `->` and `->>`, e.g. `metadata->>'key'`; `->>` also reads JSON stored as text, e.g. `(outputs->>'content')->>'status'`. Count conditionally with `count(*) FILTER (WHERE ...)`. inputs, outputs and error can be selected but not used in conditions; match text in them with `SEARCH(column, 'text')` in `WHERE`. |
+| `--stream` | Print one JSON Patch batch per line as results arrive |
 
-Beta. Well-suited for counts, group-bys, top-N and trends across many runs, where listing runs and counting them yourself would take many pages. PostgreSQL-style syntax; queries over runs need a `start_time` lower bound.
+Beta. Well-suited for counts, group-bys, top-N and trends across many runs, where listing runs and counting them yourself would take many pages. PostgreSQL-style syntax; queries over runs need a `start_time` lower bound. With `--stream`, check the exit code before treating the results as complete.
 
 ```bash
 langsmith sql query --project-id <project-uuid> --query "SELECT run_type, count(*) FROM runs WHERE start_time > now() - INTERVAL '1 day' GROUP BY run_type" --format json
+langsmith sql query --stream --project-id <project-uuid> --query "SELECT 1"
 ```
 
 ## Debug a failure

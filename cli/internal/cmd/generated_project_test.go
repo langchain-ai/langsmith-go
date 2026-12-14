@@ -86,6 +86,13 @@ func TestGeneratedCommandsSelectProjectByName(t *testing.T) {
 			wantRequest: "POST /api/v1/sessions/" + otherID + "/dashboard",
 		},
 		{
+			name:        "piped SQL project IDs win over LANGSMITH_PROJECT",
+			env:         "env-proj",
+			stdin:       `{"project_ids":["` + otherID + `"],"query":"SELECT 1"}`,
+			args:        []string{"sql", "query"},
+			wantRequest: "POST /v2/sql/query",
+		},
+		{
 			name:        "--project fills a generated --project-id",
 			args:        []string{"threads", "query", "--project", "my-proj"},
 			wantLookups: []string{"my-proj"},
