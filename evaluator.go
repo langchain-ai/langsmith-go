@@ -59,6 +59,17 @@ func (r *EvaluatorService) NewDecisionModel(ctx context.Context, body EvaluatorN
 	return res, err
 }
 
+// Create a raven-1 trajectory model evaluator from its questions, and attach it to
+// a project to evaluate each thread's trajectory once the thread goes idle. Each
+// question's key becomes a feedback key. Requires an organization admin to turn on
+// raven-1.
+func (r *EvaluatorService) NewTrajectoryModel(ctx context.Context, body EvaluatorNewTrajectoryModelParams, opts ...option.RequestOption) (res *Evaluator, err error) {
+	opts = slices.Concat(r.Options, opts)
+	path := "api/v1/runs/rules/trajectory-models"
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
+	return res, err
+}
+
 // List workspace rules in descending updated_at and id order. Filters combine with
 // AND. Pass next_cursor unchanged with the same filters to continue; concurrent
 // changes can affect later pages.
@@ -1105,6 +1116,80 @@ func (r EvaluatorNewDecisionModelParamsTemplateFormat) IsKnown() bool {
 		return true
 	}
 	return false
+}
+
+type EvaluatorNewTrajectoryModelParams struct {
+	// The evaluator's name.
+	DisplayName param.Field[string] `json:"display_name" api:"required"`
+	// The questions, keyed by feedback key, in the order to ask them. Choice questions
+	// take up to 16 options.
+	Questions param.Field[map[string]EvaluatorNewTrajectoryModelParamsQuestions] `json:"questions" api:"required"`
+	// The tracing project whose threads to evaluate.
+	SessionID param.Field[string] `json:"session_id" api:"required" format:"uuid"`
+	// Only evaluate threads whose runs match this filter.
+	Filter param.Field[string] `json:"filter"`
+	// The fraction of threads to evaluate.
+	SamplingRate param.Field[float64] `json:"sampling_rate"`
+}
+
+func (r EvaluatorNewTrajectoryModelParams) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+// A question a decision model answers about each run.
+type EvaluatorNewTrajectoryModelParamsQuestions struct {
+	Instructions param.Field[string] `json:"instructions" api:"required"`
+	// noul: a yes/no question scored 0 to 1. choice: one of the options. score: one of
+	// the levels, scored by position.
+	Type param.Field[EvaluatorNewTrajectoryModelParamsQuestionsType] `json:"type" api:"required"`
+	// 2 to 10 level names, lowest first. score only.
+	Levels param.Field[[]string] `json:"levels"`
+	// What a no answer means. noul only; set both yes and no, or neither.
+	No param.Field[string] `json:"no"`
+	// 2 to 255 option names, or names mapped to descriptions. choice only.
+	Options param.Field[EvaluatorNewTrajectoryModelParamsQuestionsOptionsUnion] `json:"options"`
+	// What a yes answer means. noul only; set both yes and no, or neither.
+	Yes param.Field[string] `json:"yes"`
+}
+
+func (r EvaluatorNewTrajectoryModelParamsQuestions) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+// noul: a yes/no question scored 0 to 1. choice: one of the options. score: one of
+// the levels, scored by position.
+type EvaluatorNewTrajectoryModelParamsQuestionsType string
+
+const (
+	EvaluatorNewTrajectoryModelParamsQuestionsTypeNoul   EvaluatorNewTrajectoryModelParamsQuestionsType = "noul"
+	EvaluatorNewTrajectoryModelParamsQuestionsTypeChoice EvaluatorNewTrajectoryModelParamsQuestionsType = "choice"
+	EvaluatorNewTrajectoryModelParamsQuestionsTypeScore  EvaluatorNewTrajectoryModelParamsQuestionsType = "score"
+)
+
+func (r EvaluatorNewTrajectoryModelParamsQuestionsType) IsKnown() bool {
+	switch r {
+	case EvaluatorNewTrajectoryModelParamsQuestionsTypeNoul, EvaluatorNewTrajectoryModelParamsQuestionsTypeChoice, EvaluatorNewTrajectoryModelParamsQuestionsTypeScore:
+		return true
+	}
+	return false
+}
+
+// 2 to 255 option names, or names mapped to descriptions. choice only.
+//
+// Satisfied by [EvaluatorNewTrajectoryModelParamsQuestionsOptionsArray],
+// [EvaluatorNewTrajectoryModelParamsQuestionsOptionsMap].
+type EvaluatorNewTrajectoryModelParamsQuestionsOptionsUnion interface {
+	implementsEvaluatorNewTrajectoryModelParamsQuestionsOptionsUnion()
+}
+
+type EvaluatorNewTrajectoryModelParamsQuestionsOptionsArray []string
+
+func (r EvaluatorNewTrajectoryModelParamsQuestionsOptionsArray) implementsEvaluatorNewTrajectoryModelParamsQuestionsOptionsUnion() {
+}
+
+type EvaluatorNewTrajectoryModelParamsQuestionsOptionsMap map[string]string
+
+func (r EvaluatorNewTrajectoryModelParamsQuestionsOptionsMap) implementsEvaluatorNewTrajectoryModelParamsQuestionsOptionsUnion() {
 }
 
 type EvaluatorListV2Params struct {

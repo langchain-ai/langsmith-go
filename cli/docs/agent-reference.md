@@ -965,6 +965,7 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith docs agents` | Print the task-oriented CLI reference for coding agents as Markdown |
 | `langsmith evaluators create-decision-model` | Create a decision-model evaluator (Jev, SemIf or OpenAI Decisions) from its prompt and questions, and attach it to a project or dataset. |
 | `langsmith evaluators create-llm` | Create an LLM-as-judge evaluator rule *(confirms)* |
+| `langsmith evaluators create-trajectory-model` | Create a raven-1 trajectory model evaluator from its questions, and attach it to a project to evaluate each thread's trajectory once the thread goes idle. |
 | `langsmith evaluators delete` | Delete an evaluator by ID *(confirms)* |
 | `langsmith evaluators get` | Get an evaluator by name or ID |
 | `langsmith evaluators list` | List evaluators and the projects or datasets each one is attached to |

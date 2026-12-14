@@ -77,3 +77,45 @@ func TestEvaluatorsCreateDecisionModel(t *testing.T) {
 		)
 	})
 }
+
+func TestEvaluatorsCreateTrajectoryModel(t *testing.T) {
+	t.Skip("Mock server tests are disabled")
+	t.Run("regular flags", func(t *testing.T) {
+		mocktest.TestRunMockTestWithFlags(
+			t,
+			"--api-key", "string",
+			"--tenant-id", "string",
+			"evaluators", "create-trajectory-model",
+			"--display-name", "display_name",
+			"--questions", "{foo: {instructions: instructions, type: noul, levels: [string], 'no': 'no', options: [string], 'yes': 'yes'}}",
+			"--session-id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
+			"--filter", "filter",
+			"--sampling-rate", "0",
+		)
+	})
+
+	t.Run("piping data", func(t *testing.T) {
+		// Test piping YAML data over stdin
+		pipeData := []byte("" +
+			"display_name: display_name\n" +
+			"questions:\n" +
+			"  foo:\n" +
+			"    instructions: instructions\n" +
+			"    type: noul\n" +
+			"    levels:\n" +
+			"      - string\n" +
+			"    'no': 'no'\n" +
+			"    options:\n" +
+			"      - string\n" +
+			"    'yes': 'yes'\n" +
+			"session_id: 182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e\n" +
+			"filter: filter\n" +
+			"sampling_rate: 0\n")
+		mocktest.TestRunMockTestWithPipeAndFlags(
+			t, pipeData,
+			"--api-key", "string",
+			"--tenant-id", "string",
+			"evaluators", "create-trajectory-model",
+		)
+	})
+}

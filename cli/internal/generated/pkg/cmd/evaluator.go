@@ -115,6 +115,45 @@ var evaluatorsCreateDecisionModel = cli.Command{
 	HideHelpCommand: true,
 }
 
+var evaluatorsCreateTrajectoryModel = cli.Command{
+	Name:    "create-trajectory-model",
+	Usage:   "Create a raven-1 trajectory model evaluator from its questions, and attach it to\na project to evaluate each thread's trajectory once the thread goes idle. Each\nquestion's key becomes a feedback key. Requires an organization admin to turn on\nraven-1.",
+	Suggest: true,
+	Flags: []cli.Flag{
+		&requestflag.Flag[string]{
+			Name:     "display-name",
+			Usage:    "The evaluator's name.",
+			Required: true,
+			BodyPath: "display_name",
+		},
+		&requestflag.Flag[map[string]any]{
+			Name:     "questions",
+			Usage:    "The questions, keyed by feedback key, in the order to ask them. Choice questions take up to 16 options.",
+			Required: true,
+			BodyPath: "questions",
+		},
+		&requestflag.Flag[string]{
+			Name:     "session-id",
+			Usage:    "The tracing project whose threads to evaluate.",
+			Required: true,
+			BodyPath: "session_id",
+		},
+		&requestflag.Flag[*string]{
+			Name:     "filter",
+			Usage:    "Only evaluate threads whose runs match this filter.",
+			BodyPath: "filter",
+		},
+		&requestflag.Flag[float64]{
+			Name:     "sampling-rate",
+			Usage:    "The fraction of threads to evaluate.",
+			Default:  1,
+			BodyPath: "sampling_rate",
+		},
+	},
+	Action:          handleEvaluatorsCreateTrajectoryModel,
+	HideHelpCommand: true,
+}
+
 func handleEvaluatorsCreateDecisionModel(ctx context.Context, cmd *cli.Command) error {
 	client := langsmith.NewClient(getDefaultRequestOptions(cmd)...)
 	unusedArgs := cmd.Args().Slice()
@@ -152,6 +191,47 @@ func handleEvaluatorsCreateDecisionModel(ctx context.Context, cmd *cli.Command) 
 		Format:         format,
 		RawOutput:      cmd.Root().Bool("raw-output"),
 		Title:          "evaluators create-decision-model",
+		Transform:      transform,
+	})
+}
+
+func handleEvaluatorsCreateTrajectoryModel(ctx context.Context, cmd *cli.Command) error {
+	client := langsmith.NewClient(getDefaultRequestOptions(cmd)...)
+	unusedArgs := cmd.Args().Slice()
+
+	if len(unusedArgs) > 0 {
+		return fmt.Errorf("Unexpected extra arguments: %v", unusedArgs)
+	}
+
+	options, err := flagOptions(
+		cmd,
+		apiquery.NestedQueryFormatBrackets,
+		apiquery.ArrayQueryFormatRepeat,
+		ApplicationJSON,
+		false,
+	)
+	if err != nil {
+		return err
+	}
+
+	params := langsmith.EvaluatorNewTrajectoryModelParams{}
+
+	var res []byte
+	options = append(options, option.WithResponseBodyInto(&res))
+	_, err = client.Evaluators.NewTrajectoryModel(ctx, params, options...)
+	if err != nil {
+		return err
+	}
+
+	obj := gjson.ParseBytes(res)
+	format := cmd.Root().String("format")
+	explicitFormat := cmd.Root().IsSet("format")
+	transform := cmd.Root().String("transform")
+	return ShowJSON(obj, ShowJSONOpts{
+		ExplicitFormat: explicitFormat,
+		Format:         format,
+		RawOutput:      cmd.Root().Bool("raw-output"),
+		Title:          "evaluators create-trajectory-model",
 		Transform:      transform,
 	})
 }

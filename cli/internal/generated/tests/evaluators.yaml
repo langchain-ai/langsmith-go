@@ -125,4 +125,66 @@ contract:
       exit_code: 1
       stderr: 422 Unprocessable Entity
 
+  - name: create-trajectory-model with every field
+    op: create-trajectory-model
+    args:
+      - --workspace
+      - 55555555-5555-5555-5555-555555555555
+      - --display-name
+      - user-satisfaction
+      - --session-id
+      - 66666666-6666-6666-6666-666666666666
+      - --questions
+      - "{satisfaction: {type: noul, instructions: Is the user satisfied}, mood: {type: choice, instructions: How does the user feel, options: [happy, frustrated]}}"
+      - --sampling-rate
+      - "0.5"
+      - --filter
+      - eq(is_root, true)
+    response:
+      body:
+        id: 11111111-1111-1111-1111-111111111111
+        display_name: user-satisfaction
+        session_id: 66666666-6666-6666-6666-666666666666
+        evaluator_id: 44444444-4444-4444-4444-444444444444
+        group_by: trajectory_id
+        sampling_rate: 0.5
+        created_at: "2026-12-08T00:00:00Z"
+        updated_at: "2026-12-08T00:00:00Z"
+    want:
+      method: POST
+      path: /api/v1/runs/rules/trajectory-models
+      headers: {X-Tenant-Id: 55555555-5555-5555-5555-555555555555}
+      body:
+        display_name: user-satisfaction
+        session_id: 66666666-6666-6666-6666-666666666666
+        questions:
+          satisfaction: {type: noul, instructions: Is the user satisfied}
+          mood: {type: choice, instructions: How does the user feel, options: [happy, frustrated]}
+        sampling_rate: 0.5
+        filter: eq(is_root, true)
+      stdout: '"group_by": "trajectory_id"'
+
+  - name: create-trajectory-model reports API errors
+    op: create-trajectory-model
+    args:
+      - --display-name
+      - user-satisfaction
+      - --session-id
+      - 66666666-6666-6666-6666-666666666666
+      - --questions
+      - "{satisfaction: {type: noul, instructions: Is the user satisfied}}"
+    response:
+      status: 403
+      body: {detail: "raven-1 is turned off for this organization. An organization admin can turn it on in Settings → AI Features."}
+    want:
+      method: POST
+      path: /api/v1/runs/rules/trajectory-models
+      body:
+        display_name: user-satisfaction
+        session_id: 66666666-6666-6666-6666-666666666666
+        questions:
+          satisfaction: {type: noul, instructions: Is the user satisfied}
+      exit_code: 1
+      stderr: 403 Forbidden
+
 lifecycle_skip: "Needs a project or dataset to attach to, which these generated commands cannot create, and they cannot delete the evaluator and rule it makes."
