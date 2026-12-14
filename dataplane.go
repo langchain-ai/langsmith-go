@@ -373,6 +373,7 @@ type DataPlane struct {
 	ID                   string                        `json:"id"`
 	APIURL               string                        `json:"api_url"`
 	CreatedAt            string                        `json:"created_at"`
+	CustomDomain         DataPlaneCustomDomain         `json:"custom_domain"`
 	Firewall             DataPlaneFirewall             `json:"firewall"`
 	FleetOidc            DataPlaneFleetOidc            `json:"fleet_oidc"`
 	Ingress              DataPlaneIngress              `json:"ingress"`
@@ -395,6 +396,7 @@ type dataPlaneJSON struct {
 	ID                   apijson.Field
 	APIURL               apijson.Field
 	CreatedAt            apijson.Field
+	CustomDomain         apijson.Field
 	Firewall             apijson.Field
 	FleetOidc            apijson.Field
 	Ingress              apijson.Field
@@ -417,6 +419,81 @@ func (r *DataPlane) UnmarshalJSON(data []byte) (err error) {
 
 func (r dataPlaneJSON) RawJSON() string {
 	return r.raw
+}
+
+type DataPlaneCustomDomain struct {
+	// CertificateSecretID is the Secret Manager secret with the customer's
+	// certificate.
+	CertificateSecretID string `json:"certificate_secret_id"`
+	// DNSRecords are the records to add in the hostname's DNS zone. Each appears once
+	// its value is known, so the list fills in during provisioning. Omitted when the
+	// data plane's live state cannot be read.
+	DNSRecords []DataPlaneCustomDomainDNSRecord `json:"dns_records"`
+	// Hostname is the customer hostname, such as langsmith.example.com.
+	Hostname string                    `json:"hostname"`
+	JSON     dataPlaneCustomDomainJSON `json:"-"`
+}
+
+// dataPlaneCustomDomainJSON contains the JSON metadata for the struct
+// [DataPlaneCustomDomain]
+type dataPlaneCustomDomainJSON struct {
+	CertificateSecretID apijson.Field
+	DNSRecords          apijson.Field
+	Hostname            apijson.Field
+	raw                 string
+	ExtraFields         map[string]apijson.Field
+}
+
+func (r *DataPlaneCustomDomain) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r dataPlaneCustomDomainJSON) RawJSON() string {
+	return r.raw
+}
+
+type DataPlaneCustomDomainDNSRecord struct {
+	// Name is the record's fully qualified name.
+	Name string `json:"name"`
+	// Type is the record type: A or CNAME.
+	Type DataPlaneCustomDomainDNSRecordsType `json:"type"`
+	// Value is the IP address of an A record, or the target of a CNAME record.
+	Value string                             `json:"value"`
+	JSON  dataPlaneCustomDomainDNSRecordJSON `json:"-"`
+}
+
+// dataPlaneCustomDomainDNSRecordJSON contains the JSON metadata for the struct
+// [DataPlaneCustomDomainDNSRecord]
+type dataPlaneCustomDomainDNSRecordJSON struct {
+	Name        apijson.Field
+	Type        apijson.Field
+	Value       apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *DataPlaneCustomDomainDNSRecord) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r dataPlaneCustomDomainDNSRecordJSON) RawJSON() string {
+	return r.raw
+}
+
+// Type is the record type: A or CNAME.
+type DataPlaneCustomDomainDNSRecordsType string
+
+const (
+	DataPlaneCustomDomainDNSRecordsTypeA     DataPlaneCustomDomainDNSRecordsType = "A"
+	DataPlaneCustomDomainDNSRecordsTypeCname DataPlaneCustomDomainDNSRecordsType = "CNAME"
+)
+
+func (r DataPlaneCustomDomainDNSRecordsType) IsKnown() bool {
+	switch r {
+	case DataPlaneCustomDomainDNSRecordsTypeA, DataPlaneCustomDomainDNSRecordsTypeCname:
+		return true
+	}
+	return false
 }
 
 type DataPlaneFirewall struct {
