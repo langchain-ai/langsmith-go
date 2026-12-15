@@ -308,8 +308,16 @@ func TestDestructiveCommandsWarnWithoutTerminal(t *testing.T) {
 func TestDeletingCommandsConfirm(t *testing.T) {
 	// These lose no data: `projects issues runs add` links the run again.
 	reversible := map[string]bool{"langsmith projects issues runs remove": true}
+	// These confirm in the mda package, with the mda command line's own prompt
+	// and -y/--yes, and already refuse without a terminal; see
+	// TestMDAConnectionsDeleteRefusesWithoutConfirmation and
+	// TestMDADeleteRefusesWithoutConfirmationAndListsThePlan.
+	confirmsElsewhere := map[string]bool{
+		"langsmith mda connections delete": true,
+		"langsmith mda delete":             true,
+	}
 	for _, c := range leafCommands(NewRootCmd("test", "test")) {
-		if c.op != nil || reversible[c.path] {
+		if c.op != nil || reversible[c.path] || confirmsElsewhere[c.path] {
 			continue
 		}
 		words := strings.Split(c.cobra.Name(), "-")

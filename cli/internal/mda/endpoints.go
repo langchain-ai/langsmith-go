@@ -1,0 +1,104 @@
+package mda
+
+// Port of the endpoint resolution in crates/mda/src/deploy/helpers.rs
+// (resolve_langsmith_api_bases, resolve_platform_api_url) and
+// crates/mda/src/langsmith/login.rs (resolve_login_api_url,
+// normalize_platform_api_url).
+
+import "strings"
+
+const (
+	// DefaultHostURL is the default host backend API URL.
+	DefaultHostURL = "https://api.host.langchain.com"
+	// DefaultLocalHostBackendURL is the local langchainplus host backend
+	// (Deployments API /v2/deployments).
+	DefaultLocalHostBackendURL = "http://localhost:8300"
+	// DefaultAPIURL is the default LangSmith platform API URL.
+	DefaultAPIURL = "https://api.smith.langchain.com"
+
+	// EndpointEnv names the LangSmith platform API (Fleet, secrets). It also
+	// selects the matching host backend for SaaS (api.smith ↔ api.host) and the
+	// local nginx→:8300 split when set to http://localhost:1980.
+	EndpointEnv = "LANGSMITH_ENDPOINT"
+	// WorkspaceIDEnv scopes LangSmith clients to a workspace.
+	WorkspaceIDEnv = "LANGSMITH_WORKSPACE_ID"
+	// APIKeyEnv is the LangSmith API key.
+	APIKeyEnv = "LANGSMITH_API_KEY"
+)
+
+// removedAPIKeyEnvs are removed names that previously aliased APIKeyEnv.
+var removedAPIKeyEnvs = []string{"LANGCHAIN_API_KEY"}
+
+// resolveAPIBases resolves the host backend and platform API bases from the
+// platform endpoint a command targets ("" when none is configured).
+//
+// One endpoint is enough for every SaaS environment: name the platform API
+// (https://eu.api.smith.langchain.com, …) and the matching host backend is
+// derived (…api.host…). Local LangSmith serves Deployments on the host backend
+// (:8300) and Fleet on nginx (:1980). Self-hosted LangSmith serves the
+// platform API at the configured origin and the Deployment API below
+// /api-host on that origin.
+func resolveAPIBases(endpoint string) (host, platform string) {
+	endpoint = strings.TrimRight(endpoint, "/")
+	switch {
+	case endpoint == "":
+		host = DefaultHostURL
+		platform = host
+		if derived, ok := langsmithAPIBaseURL(host); ok {
+			platform = derived
+		}
+	case isLocalLangSmithNginx(endpoint):
+		host, platform = DefaultLocalHostBackendURL, endpoint
+	case strings.Contains(endpoint, "host.langchain.com"):
+		// Allow pointing at the host backend directly; derive the platform.
+		host, platform = endpoint, endpoint
+		if derived, ok := langsmithAPIBaseURL(host); ok {
+			platform = derived
+		}
+	default:
+		host, platform = endpoint, endpoint
+		if derived, ok := langsmithHostBackendURL(platform); ok {
+			host = derived
+		} else if derived, ok := selfHostedHostBackendURL(platform); ok {
+			host = derived
+		}
+	}
+	return host, platform
+}
+
+// isLocalLangSmithNginx reports the local `poe run-auth` nginx that fronts
+// Fleet but not /v2/deployments.
+func isLocalLangSmithNginx(endpoint string) bool {
+	parts := parseHostURL(endpoint)
+	switch parts.hostname {
+	case "localhost", "127.0.0.1", "::1", "[::1]":
+	default:
+		return false
+	}
+	// parseHostURL strips the port from hostname; recover it from the authority.
+	authority, _, _ := strings.Cut(strings.TrimPrefix(parts.trimmed, parts.scheme+"://"), "/")
+	return strings.HasSuffix(authority, ":1980")
+}
+
+// normalizePlatformAPIURL strips trailing slashes and an optional /api/v1 REST
+// suffix. It returns "" when the value is blank after trimming.
+func normalizePlatformAPIURL(value string) string {
+	return withoutRestSuffix(strings.TrimRight(strings.TrimSpace(value), "/"))
+}
+
+// resolvePlatformAPIURL resolves the platform API origin: the configured
+// endpoint, else derived from the host backend (api.host.* → api.smith.*,
+// including regional prefixes), else the host URL itself (local and custom
+// single-origin installs), else the default.
+func resolvePlatformAPIURL(hostURL, endpoint string) string {
+	if explicit := normalizePlatformAPIURL(endpoint); explicit != "" {
+		return explicit
+	}
+	if derived, ok := langsmithAPIBaseURL(hostURL); ok {
+		return derived
+	}
+	if host := normalizePlatformAPIURL(hostURL); host != "" {
+		return host
+	}
+	return DefaultAPIURL
+}

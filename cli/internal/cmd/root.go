@@ -163,6 +163,7 @@ to use these now):
 	rootCmd.AddCommand(newPromptCmd())
 	rootCmd.AddCommand(authCommand.Cobra())
 	rootCmd.AddCommand(gatewayCommand.Cobra())
+	rootCmd.AddCommand(newMDACmd())
 	rootCmd.AddCommand(newProfileCmd())
 	rootCmd.AddCommand(newWorkspaceCmd())
 	rootCmd.AddCommand(newUpdateCmd(rawVersion))
@@ -490,7 +491,7 @@ func resolveClientOptionsFor(flags globalFlags) (client.Options, error) {
 	case hasProfile && profile.HasAPIKey():
 		key, err := profile.ResolveAPIKey()
 		if err != nil {
-			return opts, fmt.Errorf("profile %q: %w", profileName, err)
+			return opts, &profileAPIKeyError{profile: profileName, err: err}
 		}
 		opts.APIKey = key
 		// Route the resolved profile through the SDK (WithProfile) so an explicit
@@ -504,6 +505,18 @@ func resolveClientOptionsFor(flags globalFlags) (client.Options, error) {
 
 	return opts, nil
 }
+
+// profileAPIKeyError is a selected profile whose API key could not be read:
+// its api_key_env is unset, or its api_key_cmd failed. Everything else about
+// the profile resolved.
+type profileAPIKeyError struct {
+	profile string
+	err     error
+}
+
+func (e *profileAPIKeyError) Error() string { return fmt.Sprintf("profile %q: %v", e.profile, e.err) }
+
+func (e *profileAPIKeyError) Unwrap() error { return e.err }
 
 // ExitError prints an error to stderr and exits with exitcode.Input.
 func ExitError(msg string) {

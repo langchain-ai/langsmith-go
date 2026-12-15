@@ -1,0 +1,268 @@
+package mda
+
+// Port of crates/mda/src/langsmith/agent_auth_apps.rs: Agent Auth apps, for
+// any provider. Each provider builds the body its Agent Auth provider takes.
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+)
+
+// AgentAuthApp is an Agent Auth app, as the CLI needs it.
+type AgentAuthApp struct {
+	ID       string `json:"id"`
+	Provider string `json:"provider"`
+	// Source is `manifest` or `existing`.
+	Source string `json:"source"`
+	// Slug is the slug of the app's OAuth connection.
+	Slug string `json:"slug"`
+	// AppID is the provider's ID for the app: GitHub's App ID, or a Linear
+	// app's client ID. Empty while the app is pending.
+	AppID string `json:"app_id"`
+	// Status is Agent Auth's state of the app; see IsPending.
+	Status      string         `json:"status"`
+	Manifest    storedManifest `json:"manifest"`
+	AppMetadata *appMetadata   `json:"app_metadata"`
+	// StrandedApps are apps GitHub created for this app that Agent Auth could
+	// not store, oldest first. They stay on GitHub until someone deletes them
+	// there.
+	StrandedApps []appMetadata `json:"stranded_apps"`
+	ConnectionID string        `json:"connection_id"`
+	// OAuthProviderID is the OAuth provider that mints a GitHub App's
+	// installation tokens.
+	OAuthProviderID string `json:"oauth_provider_id"`
+}
+
+// IsPending reports whether the provider's app doesn't exist yet, or its
+// credentials aren't stored.
+func (a AgentAuthApp) IsPending() bool { return a.Status == "pending" }
+
+// storedManifest is what the CLI reads back from an app's manifest.
+type storedManifest struct {
+	// WebhookURL is where Agent Auth last pointed the App's webhook.
+	WebhookURL string `json:"webhook_url"`
+}
+
+// appMetadata is what GitHub assigned an app, or an App it created that Agent
+// Auth could not store.
+type appMetadata struct {
+	Slug    string `json:"slug"`
+	HTMLURL string `json:"html_url"`
+}
+
+// AgentAuthAppInstallation is one provider account an app is installed in.
+type AgentAuthAppInstallation struct {
+	// ExternalID is the provider account, such as a Slack team ID.
+	ExternalID string `json:"external_id"`
+}
+
+// agentAppInstallationsPageSize is the installations route's largest page.
+const agentAppInstallationsPageSize = "100"
+
+// NewAgentApp is an app an agent brings, as its provider describes it.
+type NewAgentApp struct {
+	Provider string
+	// DisplayName is how messages name the app, such as "GitHub App".
+	DisplayName string
+	OwnerID     string
+	Slug        string
+	// Existing is the provider's `existing` body.
+	Existing any
+	// Secrets are values in Existing that never show up in errors.
+	Secrets []string
+}
+
+// PendingAgentApp is an app the agent will bring, stored before its
+// credentials exist.
+type PendingAgentApp struct {
+	Provider string
+	// DisplayName is how messages name the app, such as "Slack app".
+	DisplayName string
+	OwnerID     string
+	Slug        string
+}
+
+func pathAgentAuthAppExisting(appID string) string {
+	return pathAgentAuthApp(appID) + "/existing"
+}
+
+func pathAgentAuthAppInstallations(appID string) string {
+	return pathAgentAuthApp(appID) + "/installations"
+}
+
+func githubPage(url string) (string, bool) {
+	return url, strings.HasPrefix(url, "https://github.com/")
+}
+
+// htmlURL is the App's page on GitHub, once it exists.
+func (a AgentAuthApp) htmlURL() (string, bool) {
+	if a.AppMetadata == nil {
+		return "", false
+	}
+	return githubPage(a.AppMetadata.HTMLURL)
+}
+
+// strandedURLs are the pages of the Apps GitHub created that Agent Auth could
+// not store, oldest first.
+func (a AgentAuthApp) strandedURLs() []string {
+	var urls []string
+	for _, stranded := range a.StrandedApps {
+		if url, ok := githubPage(stranded.HTMLURL); ok {
+			urls = append(urls, url)
+		}
+	}
+	return urls
+}
+
+// CreateAgentApp stores an app the agent brings as the agent's.
+func (c *Client) CreateAgentApp(ctx context.Context, app NewAgentApp) (AgentAuthApp, error) {
+	base, err := c.PublicPlatformBase()
+	if err != nil {
+		return AgentAuthApp{}, err
+	}
+	payload := orderedObjectOf(
+		"provider", app.Provider,
+		"source", "existing",
+		"owner_id", app.OwnerID,
+		"slug", app.Slug,
+		"existing", app.Existing,
+	)
+	value, err := c.Request(ctx, base, http.MethodPost, pathAgentAuthApps, nil, payload)
+	if err != nil {
+		return AgentAuthApp{}, redactSecrets(err, app.Secrets)
+	}
+	return decodeAgentApp(value, app.DisplayName)
+}
+
+// CreatePendingAgentApp stores an app the agent will bring, before its
+// credentials exist, so its ID can go into the provider's settings first.
+func (c *Client) CreatePendingAgentApp(ctx context.Context, app PendingAgentApp) (AgentAuthApp, error) {
+	base, err := c.PublicPlatformBase()
+	if err != nil {
+		return AgentAuthApp{}, err
+	}
+	payload := orderedObjectOf(
+		"provider", app.Provider,
+		"source", "existing",
+		"owner_id", app.OwnerID,
+		"slug", app.Slug,
+		"pending", true,
+	)
+	value, err := c.Request(ctx, base, http.MethodPost, pathAgentAuthApps, nil, payload)
+	if err != nil {
+		return AgentAuthApp{}, err
+	}
+	return decodeAgentApp(value, app.DisplayName)
+}
+
+// CompleteAgentApp stores a pending app's credentials, the provider's
+// `existing` body. secrets never show up in errors.
+func (c *Client) CompleteAgentApp(ctx context.Context, appID, displayName string, existing any, secrets []string) (AgentAuthApp, error) {
+	base, err := c.PublicPlatformBase()
+	if err != nil {
+		return AgentAuthApp{}, err
+	}
+	value, err := c.Request(ctx, base, http.MethodPost, pathAgentAuthAppExisting(appID), nil, existing)
+	if err != nil {
+		return AgentAuthApp{}, redactSecrets(err, secrets)
+	}
+	// Unlike create, completing answers with the bare app.
+	var app AgentAuthApp
+	if err := decodeInto(value, &app); err != nil {
+		return AgentAuthApp{}, fmt.Errorf("failed to decode the %s: %w", displayName, err)
+	}
+	return app, nil
+}
+
+// AgentAppInstallations lists the accounts the app is installed in, every
+// page of them: a GitHub App can be installed in many.
+func (c *Client) AgentAppInstallations(ctx context.Context, appID string) ([]AgentAuthAppInstallation, error) {
+	base, err := c.PublicPlatformBase()
+	if err != nil {
+		return nil, err
+	}
+	path := pathAgentAuthAppInstallations(appID)
+	var cursor *string
+	installations := []AgentAuthAppInstallation{}
+	for {
+		params := []Param{{"page_size", agentAppInstallationsPageSize}}
+		if cursor != nil {
+			params = append(params, Param{"cursor", *cursor})
+		}
+		value, err := c.Request(ctx, base, http.MethodGet, path, params, nil)
+		if err != nil {
+			return nil, err
+		}
+		var page struct {
+			Items      *[]AgentAuthAppInstallation `json:"items"`
+			NextCursor *string                     `json:"next_cursor"`
+		}
+		if err := decodeInto(value, &page); err != nil {
+			return nil, fmt.Errorf("failed to decode the app's installations: %w", err)
+		}
+		if page.Items == nil {
+			return nil, fmt.Errorf("failed to decode the app's installations: %w", errMissingField("items"))
+		}
+		installations = append(installations, *page.Items...)
+		switch {
+		case page.NextCursor == nil:
+			return installations, nil
+		case cursor != nil && *cursor == *page.NextCursor:
+			return nil, errors.New("the app's installation list returned a repeated cursor")
+		}
+		cursor = page.NextCursor
+	}
+}
+
+// AgentAppsIfSupported lists the apps ownerID owns. supported is false when
+// this LangSmith has no Agent Auth apps, so no channel could have set one up.
+func (c *Client) AgentAppsIfSupported(ctx context.Context, ownerID string) (apps []AgentAuthApp, supported bool, err error) {
+	base, err := c.PublicPlatformBase()
+	if err != nil {
+		return nil, false, err
+	}
+	value, found, err := c.RequestOptional(ctx, base, http.MethodGet, pathAgentAuthApps, []Param{{"owner_id", ownerID}}, nil)
+	if err != nil || !found {
+		return nil, false, err
+	}
+	if err := decodeInto(value, &apps); err != nil {
+		return nil, false, fmt.Errorf("failed to decode the agent's apps: %w", err)
+	}
+	return apps, true, nil
+}
+
+// DeleteAgentApp deletes an app with everything Agent Auth stored for it,
+// reporting false when it was already gone.
+func (c *Client) DeleteAgentApp(ctx context.Context, appID string) (bool, error) {
+	base, err := c.PublicPlatformBase()
+	if err != nil {
+		return false, err
+	}
+	_, found, err := c.RequestOptional(ctx, base, http.MethodDelete, pathAgentAuthApp(appID), nil, nil)
+	return found, err
+}
+
+// decodeAgentApp reads the `app` Agent Auth answers with.
+func decodeAgentApp(value any, displayName string) (AgentAuthApp, error) {
+	fields, _ := value.(map[string]any)
+	inner, ok := fields["app"]
+	if !ok {
+		return AgentAuthApp{}, fmt.Errorf("Agent Auth did not return the %s", displayName)
+	}
+	var app AgentAuthApp
+	if err := decodeInto(inner, &app); err != nil {
+		return AgentAuthApp{}, fmt.Errorf("failed to decode the %s: %w", displayName, err)
+	}
+	return app, nil
+}
+
+// redactSecrets withholds an error response that echoed any of secrets.
+func redactSecrets(err error, secrets []string) error {
+	for _, secret := range secrets {
+		err = redactSecret(err, secret)
+	}
+	return err
+}

@@ -10,11 +10,18 @@ import (
 // Commands whose --project names a project to write into config rather than one
 // to look up, so there is no session UUID to accept instead. `trace setup` and
 // its per-agent variants record a project name for the tracing SDK, which
-// auto-creates the project by name on first trace.
+// auto-creates the project by name on first trace. `mda connections` and
+// `mda memory upload` keep the mda command line's --project, which is the path
+// of a Deep Agent project directory and not a tracing project.
 var projectIDExemptCommands = map[string]bool{
-	"traces setup":        true,
-	"traces setup claude": true,
-	"traces setup codex":  true,
+	"mda connections create": true,
+	"mda connections delete": true,
+	"mda connections get":    true,
+	"mda connections list":   true,
+	"mda memory upload":      true,
+	"traces setup":           true,
+	"traces setup claude":    true,
+	"traces setup codex":     true,
 }
 
 func walkCommands(cmd *cobra.Command, path []string, fn func(path string, c *cobra.Command)) {

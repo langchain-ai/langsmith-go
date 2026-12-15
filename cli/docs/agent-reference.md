@@ -1014,6 +1014,26 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith insights run` | Run an existing Insights job configuration now |
 | `langsmith investigate` | Diagnose a project: health vs baseline, failures grouped by error, evidence traces |
 | `langsmith mcp proxy` | Proxy an MCP server and trace each tool call to LangSmith |
+| `langsmith mda` | Build, run and deploy Managed Deep Agents (experimental) |
+| `langsmith mda build` | Compile a Deep Agent project into a managed LangGraph app |
+| `langsmith mda channels init github` | Create a GitHub channel definition (experimental) |
+| `langsmith mda channels init linear` | Create a Linear channel definition (experimental) |
+| `langsmith mda channels init slack` | Create a Slack channel definition |
+| `langsmith mda channels setup` | Set up the project's channels for its Agent Server, as mda deploy does |
+| `langsmith mda chat` | Chat with a Deep Agent from the terminal |
+| `langsmith mda connections catalog` | List the OAuth services --oauth recognizes |
+| `langsmith mda connections create` | Create an opaque secret, general OAuth, or MCP OAuth connection |
+| `langsmith mda connections delete` | Delete a connection |
+| `langsmith mda connections get` | Show one connection's metadata |
+| `langsmith mda connections list` | List the connections in the workspace |
+| `langsmith mda delete` | Delete a deployed Deep Agent and the LangSmith resources it created |
+| `langsmith mda deploy` | Deploy a Deep Agent to LangSmith |
+| `langsmith mda dev` | Run a Deep Agent on the local LangGraph dev server |
+| `langsmith mda evals init` | Initialize evaluations for a Deep Agent project |
+| `langsmith mda init` | Scaffold a new Deep Agent project |
+| `langsmith mda logs` | Tail the Agent Server logs of a deployed Deep Agent |
+| `langsmith mda memory upload` | Upload a folder of files into a deployed agent's memory |
+| `langsmith mda pull` | Pull remote instructions and skills into an existing local project |
 | `langsmith model-prices create` | Price a model for every workspace in the organization. |
 | `langsmith model-prices delete` | Delete an organization model price, whether or not it exists. *(confirms)* |
 | `langsmith model-prices get` | Get one model price this organization has set. |

@@ -708,6 +708,7 @@ func TestRootCmd_UnknownSubcommand(t *testing.T) {
 // unknown word is not a subcommand to them.
 var groupsTakingArgs = map[string]bool{
 	"langsmith api":          true,
+	"langsmith mda":          true, // every command not ported to Go yet goes to the packaged mda
 	"langsmith traces setup": true,
 }
 

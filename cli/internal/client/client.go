@@ -464,11 +464,14 @@ func (c *Client) doHTTP(ctx context.Context, method, path string, body io.Reader
 	// the user. requestURL is absolute, so the SDK sends it as-is rather than
 	// joining it onto its base URL.
 	opts := []option.RequestOption{
-		option.WithRequestTimeout(rawRequestTimeout),
+		option.WithRequestTimeout(rawTimeout(ctx)),
 		option.WithHeader("Content-Type", "application/json"),
 	}
 	if !sdkRetries {
 		opts = append(opts, option.WithMaxRetries(0))
+	}
+	if withoutRedirects(ctx) {
+		opts = append(opts, option.WithHTTPClient(&http.Client{Transport: http.DefaultTransport, CheckRedirect: useLastResponse}))
 	}
 	for k, vals := range extraHeaders {
 		opts = append(opts, option.WithHeaderDel(k))
@@ -511,7 +514,11 @@ func (c *Client) doUnauthenticated(ctx context.Context, method, path string, req
 	}
 	maps.Copy(req.Header, extraHeaders)
 
-	res, err := (&http.Client{Timeout: rawRequestTimeout}).Do(req)
+	httpClient := &http.Client{Timeout: rawTimeout(ctx)}
+	if withoutRedirects(ctx) {
+		httpClient.CheckRedirect = useLastResponse
+	}
+	res, err := httpClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("HTTP %s %s: %w", method, path, err)
 	}
@@ -533,6 +540,37 @@ func readHTTPResponse(res *http.Response) (*httpResponse, error) {
 }
 
 const rawRequestTimeout = 30 * time.Second
+
+type rawTimeoutKey struct{}
+
+// WithRawTimeout returns a context whose raw requests (RawDo and the Raw*
+// helpers) time out after d instead of the default 30 seconds.
+func WithRawTimeout(ctx context.Context, d time.Duration) context.Context {
+	return context.WithValue(ctx, rawTimeoutKey{}, d)
+}
+
+func rawTimeout(ctx context.Context) time.Duration {
+	if d, ok := ctx.Value(rawTimeoutKey{}).(time.Duration); ok && d > 0 {
+		return d
+	}
+	return rawRequestTimeout
+}
+
+type withoutRedirectsKey struct{}
+
+// WithoutRedirects returns a context whose raw requests (RawDo and the Raw*
+// helpers) return a redirect response as it is instead of following it. A
+// followed redirect resends the request's headers, the API key among them, to
+// wherever the response points.
+func WithoutRedirects(ctx context.Context) context.Context {
+	return context.WithValue(ctx, withoutRedirectsKey{}, true)
+}
+
+func withoutRedirects(ctx context.Context) bool {
+	return ctx.Value(withoutRedirectsKey{}) != nil
+}
+
+func useLastResponse(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
 // RawDo performs an arbitrary HTTP request and returns the raw response.
 // Unlike RawGet/RawPost/RawDelete, it does not unmarshal the response and
