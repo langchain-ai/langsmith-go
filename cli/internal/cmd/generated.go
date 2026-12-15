@@ -353,7 +353,7 @@ func escapeGeneratedPathArgs(resource *cli.Command, args []string) ([]string, er
 	valueFlags := generatedArgValueFlags(resource, args)
 	op := operationName(resource, args, valueFlags)
 	spec, ok := generatedPathArgs[resource.Name+" "+op]
-	if !ok || hasHelpFlag(args) {
+	if !ok || hasHelpFlag(args, valueFlags) {
 		return args, nil
 	}
 	escaped := slices.Clone(args)
