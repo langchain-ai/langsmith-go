@@ -25,6 +25,11 @@ linters:
         linters:
           - staticcheck
         text: 'SA1019: .*\.List(AutoPaging)? is deprecated: use GET /api/v2/sessions'
+      # Keep v1 workspace listing compatible with self-hosted deployments that lack v2.
+      - path: internal/cmd/(apps_dev|login|workspace)\.go
+        linters:
+          - staticcheck
+        text: 'SA1019: .*\.List is deprecated: use GET /api/v2/workspaces'
 
 formatters:
   enable:
