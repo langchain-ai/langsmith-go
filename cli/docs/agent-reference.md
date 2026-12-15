@@ -1044,6 +1044,10 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith projects list` | List tracing projects in the workspace (default: 20, sorted by most recent activity) |
 | `langsmith projects resolve` | Returns the tracing project (session) an address names. |
 | `langsmith projects update` | Update a project. |
+| `langsmith projects users create` | Stores a user of your application and its traits, such as `name` and `email`, for one tracing project. |
+| `langsmith projects users get` | Returns one user of your application and its traits in a tracing project. |
+| `langsmith projects users list` | Returns one page of the users of your application in a tracing project, most recently updated first. |
+| `langsmith projects users update` | Merges `traits` into the stored traits of an existing user of your application in a tracing project: keys you send overwrite stored values, keys you do not send are kept, and a key sent as `null` is removed. |
 | `langsmith prompt commits` | List commits for a Prompt Hub repo |
 | `langsmith prompt create` | Create a new Prompt Hub repo |
 | `langsmith prompt delete` | Delete a Prompt Hub repo *(confirms)* |

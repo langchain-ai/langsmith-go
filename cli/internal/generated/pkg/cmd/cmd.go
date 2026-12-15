@@ -128,6 +128,17 @@ func init() {
 				},
 			},
 			{
+				Name:     "sessions:users",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&sessionsUsersCreate,
+					&sessionsUsersRetrieve,
+					&sessionsUsersUpdate,
+					&sessionsUsersList,
+				},
+			},
+			{
 				Name:     "sessions:insights",
 				Category: "API RESOURCE",
 				Suggest:  true,

@@ -99,7 +99,7 @@ func resolveGeneratedProject(ctx context.Context, resource *cli.Command, args []
 		if err != nil {
 			return nil, err
 		}
-		return append(rest, target+"="+id), nil
+		return withFlagBeforeTerminator(rest, target+"="+id), nil
 	case project == "":
 		required, ok := f.(interface{ IsRequiredAsFlagOrStdin() bool })
 		if !ok || !required.IsRequiredAsFlagOrStdin() {
@@ -119,7 +119,7 @@ func resolveGeneratedProject(ctx context.Context, resource *cli.Command, args []
 	if err != nil {
 		return nil, err
 	}
-	return append(rest, target+"="+id), nil
+	return withFlagBeforeTerminator(rest, target+"="+id), nil
 }
 
 // extractValueFlag removes every --name VALUE and --name=VALUE from args and
@@ -225,4 +225,14 @@ func countPositional(args []string, valueFlags map[string]bool) int {
 		n++
 	}
 	return n
+}
+
+// withFlagBeforeTerminator adds flag to args before any "--", so it stays a
+// flag rather than becoming a positional argument.
+func withFlagBeforeTerminator(args []string, flag string) []string {
+	end := slices.Index(args, "--")
+	if end < 0 {
+		end = len(args)
+	}
+	return slices.Concat(args[:end], []string{flag}, args[end:])
 }

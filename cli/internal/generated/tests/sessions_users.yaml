@@ -1,0 +1,118 @@
+# Tests for `langsmith sessions:users`. Contract cases run against a fake API.
+resource: sessions:users
+
+contract:
+  - name: create with traits
+    op: create
+    args:
+      - --session-id
+      - 11111111-1111-1111-1111-111111111111
+      - --user-id
+      - user-123
+      - --traits
+      - "{name: Ada, email: ada@example.com, plan: pro, seats: 3}"
+    response:
+      status: 201
+      body: &user
+        user_id: user-123
+        traits: {name: Ada, email: ada@example.com, plan: pro, seats: 3}
+        created_at: "2026-12-10T00:00:00Z"
+        updated_at: "2026-12-10T00:00:00Z"
+    want:
+      method: POST
+      path: /api/v1/platform/sessions/11111111-1111-1111-1111-111111111111/users
+      body:
+        user_id: user-123
+        traits: {name: Ada, email: ada@example.com, plan: pro, seats: 3}
+      stdout: '"user_id": "user-123"'
+
+  - name: create without traits
+    op: create
+    args: [--session-id, 11111111-1111-1111-1111-111111111111, --user-id, user-456]
+    response:
+      status: 201
+      body: {user_id: user-456, traits: {}, created_at: "2026-12-10T00:00:00Z", updated_at: "2026-12-10T00:00:00Z"}
+    want:
+      method: POST
+      path: /api/v1/platform/sessions/11111111-1111-1111-1111-111111111111/users
+      body: {user_id: user-456}
+      stdout: user-456
+
+  # The SDK retries a 409 twice by default, so a duplicate sends three requests.
+  - name: create reports an existing user
+    op: create
+    args: [--session-id, 11111111-1111-1111-1111-111111111111, --user-id, user-123]
+    response:
+      status: 409
+      body: {detail: user already exists}
+    want:
+      method: POST
+      path: /api/v1/platform/sessions/11111111-1111-1111-1111-111111111111/users
+      body: {user_id: user-123}
+      requests: 3
+      exit_code: 1
+      stderr: "409"
+
+  # Runs after the create cases, so it also shows flag values do not carry
+  # over between invocations.
+  - name: update merges the traits given
+    op: update
+    args:
+      - --session-id
+      - 11111111-1111-1111-1111-111111111111
+      - --user-id
+      - user-123
+      - --traits
+      - "{plan: enterprise, seats: null}"
+    response:
+      body: *user
+    want:
+      method: PATCH
+      path: /api/v1/platform/sessions/11111111-1111-1111-1111-111111111111/users/user-123
+      body:
+        traits: {plan: enterprise, seats: null}
+      stdout: user-123
+
+  - name: retrieve
+    op: retrieve
+    args: [--session-id, 11111111-1111-1111-1111-111111111111, --user-id, user-123]
+    response:
+      body: *user
+    want:
+      method: GET
+      path: /api/v1/platform/sessions/11111111-1111-1111-1111-111111111111/users/user-123
+      stdout: ada@example.com
+
+  - name: retrieve reports API errors
+    op: retrieve
+    args: [--session-id, 11111111-1111-1111-1111-111111111111, --user-id, missing]
+    response:
+      status: 404
+      body: {detail: user not found}
+    want:
+      method: GET
+      path: /api/v1/platform/sessions/11111111-1111-1111-1111-111111111111/users/missing
+      exit_code: 1
+      stderr: 404 Not Found
+
+  - name: list with a prefix in a workspace
+    op: list
+    args:
+      - --workspace
+      - 44444444-4444-4444-4444-444444444444
+      - --session-id
+      - 11111111-1111-1111-1111-111111111111
+      - --user-id-prefix
+      - user-
+      - --page-size
+      - "25"
+    response:
+      body: {items: [*user], next_cursor: null}
+    want:
+      method: GET
+      path: /api/v1/platform/sessions/11111111-1111-1111-1111-111111111111/users
+      query: {user_id_prefix: user-, page_size: "25"}
+      headers: {X-Tenant-Id: 44444444-4444-4444-4444-444444444444}
+      stdout: user-123
+
+lifecycle_skip: "Users belong to an existing tracing project, which these generated commands cannot create, and the API has no delete to clean them up."

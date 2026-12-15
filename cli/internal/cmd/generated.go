@@ -328,6 +328,116 @@ func warnRenamedGeneratedFlags(w io.Writer, used map[string]string, asJSON bool)
 	}
 }
 
+// generatedPathArg is a path parameter that can be any string, which the SDK
+// puts into the request path as given. The generated command reads it from
+// flag, or else from the next positional argument once the path flags in
+// before have taken theirs.
+type generatedPathArg struct {
+	flag   string
+	before []string
+}
+
+// generatedPathArgs lists those parameters, keyed by "<resource> <operation>".
+// The API takes them URL-encoded, so they are escaped before the SDK sees them.
+var generatedPathArgs = map[string]generatedPathArg{
+	"sessions:users get":    {flag: "--user-id", before: []string{"--session-id"}},
+	"sessions:users update": {flag: "--user-id", before: []string{"--session-id"}},
+}
+
+// escapeGeneratedPathArgs escapes the generatedPathArgs value in args, given
+// as `--flag value`, `--flag=value` or a positional argument. A value the
+// generated command would read from standard input can't be escaped, so it is
+// refused.
+func escapeGeneratedPathArgs(resource *cli.Command, args []string) ([]string, error) {
+	valueFlags := generatedArgValueFlags(resource, args)
+	op := operationName(resource, args, valueFlags)
+	spec, ok := generatedPathArgs[resource.Name+" "+op]
+	if !ok || hasHelpFlag(args) {
+		return args, nil
+	}
+	escaped := slices.Clone(args)
+	set := map[string]bool{}
+	var positionals []int
+	opSeen := false
+	for i := 0; i < len(escaped); i++ {
+		arg := escaped[i]
+		if arg == "--" {
+			for j := i + 1; j < len(escaped); j++ {
+				positionals = append(positionals, j)
+			}
+			break
+		}
+		if !strings.HasPrefix(arg, "-") || arg == "-" {
+			// The first positional is the operation, under its name or an
+			// alias such as "retrieve" for "get".
+			if !opSeen {
+				opSeen = true
+			} else {
+				positionals = append(positionals, i)
+			}
+			continue
+		}
+		name, value, hasValue := strings.Cut(arg, "=")
+		set[name] = true
+		if name == spec.flag {
+			if !hasValue {
+				if i+1 >= len(escaped) {
+					return args, nil
+				}
+				i++
+				value = escaped[i]
+			}
+			v, err := endUserPathValue(value)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", spec.flag, err)
+			}
+			if hasValue {
+				escaped[i] = spec.flag + "=" + v
+			} else {
+				escaped[i] = v
+			}
+			continue
+		}
+		if !hasValue && valueFlags[name] {
+			i++
+		}
+	}
+	if set[spec.flag] {
+		return escaped, nil
+	}
+	position := 0
+	for _, flag := range spec.before {
+		if !set[flag] {
+			position++
+		}
+	}
+	if position >= len(positionals) {
+		return nil, fmt.Errorf("pass the user ID with %s or as an argument: one read from standard input can't be escaped for the request path", spec.flag)
+	}
+	v, err := endUserPathValue(escaped[positionals[position]])
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", spec.flag, err)
+	}
+	escaped[positionals[position]] = v
+	return escaped, nil
+}
+
+// endUserPathValue URL-encodes an end user's ID for the request path the way
+// the API reads it: each "/"-separated part is escaped and the "/" between
+// parts is kept, because proxies in front of the API reject "%2F". The SDK
+// resolves "." and ".." parts and proxies merge "//", so those IDs would reach
+// a different user and are refused.
+func endUserPathValue(id string) (string, error) {
+	parts := strings.Split(id, "/")
+	for i, part := range parts {
+		if part == "." || part == ".." || (part == "" && i < len(parts)-1) {
+			return "", fmt.Errorf("a user ID with a . or .. part, // or a leading / can't be used in the path")
+		}
+		parts[i] = url.PathEscape(part)
+	}
+	return strings.Join(parts, "/"), nil
+}
+
 // shadowedGeneratedOperations lists generated operation names and aliases a
 // hand-written subcommand hides; skip or rename them in stainless.yml.
 func shadowedGeneratedOperations(root *cobra.Command) []string {
@@ -628,6 +738,11 @@ func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest [
 			}
 		}
 		if rest, err = resolveGeneratedProject(cmd.Context(), resource, rest, opts); err != nil {
+			return err
+		}
+		// After resolveGeneratedProject, so --project and --project-id count
+		// as the --session-id they become when positionals are matched.
+		if rest, err = escapeGeneratedPathArgs(resource, rest); err != nil {
 			return err
 		}
 		if rest, customAppName, err = resolveGeneratedCustomApp(cmd.Context(), resource, rest, opts); err != nil {
