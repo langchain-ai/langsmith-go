@@ -321,7 +321,7 @@ func newExampleDeleteCmd() *cobra.Command {
 		RunE: errorsToStderr(func(cmd *cobra.Command, args []string) error {
 			exampleID := args[0]
 
-			if !yes {
+			if !yes || dryRunRequested(cmd) {
 				if err := confirmDelete(cmd, deleteConfirmation{
 					acceptsUnterminated: true,
 					target:              "the example",

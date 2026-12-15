@@ -112,6 +112,9 @@ func resolveGeneratedProject(ctx context.Context, resource *cli.Command, args []
 			return rest, nil
 		}
 	}
+	if !opts.HasAuth() {
+		return nil, errNotAuthenticated()
+	}
 	id, err := client.NewWithOptions(opts).ResolveSessionID(ctx, project)
 	if err != nil {
 		return nil, err

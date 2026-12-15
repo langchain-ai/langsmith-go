@@ -236,7 +236,7 @@ func newInsightsConfigDeleteCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if !yes {
+			if !yes || dryRunRequested(cmd) {
 				if err := confirmDelete(cmd, deleteConfirmation{
 					target:   "the Insights job configuration and all associated jobs and reports",
 					identity: fmt.Sprintf("Config ID: %s", configID),

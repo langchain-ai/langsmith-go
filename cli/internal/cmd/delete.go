@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/output"
 )
 
 // confirmsAnnotation marks a hand-written command that deletes or overwrites
@@ -29,6 +31,21 @@ func markConfirms(cmd *cobra.Command) {
 		cmd.Annotations = map[string]string{}
 	}
 	cmd.Annotations[confirmsAnnotation] = "true"
+	if cmd.Name() == "delete" && cmd.Flags().Lookup("dry-run") == nil {
+		cmd.Flags().Bool("dry-run", false, "Show what would be deleted, then exit without deleting it")
+	}
+}
+
+// ErrDryRun is returned by a delete run with --dry-run once it has shown what
+// it would delete. The command succeeded: nothing was meant to change.
+var ErrDryRun = errors.New("dry run: nothing was deleted")
+
+// dryRunRequested reports whether cmd is a delete run with --dry-run. Every
+// delete calls confirmDelete when it is set, even with --yes, so the dry run
+// stops before the request.
+func dryRunRequested(cmd *cobra.Command) bool {
+	f := cmd.Flags().Lookup("dry-run")
+	return f != nil && f.Changed && f.Value.String() == "true"
 }
 
 // yesInput is the Input of a structured command that confirms: it registers
@@ -71,6 +88,11 @@ type deleteConfirmation struct {
 	// jsonOutput selects a JSON deprecation warning for commands whose
 	// --format and --jq are not parsed into the global flags.
 	jsonOutput bool
+	// dryRun is set by commands that parse --dry-run themselves.
+	dryRun bool
+	// jq is the --jq expression of commands whose flags are not parsed into
+	// the global flags; others use the global --jq.
+	jq string
 }
 
 // confirmDelete asks before a command deletes or overwrites data. When stdin
@@ -79,6 +101,9 @@ type deleteConfirmation struct {
 // "y" (or, for an unprompted command, nothing) still confirms, with a
 // deprecation warning.
 func confirmDelete(cmd *cobra.Command, confirmation deleteConfirmation) error {
+	if confirmation.dryRun || dryRunRequested(cmd) {
+		return reportDryRun(cmd, confirmation)
+	}
 	verb := confirmation.verb
 	if verb == "" {
 		verb = "deletes"
@@ -148,4 +173,41 @@ func warnConfirmedWithoutTerminal(cmd *cobra.Command, confirmation deleteConfirm
 		return
 	}
 	fmt.Fprintln(cmd.ErrOrStderr(), "warning: "+w.Message)
+}
+
+// reportDryRun prints what a delete run with --dry-run would delete, on stdout
+// as the command's result, and returns ErrDryRun.
+func reportDryRun(cmd *cobra.Command, confirmation deleteConfirmation) error {
+	verb := confirmation.verb
+	if verb == "" {
+		verb = "deletes"
+	}
+	out := cmd.OutOrStdout()
+	jq := confirmation.jq
+	if jq == "" {
+		jq = output.JQ()
+	}
+	if jq != "" || confirmation.jsonOutput || noticesAsJSON() {
+		report := map[string]any{
+			"dry_run": true,
+			"action":  strings.TrimSuffix(verb, "s"),
+			"target":  confirmation.target,
+			"details": confirmation.identity,
+		}
+		if jq != "" {
+			if err := output.RenderJQ(out, report, jq); err != nil {
+				return err
+			}
+			return ErrDryRun
+		}
+		b, _ := json.Marshal(report)
+		fmt.Fprintln(out, string(b))
+		return ErrDryRun
+	}
+	fmt.Fprintf(out, "Dry run: this would permanently %s %s.\n", strings.TrimSuffix(verb, "s"), confirmation.target)
+	if confirmation.identity != "" {
+		fmt.Fprintln(out, confirmation.identity)
+	}
+	fmt.Fprintln(out, "Nothing was deleted. Run it again without --dry-run to delete.")
+	return ErrDryRun
 }

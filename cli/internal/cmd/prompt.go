@@ -283,7 +283,7 @@ func newPromptDeleteCmd() *cobra.Command {
 				return err
 			}
 
-			if !yes {
+			if !yes || dryRunRequested(cmd) {
 				if err := confirmDelete(cmd, deleteConfirmation{
 					acceptsUnterminated: true,
 					target:              "the prompt and all of its commits",

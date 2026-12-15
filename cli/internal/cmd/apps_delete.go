@@ -25,7 +25,7 @@ func newAppsDeleteCmd() *cobra.Command {
 			}
 			id, name := app.ID, app.Name
 
-			if !yes {
+			if !yes || dryRunRequested(cmd) {
 				if err := confirmDelete(cmd, deleteConfirmation{
 					acceptsUnterminated: true,
 					target:              "the custom app",

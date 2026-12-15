@@ -21,7 +21,7 @@ func newHubDeleteCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if !yes {
+			if !yes || dryRunRequested(cmd) {
 				if err := confirmDelete(cmd, deleteConfirmation{
 					acceptsUnterminated: true,
 					target:              "the hub repo and its owned child repos",

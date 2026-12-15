@@ -236,7 +236,7 @@ Examples:
 				return fmt.Errorf("rule %s is not an evaluator rule (webhook, add-to-dataset, or annotation-queue rule); not deleted", rule.ID)
 			}
 
-			if !yes {
+			if !yes || dryRunRequested(cmd) {
 				identity := fmt.Sprintf("Rule: %q (id: %s, evaluator: %q, target: %s)", rule.DisplayName, rule.ID, rule.EvaluatorName, ruleTarget(*rule))
 				if actions := ruleSideActions(*rule); len(actions) > 0 {
 					identity += "\nThe rule's other actions are deleted with it: " + strings.Join(actions, ", ")

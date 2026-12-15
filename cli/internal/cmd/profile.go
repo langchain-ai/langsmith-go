@@ -284,7 +284,7 @@ func runProfileDelete(cmd *cobra.Command, profileName string, yes bool) error {
 	if _, ok := cfg.Profiles[profileName]; !ok {
 		return fmt.Errorf("profile %q not found (run `langsmith profiles list`)", profileName)
 	}
-	if !yes {
+	if !yes || dryRunRequested(cmd) {
 		if err := confirmDelete(cmd, deleteConfirmation{
 			target:     "the saved profile and the API key it stores",
 			identity:   "Profile: " + profileName,

@@ -255,7 +255,7 @@ func newDatasetDeleteCmd() *cobra.Command {
 				return err
 			}
 
-			if !yes {
+			if !yes || dryRunRequested(cmd) {
 				if err := confirmDelete(cmd, deleteConfirmation{
 					acceptsUnterminated: true,
 					target:              "the dataset and all of its examples",

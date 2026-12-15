@@ -182,7 +182,7 @@ Examples:
 			if len(ev.RunRules) > 0 && !deleteRules {
 				return fmt.Errorf("evaluator %q is attached to %s; pass --delete-rules to delete those rules too", ev.Name, ruleTargetsSummary(ev.RunRules))
 			}
-			if !yes {
+			if !yes || dryRunRequested(cmd) {
 				target := "the evaluator"
 				identity := fmt.Sprintf("Evaluator: %q (id: %s, attached to: %s)", ev.Name, ev.ID, ruleTargetsSummary(ev.RunRules))
 				if len(ev.RunRules) > 0 {

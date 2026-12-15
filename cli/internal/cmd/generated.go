@@ -201,6 +201,12 @@ func generatedCommand(name string, resource, op *cli.Command) *cobra.Command {
 }
 
 func forwardGenerated(cmd *cobra.Command, resource *cli.Command, path string, args []string) error {
+	// A dry run must never change anything, however its flags are ordered or
+	// combined, so once --dry-run is on the command line every request this
+	// command sends is limited to reads, whichever path it takes below.
+	if _, dryRun, err := extractBoolFlag(args, "--dry-run"); err == nil && dryRun {
+		defer readOnlyDefaultTransport()()
+	}
 	// Cobra does not parse a generated command's flags, so record whether
 	// they ask for JSON for the errors returned to ExitCode.
 	generatedJSON = argsRequestJSON(args)
@@ -220,24 +226,47 @@ func forwardGenerated(cmd *cobra.Command, resource *cli.Command, path string, ar
 	}
 	args, _, _ = extractValueFlag(args, "--jq")
 	rest, ifNotExists := extractGeneratedIfNotExists(resource, rest)
-	if ifNotExists && !hasHelpFlag(rest) {
+	help := hasHelpFlag(rest, generatedArgValueFlags(resource, rest))
+	if ifNotExists && !help {
 		if _, ok := ifNotExistsLookupArgs(resource, rest); !ok {
 			spec := generatedIfNotExists[resource.Name+" "+operationName(resource, rest, generatedValueFlags())]
 			return fmt.Errorf("--if-not-exists needs the id as a literal %s value on the command line, so the existing resource can be looked up", spec.idFlag)
 		}
 	}
-	// --yes belongs to delete operations only; elsewhere the generated tree
+	// --yes and --dry-run belong to delete operations only; elsewhere the generated tree
 	// rejects it as an unknown flag.
 	if isDeleteInvocation(resource, rest, generatedValueFlags()) {
-		var yes bool
+		var yes, dryRun bool
 		rest, yes = extractFlag(rest, "--yes")
 		args, _ = extractFlag(args, "--yes")
-		if !yes && !hasHelpFlag(rest) {
+		if rest, dryRun, err = extractBoolFlag(rest, "--dry-run"); err != nil {
+			return err
+		}
+		args, _, _ = extractBoolFlag(args, "--dry-run")
+		if dryRun && !help {
+			// The preview returns before runGenerated, so resolve the project
+			// here: a dry run against a project that doesn't exist fails like
+			// the real delete would.
+			// Configuration errors such as an unknown profile fail as they
+			// would on the real delete. Missing credentials only matter when
+			// the project has to be looked up, which resolveGeneratedProject
+			// refuses without them; its local checks run either way.
+			opts, err := resolveClientOptionsFor(flags)
+			if err != nil {
+				return err
+			}
+			if _, err := resolveGeneratedProject(cmd.Context(), resource, rest, opts); err != nil {
+				return err
+			}
+		}
+		if (!yes || dryRun) && !help {
 			noun := strings.ReplaceAll(strings.TrimPrefix(path, cmd.Root().Name()+" "), "-", " ")
 			if err := confirmDelete(cmd, deleteConfirmation{
 				target:     "the " + noun + " below",
 				identity:   "Command: " + path + " " + strings.Join(redactCredentials(args), " "),
 				jsonOutput: jq != "" || argsRequestJSON(args),
+				dryRun:     dryRun,
+				jq:         jq,
 			}); err != nil {
 				return err
 			}
@@ -432,10 +461,18 @@ func isDeleteOperation(name string) bool {
 	return slices.Contains(strings.Split(name, "-"), "delete")
 }
 
-func hasHelpFlag(args []string) bool {
-	for _, arg := range args {
-		if arg == "--help" || arg == "-h" {
+// hasHelpFlag reports whether args ask for help. An argument that is the value
+// of a flag in valueFlags, as "--help" is in `--transform --help`, is that
+// flag's value to the generated tree, not a request for help.
+func hasHelpFlag(args []string, valueFlags map[string]bool) bool {
+	for i := 0; i < len(args); i++ {
+		switch arg := args[i]; {
+		case arg == "--":
+			return false
+		case arg == "--help" || arg == "-h":
 			return true
+		case valueFlags[arg]:
+			i++
 		}
 	}
 	return false
@@ -443,10 +480,42 @@ func hasHelpFlag(args []string) bool {
 
 // extractFlag removes a boolean flag the generated tree does not define and
 // reports whether it was present.
+// extractBoolFlag removes a boolean flag from args in the forms flag and
+// flag=<bool>, and returns its value. A value strconv.ParseBool rejects is an
+// error, so a typo isn't forwarded to the generated command.
+func extractBoolFlag(args []string, flag string) ([]string, bool, error) {
+	rest := make([]string, 0, len(args))
+	value := false
+	for i, arg := range args {
+		if arg == "--" {
+			// Everything after -- is positional, never a flag.
+			return append(rest, args[i:]...), value, nil
+		}
+		if arg == flag {
+			value = true
+			continue
+		}
+		if raw, ok := strings.CutPrefix(arg, flag+"="); ok {
+			v, err := strconv.ParseBool(raw)
+			if err != nil {
+				return nil, false, fmt.Errorf("invalid value %q for %s: want true or false", raw, flag)
+			}
+			value = v
+			continue
+		}
+		rest = append(rest, arg)
+	}
+	return rest, value, nil
+}
+
 func extractFlag(args []string, flag string) ([]string, bool) {
 	rest := make([]string, 0, len(args))
 	found := false
-	for _, arg := range args {
+	for i, arg := range args {
+		if arg == "--" {
+			// Everything after -- is positional, never a flag.
+			return append(rest, args[i:]...), found
+		}
 		if arg == flag || arg == flag+"=true" {
 			found = true
 			continue
@@ -537,7 +606,7 @@ func applyGeneratedJSONFlag(args []string, valueFlags map[string]bool) ([]string
 // into its ID.
 func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest []string, flags globalFlags, jq string, ifNotExists bool) error {
 	argv := []string{"langsmith"}
-	help := isHelpInvocation(rest)
+	help := isHelpInvocation(resource, rest)
 	customAppName := ""
 	var opts client.Options
 	if !help {
@@ -641,8 +710,8 @@ func generatedExitCode(w io.Writer, err error, asJSON bool) int {
 
 // isHelpInvocation reports whether args only ask for help, which needs no
 // credentials.
-func isHelpInvocation(args []string) bool {
-	if hasHelpFlag(args) {
+func isHelpInvocation(resource *cli.Command, args []string) bool {
+	if hasHelpFlag(args, generatedArgValueFlags(resource, args)) {
 		return true
 	}
 	arg, ok := firstPositional(args, generatedValueFlags())
@@ -784,4 +853,26 @@ func oldServerHint(ctx context.Context, opts client.Options, err error) string {
 func isCloudAPIURL(apiURL string) bool {
 	u, err := url.Parse(apiURL)
 	return err == nil && isCloudAPIHost(u.Hostname())
+}
+
+// readOnlyDefaultTransport makes http.DefaultTransport, which the generated
+// tree sends its requests through, refuse every request that may change data,
+// and returns a function that restores it.
+func readOnlyDefaultTransport() (restore func()) {
+	prev := http.DefaultTransport
+	http.DefaultTransport = readOnlyTransport{base: prev}
+	return func() { http.DefaultTransport = prev }
+}
+
+type readOnlyTransport struct{ base http.RoundTripper }
+
+func (t readOnlyTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	switch req.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return t.base.RoundTrip(req)
+	}
+	if req.Body != nil {
+		_ = req.Body.Close()
+	}
+	return nil, fmt.Errorf("--dry-run: refusing to send %s %s; nothing was changed", req.Method, req.URL.Path)
 }

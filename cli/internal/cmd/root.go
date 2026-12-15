@@ -410,9 +410,14 @@ func resolveAuthenticatedOptions(flags globalFlags) (client.Options, error) {
 		return opts, err
 	}
 	if !opts.HasAuth() {
-		return opts, exitcode.WithCode(fmt.Errorf("not authenticated; run 'langsmith auth login', set LANGSMITH_API_KEY, or pass --api-key"), exitcode.Auth)
+		return opts, errNotAuthenticated()
 	}
 	return opts, nil
+}
+
+// errNotAuthenticated is the error for a request made with no credentials.
+func errNotAuthenticated() error {
+	return exitcode.WithCode(fmt.Errorf("not authenticated; run 'langsmith auth login', set LANGSMITH_API_KEY, or pass --api-key"), exitcode.Auth)
 }
 
 func resolveClientOptions() (client.Options, error) {

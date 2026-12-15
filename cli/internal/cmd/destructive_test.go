@@ -320,3 +320,50 @@ func TestDeletingCommandsConfirm(t *testing.T) {
 		}
 	}
 }
+
+// TestDeletesDryRun runs every delete with --dry-run and its skip flag: each
+// must stop before the request, even though the skip flag would otherwise
+// skip the prompt, and report the dry run as success.
+func TestDeletesDryRun(t *testing.T) {
+	notTerminal(t)
+	ran := 0
+	for path, tc := range destructiveCases(t) {
+		if !strings.HasSuffix(path, " delete") && !tc.generated {
+			continue
+		}
+		ran++
+		t.Run(path, func(t *testing.T) {
+			url, mu, writes := destructiveTestServer(t, false)
+			root := NewRootCmd("test", "test")
+			var stdout, stderr bytes.Buffer
+			root.SetIn(strings.NewReader(""))
+			root.SetErr(&stderr)
+			root.SetOut(&stdout)
+			args := append(tc.args(t, true), "--dry-run")
+			if tc.skipFlag != "" {
+				args = append(args, tc.skipFlag)
+			}
+			root.SetArgs(append(args, "--api-key", "test-api-key", "--api-url", url))
+			var err error
+			captureStdout(t, func() { err = root.Execute() })
+			if !errors.Is(err, ErrDryRun) {
+				t.Fatalf("err = %v, want ErrDryRun\nstderr: %s", err, stderr.String())
+			}
+			if !strings.Contains(stdout.String(), "dry_run") && !strings.Contains(stdout.String(), "Dry run:") {
+				t.Errorf("stdout = %q, want the dry-run report", stdout.String())
+			}
+			// A dry run succeeds, so it must not print ErrDryRun as an error.
+			if strings.Contains(stderr.String(), ErrDryRun.Error()) {
+				t.Errorf("stderr = %q, want no %q error line", stderr.String(), ErrDryRun.Error())
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if len(*writes) > 0 {
+				t.Errorf("expected no writes, got %v", *writes)
+			}
+		})
+	}
+	if ran == 0 {
+		t.Fatal("no delete commands found")
+	}
+}

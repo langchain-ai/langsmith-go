@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -21,8 +22,9 @@ func (e ReportedError) Unwrap() error { return e.Err }
 func errorsToStderr(run func(*cobra.Command, []string) error) func(*cobra.Command, []string) error {
 	return func(cmd *cobra.Command, args []string) error {
 		err := run(cmd, args)
-		if err == nil {
-			return nil
+		if err == nil || errors.Is(err, ErrDryRun) {
+			// A dry run succeeded; its report is already on stdout.
+			return err
 		}
 		fmt.Fprintln(cmd.ErrOrStderr(), err)
 		return ReportedError{Err: err}

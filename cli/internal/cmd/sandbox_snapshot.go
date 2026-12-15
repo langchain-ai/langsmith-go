@@ -650,7 +650,7 @@ var snapshotDeleteCommand = structured.Command[*bool]{
 	Args:  cobra.ExactArgs(1),
 	Input: yesInput,
 	Action: func(ctx context.Context, cmd *cobra.Command, yes *bool, args []string) (any, error) {
-		if !*yes {
+		if !*yes || dryRunRequested(cmd) {
 			if err := confirmDelete(cmd, deleteConfirmation{
 				target:     "the snapshot",
 				identity:   "Snapshot: " + args[0],

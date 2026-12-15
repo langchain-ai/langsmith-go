@@ -991,7 +991,7 @@ Examples:
 	},
 	CustomOutput: true,
 	Action: func(ctx context.Context, cmd *cobra.Command, yes *bool, args []string) (any, error) {
-		if !*yes {
+		if !*yes || dryRunRequested(cmd) {
 			target, identity := "the sandbox and its data", "Sandbox: "+args[0]
 			if len(args) > 1 {
 				target, identity = "the sandboxes and their data", "Sandboxes: "+strings.Join(args, ", ")
