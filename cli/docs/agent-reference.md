@@ -942,6 +942,9 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith auth signup` | Create a LangSmith account and log the CLI in to it |
 | `langsmith auth token` | Print the OAuth access token |
 | `langsmith charts preview` | Compute a chart's bucketed data without creating the chart |
+| `langsmith commits create` | Creates a new commit in a repository. |
+| `langsmith commits get` | Retrieves a specific commit by hash, tag, or "latest" for a repository. |
+| `langsmith commits list` | List commits for a repository, newest first, with pagination support. |
 | `langsmith connector run` | Run a connector configured by environment variables |
 | `langsmith datasets clone` | Copy examples from a source dataset into an existing target dataset. |
 | `langsmith datasets comparative create` | Create a comparative experiment. |
@@ -1069,6 +1072,14 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith relay connect` | Serve a LangSmith relay from this machine |
 | `langsmith replay` | Re-run failed production traces against your app to check a fix before shipping it |
 | `langsmith report` | Submit feedback about the LangSmith CLI |
+| `langsmith repos create` | Create an empty repo in the current workspace. |
+| `langsmith repos delete` | Delete a repo with all its commits and tags. *(confirms)* |
+| `langsmith repos directories commit` | Creates a new directory commit for an agent or skill repository by applying file/link create, update, and delete operations. |
+| `langsmith repos directories delete` | Deletes an agent or skill repository and its owned child file repositories. *(confirms)* |
+| `langsmith repos directories list` | Resolves the flattened file tree for an agent or skill repository at a specific commit, tag, or latest. |
+| `langsmith repos get` | Get a repo by owner and handle, with its likes, downloads and latest commit hash. |
+| `langsmith repos list` | List the prompt, file, agent and skill repos the caller can read: the current workspace's repos and public repos, sorted by likes by default. |
+| `langsmith repos update` | Update a repo's description, readme, tags, visibility, archive state or restricted mode. |
 | `langsmith runs create` | Queues a single run for ingestion. |
 | `langsmith runs export` | Export runs to a JSONL file (one JSON object per line) |
 | `langsmith runs get` | Fetch a single run by its run ID |

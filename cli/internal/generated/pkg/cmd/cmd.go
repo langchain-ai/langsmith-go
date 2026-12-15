@@ -485,6 +485,38 @@ func init() {
 				},
 			},
 			{
+				Name:     "repos",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&reposCreate,
+					&reposRetrieve,
+					&reposUpdate,
+					&reposList,
+					&reposDelete,
+				},
+			},
+			{
+				Name:     "repos:directories",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&reposDirectoriesList,
+					&reposDirectoriesDelete,
+					&reposDirectoriesCommit,
+				},
+			},
+			{
+				Name:     "commits",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&commitsCreate,
+					&commitsRetrieve,
+					&commitsList,
+				},
+			},
+			{
 				Name:     "settings",
 				Category: "API RESOURCE",
 				Suggest:  true,

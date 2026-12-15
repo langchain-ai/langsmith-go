@@ -36,7 +36,7 @@ func newHubListCmd() *cobra.Command {
 				if repoType != "agent" && repoType != "skill" {
 					return fmt.Errorf("--type must be 'agent' or 'skill' when set (got %q)", repoType)
 				}
-				params.SingleRepoType = langsmith.F(langsmith.RepoListParamsRepoType(repoType))
+				params.RepoTypes = langsmith.F([]langsmith.RepoListParamsRepoType{langsmith.RepoListParamsRepoType(repoType)})
 			}
 			if source != "" {
 				if source != "internal" && source != "external" {

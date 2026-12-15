@@ -93,6 +93,7 @@ func addGeneratedCommands(root *cobra.Command) {
 	addGeneratedJQFlags(resources)
 	addGeneratedIfNotExistsFlags(resources)
 	addSQLQueryFlags(resources)
+	addGeneratedOnePageDefaults(resources)
 	mountGeneratedResources(root, resources)
 }
 

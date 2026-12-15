@@ -322,9 +322,14 @@ func (r commitGetResponseExampleJSON) RawJSON() string {
 }
 
 type CommitNewParams struct {
-	Manifest     param.Field[interface{}] `json:"manifest" api:"required"`
-	Description  param.Field[string]      `json:"description"`
-	ParentCommit param.Field[string]      `json:"parent_commit"`
+	// Manifest is the serialized prompt object (LangChain JSON) to store as the new
+	// commit. A manifest identical to the latest commit is rejected with 409.
+	Manifest param.Field[interface{}] `json:"manifest" api:"required"`
+	// Description is an optional human-readable note stored with the commit.
+	Description param.Field[string] `json:"description"`
+	// ParentCommit is the hash (8 to 64 characters) of the repository's latest commit.
+	// Omit it only for the first commit; any other value is rejected with 409.
+	ParentCommit param.Field[string] `json:"parent_commit"`
 	// SkipWebhooks allows skipping webhook notifications. Can be true (boolean) to
 	// skip all, or an array of webhook UUIDs to skip specific ones.
 	SkipWebhooks param.Field[interface{}] `json:"skip_webhooks"`
@@ -335,12 +340,16 @@ func (r CommitNewParams) MarshalJSON() (data []byte, err error) {
 }
 
 type CommitGetParams struct {
+	// GetExamples includes the example runs linked to the commit; requires
+	// authentication
 	GetExamples param.Field[bool] `query:"get_examples"`
 	// Comma-separated list of optional fields: "model", "is_draft"
 	Include param.Field[string] `query:"include"`
 	// Deprecated: use Include instead
 	IncludeModel param.Field[bool] `query:"include_model"`
-	IsView       param.Field[bool] `query:"is_view"`
+	// IsView counts this read as a view instead of a download in the commit's
+	// statistics
+	IsView param.Field[bool] `query:"is_view"`
 }
 
 // URLQuery serializes [CommitGetParams]'s query parameters as `url.Values`.

@@ -1,0 +1,266 @@
+# Tests for `langsmith repos`. Contract cases run against a fake API;
+# the lifecycle runs against a live API with -tags=integration.
+resource: repos
+
+contract:
+  - name: create with every field
+    op: create
+    args:
+      - --repo-handle
+      - support-bot
+      - --is-public=false
+      - --description
+      - answers support questions
+      - --readme
+      - "# Support bot"
+      - --repo-type
+      - agent
+      - --source
+      - internal
+      - --restricted-mode
+      - "true"
+      # Nullable list flags take a YAML literal; a repeated flag keeps only the last value.
+      - --tag
+      - "[support, gpt]"
+      - --tag-value-id
+      - "[22222222-2222-2222-2222-222222222222]"
+    response:
+      body: &repo_response
+        repo:
+          id: 11111111-1111-1111-1111-111111111111
+          tenant_id: 33333333-3333-3333-3333-333333333333
+          repo_handle: support-bot
+          full_name: -/support-bot
+          is_public: false
+          is_archived: false
+          repo_type: agent
+          tags: [support, gpt]
+          num_likes: 0
+          num_downloads: 0
+          num_views: 0
+          num_commits: 0
+          created_at: "2026-10-01T00:00:00Z"
+          updated_at: "2026-10-01T00:00:00Z"
+    want:
+      method: POST
+      path: /api/v1/repos
+      body:
+        repo_handle: support-bot
+        is_public: false
+        description: answers support questions
+        readme: "# Support bot"
+        repo_type: agent
+        source: internal
+        restricted_mode: true
+        tags: [support, gpt]
+        tag_value_ids: [22222222-2222-2222-2222-222222222222]
+      stdout: '"repo_handle": "support-bot"'
+
+  # Runs after the case above, so it also shows flag values do not carry over.
+  - name: create sends only the flags given
+    op: create
+    args: [--repo-handle, faq, --is-public=true, --workspace, 44444444-4444-4444-4444-444444444444]
+    response:
+      body: *repo_response
+    want:
+      method: POST
+      path: /api/v1/repos
+      headers: {X-Tenant-Id: 44444444-4444-4444-4444-444444444444}
+      body: {repo_handle: faq, is_public: true}
+
+  # The SDK retries a 409 twice by default, so a conflict sends three requests.
+  - name: create reports a handle that already exists
+    op: create
+    args: [--repo-handle, support-bot, --is-public=false]
+    response:
+      status: 409
+      body: {type: about:blank, title: Conflict, status: 409, detail: Prompt not created because a prompt with handle support-bot already exists in owner.}
+    want:
+      method: POST
+      path: /api/v1/repos
+      body: {repo_handle: support-bot, is_public: false}
+      exit_code: 1
+      stderr: 409 Conflict
+      requests: 3
+
+  - name: retrieve in the current workspace
+    op: retrieve
+    args: [--owner, "-", --repo, support-bot]
+    response:
+      body: *repo_response
+    want:
+      method: GET
+      path: /api/v1/repos/-/support-bot
+      stdout: support-bot
+
+  - name: retrieve reports API errors
+    op: retrieve
+    args: [--owner, acme, --repo, missing]
+    response:
+      status: 404
+      body: {detail: Repo not found}
+    want:
+      method: GET
+      path: /api/v1/repos/acme/missing
+      exit_code: 1
+      stderr: 404 Not Found
+
+  - name: update with every field
+    op: update
+    args:
+      - --owner
+      - "-"
+      - --repo
+      - support-bot
+      - --description
+      - answers billing questions too
+      - --readme
+      - "# Support and billing bot"
+      - --tag
+      - "[support, billing]"
+      - --is-public
+      - "true"
+      - --is-archived
+      - "false"
+      - --restricted-mode
+      - "false"
+    response:
+      body: *repo_response
+    want:
+      method: PATCH
+      path: /api/v1/repos/-/support-bot
+      body:
+        description: answers billing questions too
+        readme: "# Support and billing bot"
+        tags: [support, billing]
+        is_public: true
+        is_archived: false
+        restricted_mode: false
+
+  # Runs after the case above, so it also shows flag values do not carry over.
+  - name: update sends only the flags given
+    op: update
+    args: [--owner, "-", --repo, support-bot, --is-archived, "true"]
+    response:
+      body: *repo_response
+    want:
+      method: PATCH
+      path: /api/v1/repos/-/support-bot
+      body: {is_archived: true}
+
+  - name: list with filters
+    op: list
+    args:
+      - --query
+      - support
+      - --tag
+      - "[support, gpt]"
+      - --tag-value-id
+      - "[22222222-2222-2222-2222-222222222222]"
+      - --is-archived
+      - allow
+      - --is-public
+      - "false"
+      - --has-commits
+      - "true"
+      - --tenant-handle
+      - acme
+      - --source
+      - internal
+      - --sort-field
+      - updated_at
+      - --sort-direction
+      - asc
+      - --with-latest-manifest=true
+      - --include-owners=true
+      - --limit
+      - "5"
+      - --max-items
+      - "1"
+    response:
+      body:
+        repos: [{id: 11111111-1111-1111-1111-111111111111, repo_handle: support-bot}]
+        total: 1
+    want:
+      method: GET
+      path: /api/v1/repos
+      query:
+        query: support
+        tags: [support, gpt]
+        tag_value_id: [22222222-2222-2222-2222-222222222222]
+        is_archived: allow
+        is_public: "false"
+        has_commits: "true"
+        tenant_handle: acme
+        source: internal
+        sort_field: updated_at
+        sort_direction: asc
+        with_latest_manifest: "true"
+        include_owners: "true"
+        limit: "5"
+      stdout: support-bot
+
+  - name: list in a workspace
+    op: list
+    args: [--offset, "20", --workspace, 44444444-4444-4444-4444-444444444444, --max-items, "1"]
+    response:
+      body:
+        repos: [{id: 11111111-1111-1111-1111-111111111111, repo_handle: support-bot}]
+        total: 21
+    want:
+      method: GET
+      path: /api/v1/repos
+      headers: {X-Tenant-Id: 44444444-4444-4444-4444-444444444444}
+      query: {offset: "20"}
+
+  - name: delete after confirmation
+    op: delete
+    args: [--owner, "-", --repo, support-bot]
+    stdin: "y\n"
+    response:
+      status: 204
+    want:
+      method: DELETE
+      path: /api/v1/repos/-/support-bot
+      stderr: This permanently deletes
+
+  - name: delete without confirmation sends nothing
+    op: delete
+    args: [--owner, "-", --repo, support-bot]
+    stdin: "n\n"
+    want:
+      requests: 0
+      error: not confirmed
+
+  - name: delete with --yes skips the prompt
+    op: delete
+    args: [--owner, "-", --repo, support-bot, --yes]
+    response:
+      status: 204
+    want:
+      method: DELETE
+      path: /api/v1/repos/-/support-bot
+
+lifecycle:
+  steps:
+    - name: create
+      args: [create, --repo-handle, "langsmith-cli-it-{{run}}", --is-public=false, --description, created by the CLI tests]
+      capture: {id: repo.id}
+    - name: retrieve
+      args: [retrieve, --owner, "-", --repo, "langsmith-cli-it-{{run}}"]
+      expect: {repo.id: "{{id}}", repo.description: created by the CLI tests}
+    - name: update
+      args: [update, --owner, "-", --repo, "langsmith-cli-it-{{run}}", --description, updated by the CLI tests]
+      expect: {repo.description: updated by the CLI tests}
+    - name: list
+      args: [list, --query, "langsmith-cli-it-{{run}}", --is-public, "false"]
+      exists: ['#(id=="{{id}}")']
+    - name: delete
+      args: [delete, --owner, "-", --repo, "langsmith-cli-it-{{run}}", --yes]
+      forget: [id]
+    - name: retrieve after delete fails
+      args: [retrieve, --owner, "-", --repo, "langsmith-cli-it-{{run}}"]
+      exit_code: 1
+  cleanup:
+    - args: [delete, --owner, "-", --repo, "langsmith-cli-it-{{run}}", --yes]
+      needs: [id]

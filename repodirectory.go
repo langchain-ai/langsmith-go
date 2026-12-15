@@ -683,8 +683,11 @@ func (r RepoDirectoryDeleteParamsRepoType) IsKnown() bool {
 type RepoDirectoryCommitParams struct {
 	// Paths to create, update, link, delete, or unlink. Use null to delete or unlink
 	// an existing path.
-	Files        param.Field[map[string]RepoDirectoryCommitParamsFilesUnion] `json:"files"`
-	ParentCommit param.Field[string]                                         `json:"parent_commit"`
+	Files param.Field[map[string]RepoDirectoryCommitParamsFilesUnion] `json:"files"`
+	// ParentCommit is the hash (8 to 64 characters) of the commit these changes build
+	// on. When set and it is no longer the latest commit, the request fails with 409
+	// stale_parent_commit. Omit it to commit on top of the latest commit.
+	ParentCommit param.Field[string] `json:"parent_commit"`
 	// SkipWebhooks suppresses Context Hub commit webhooks for this commit.
 	SkipWebhooks param.Field[bool] `json:"skip_webhooks"`
 }

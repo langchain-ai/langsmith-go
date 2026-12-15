@@ -26,7 +26,7 @@ func TestHubList_QueryParams(t *testing.T) {
 	})
 
 	checks := map[string]string{
-		"repo_type":    "skill",
+		"repo_types":   "skill",
 		"source":       "external",
 		"query":        "foo",
 		"match_prefix": "true",

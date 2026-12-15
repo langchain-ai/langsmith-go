@@ -40,7 +40,10 @@ func NewRepoService(opts ...option.RequestOption) (r *RepoService) {
 	return
 }
 
-// Create a repo.
+// Create an empty repo in the current workspace.
+//
+// Push content to it with a commit. Returns 409 when the workspace already has a
+// repo with the same handle.
 func (r *RepoService) New(ctx context.Context, body RepoNewParams, opts ...option.RequestOption) (res *CreateRepoResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "api/v1/repos"
@@ -48,7 +51,8 @@ func (r *RepoService) New(ctx context.Context, body RepoNewParams, opts ...optio
 	return res, err
 }
 
-// Get a repo.
+// Get a repo by owner and handle, with its likes, downloads and latest commit
+// hash.
 func (r *RepoService) Get(ctx context.Context, owner string, repo string, opts ...option.RequestOption) (res *GetRepoResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if owner == "" {
@@ -64,7 +68,11 @@ func (r *RepoService) Get(ctx context.Context, owner string, repo string, opts .
 	return res, err
 }
 
-// Update a repo.
+// Update a repo's description, readme, tags, visibility, archive state or
+// restricted mode.
+//
+// Only the fields sent change; send at least one. Only repos in the current
+// workspace can be updated.
 func (r *RepoService) Update(ctx context.Context, owner string, repo string, body RepoUpdateParams, opts ...option.RequestOption) (res *GetRepoResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if owner == "" {
@@ -80,7 +88,10 @@ func (r *RepoService) Update(ctx context.Context, owner string, repo string, bod
 	return res, err
 }
 
-// Get all repos.
+// List the prompt, file, agent and skill repos the caller can read: the current
+// workspace's repos and public repos, sorted by likes by default. Only prompt
+// repos are returned unless repo_types is set, and archived repos are hidden
+// unless is_archived is set.
 func (r *RepoService) List(ctx context.Context, query RepoListParams, opts ...option.RequestOption) (res *pagination.OffsetPaginationRepos[RepoWithLookups], err error) {
 	var raw *http.Response
 	opts = slices.Concat(r.Options, opts)
@@ -98,12 +109,18 @@ func (r *RepoService) List(ctx context.Context, query RepoListParams, opts ...op
 	return res, nil
 }
 
-// Get all repos.
+// List the prompt, file, agent and skill repos the caller can read: the current
+// workspace's repos and public repos, sorted by likes by default. Only prompt
+// repos are returned unless repo_types is set, and archived repos are hidden
+// unless is_archived is set.
 func (r *RepoService) ListAutoPaging(ctx context.Context, query RepoListParams, opts ...option.RequestOption) *pagination.OffsetPaginationReposAutoPager[RepoWithLookups] {
 	return pagination.NewOffsetPaginationReposAutoPager(r.List(ctx, query, opts...))
 }
 
-// Delete a repo.
+// Delete a repo with all its commits and tags.
+//
+// Deleting a repo that does not exist succeeds. In restricted mode only the repo's
+// owners can delete it.
 func (r *RepoService) Delete(ctx context.Context, owner string, repo string, opts ...option.RequestOption) (res *RepoDeleteResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if owner == "" {
@@ -308,21 +325,34 @@ func (r RepoWithLookupsSource) IsKnown() bool {
 type RepoDeleteResponse = interface{}
 
 type RepoNewParams struct {
-	IsPublic       param.Field[bool]                  `json:"is_public" api:"required"`
-	RepoHandle     param.Field[string]                `json:"repo_handle" api:"required"`
-	Description    param.Field[string]                `json:"description"`
-	Readme         param.Field[string]                `json:"readme"`
-	RepoType       param.Field[RepoNewParamsRepoType] `json:"repo_type"`
-	RestrictedMode param.Field[bool]                  `json:"restricted_mode"`
-	Source         param.Field[RepoNewParamsSource]   `json:"source"`
-	TagValueIDs    param.Field[[]string]              `json:"tag_value_ids" format:"uuid"`
-	Tags           param.Field[[]string]              `json:"tags"`
+	// Whether anyone can read the repo. Public repos are refused when the organization
+	// disables public sharing.
+	IsPublic param.Field[bool] `json:"is_public" api:"required"`
+	// Name of the repo, unique in the workspace: lowercase letters, digits, hyphens
+	// and underscores, starting with a letter.
+	RepoHandle param.Field[string] `json:"repo_handle" api:"required"`
+	// Short description of the repo.
+	Description param.Field[string] `json:"description"`
+	// Markdown readme shown on the repo page.
+	Readme param.Field[string] `json:"readme"`
+	// Kind of repo: prompt (the default), file, agent or skill.
+	RepoType param.Field[RepoNewParamsRepoType] `json:"repo_type"`
+	// When true, only the repo's owners can manage its tags and owners or delete it.
+	// The creator becomes the first owner.
+	RestrictedMode param.Field[bool] `json:"restricted_mode"`
+	// Where the repo comes from: internal or external.
+	Source param.Field[RepoNewParamsSource] `json:"source"`
+	// IDs of resource tag values to apply to the new repo. At most 100.
+	TagValueIDs param.Field[[]string] `json:"tag_value_ids" format:"uuid"`
+	// Free-form labels stored on the repo, for example a use case or model.
+	Tags param.Field[[]string] `json:"tags"`
 }
 
 func (r RepoNewParams) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
 }
 
+// Kind of repo: prompt (the default), file, agent or skill.
 type RepoNewParamsRepoType string
 
 const (
@@ -340,6 +370,7 @@ func (r RepoNewParamsRepoType) IsKnown() bool {
 	return false
 }
 
+// Where the repo comes from: internal or external.
 type RepoNewParamsSource string
 
 const (
@@ -356,12 +387,21 @@ func (r RepoNewParamsSource) IsKnown() bool {
 }
 
 type RepoUpdateParams struct {
-	Description    param.Field[string]   `json:"description"`
-	IsArchived     param.Field[bool]     `json:"is_archived"`
-	IsPublic       param.Field[bool]     `json:"is_public"`
-	Readme         param.Field[string]   `json:"readme"`
-	RestrictedMode param.Field[bool]     `json:"restricted_mode"`
-	Tags           param.Field[[]string] `json:"tags"`
+	// New description. Omitted fields keep their current value.
+	Description param.Field[string] `json:"description"`
+	// Archive the repo (true) or restore it (false). Archived repos are hidden from
+	// lists by default.
+	IsArchived param.Field[bool] `json:"is_archived"`
+	// Make the repo public or private. Changing it requires the prompts:make-public
+	// permission.
+	IsPublic param.Field[bool] `json:"is_public"`
+	// New markdown readme.
+	Readme param.Field[string] `json:"readme"`
+	// Turn restricted mode on or off. Turning it on requires the prompts:tag
+	// permission; turning it off requires being an owner of the repo.
+	RestrictedMode param.Field[bool] `json:"restricted_mode"`
+	// Labels for the repo, replacing the current list.
+	Tags param.Field[[]string] `json:"tags"`
 }
 
 func (r RepoUpdateParams) MarshalJSON() (data []byte, err error) {
@@ -369,25 +409,50 @@ func (r RepoUpdateParams) MarshalJSON() (data []byte, err error) {
 }
 
 type RepoListParams struct {
-	HasCommits         param.Field[bool]                        `query:"has_commits"`
-	IncludeOwners      param.Field[bool]                        `query:"include_owners"`
-	IsArchived         param.Field[RepoListParamsIsArchived]    `query:"is_archived"`
-	IsPublic           param.Field[RepoListParamsIsPublic]      `query:"is_public"`
-	Limit              param.Field[int64]                       `query:"limit"`
-	Offset             param.Field[int64]                       `query:"offset"`
-	Query              param.Field[string]                      `query:"query"`
-	SingleRepoType     param.Field[RepoListParamsRepoType]      `query:"repo_type"`
-	RepoTypes          param.Field[[]RepoListParamsRepoType]    `query:"repo_types"`
-	SortDirection      param.Field[RepoListParamsSortDirection] `query:"sort_direction"`
-	SortField          param.Field[RepoListParamsSortField]     `query:"sort_field"`
-	Source             param.Field[RepoListParamsSource]        `query:"source"`
-	TagValueID         param.Field[[]string]                    `query:"tag_value_id" format:"uuid"`
-	Tags               param.Field[[]string]                    `query:"tags"`
-	TenantHandle       param.Field[string]                      `query:"tenant_handle"`
-	TenantID           param.Field[string]                      `query:"tenant_id" format:"uuid"`
-	UpstreamRepoHandle param.Field[string]                      `query:"upstream_repo_handle"`
-	UpstreamRepoOwner  param.Field[string]                      `query:"upstream_repo_owner"`
-	WithLatestManifest param.Field[bool]                        `query:"with_latest_manifest"`
+	// When true, only repos with at least one published commit.
+	HasCommits param.Field[bool] `query:"has_commits"`
+	// Include each repo's owners.
+	IncludeOwners param.Field[bool] `query:"include_owners"`
+	// true returns only archived repos, allow returns archived and active repos, and
+	// false (the default) only active ones.
+	IsArchived param.Field[RepoListParamsIsArchived] `query:"is_archived"`
+	// true returns only public repos and false only private ones. Omit for both.
+	IsPublic param.Field[RepoListParamsIsPublic] `query:"is_public"`
+	// Number of repos per page, 1 to 100. Defaults to 20.
+	Limit param.Field[int64] `query:"limit"`
+	// Number of repos to skip before the page starts.
+	Offset param.Field[int64] `query:"offset"`
+	// Search text matched against the repo handle, description and owner handle. An
+	// owner/repo value searches that owner's repos by name.
+	Query param.Field[string] `query:"query"`
+	// Single repo type to include. Use repo_types to pass several.
+	SingleRepoType param.Field[RepoListParamsRepoType] `query:"repo_type"`
+	// Repo types to include: prompt, file, agent or skill. Defaults to prompt only.
+	RepoTypes param.Field[[]RepoListParamsRepoType] `query:"repo_types"`
+	// Sort direction: asc or desc (the default).
+	SortDirection param.Field[RepoListParamsSortDirection] `query:"sort_direction"`
+	// Field to sort by: num_likes (the default), num_downloads, num_views, updated_at
+	// or relevance.
+	SortField param.Field[RepoListParamsSortField] `query:"sort_field"`
+	// Only repos with this source: internal or external.
+	Source param.Field[RepoListParamsSource] `query:"source"`
+	// Only repos with these resource tag value IDs.
+	TagValueID param.Field[[]string] `query:"tag_value_id" format:"uuid"`
+	// Only repos that have every one of these tags (the repo's tags field, not
+	// resource tags).
+	Tags param.Field[[]string] `query:"tags"`
+	// Only repos owned by the workspace with this handle. Ignored when tenant_id is
+	// set.
+	TenantHandle param.Field[string] `query:"tenant_handle"`
+	// Only repos owned by this workspace ID.
+	TenantID param.Field[string] `query:"tenant_id" format:"uuid"`
+	// Only repos forked from the repo with this handle.
+	UpstreamRepoHandle param.Field[string] `query:"upstream_repo_handle"`
+	// Owner handle of the repo given in upstream_repo_handle. Defaults to the current
+	// workspace.
+	UpstreamRepoOwner param.Field[string] `query:"upstream_repo_owner"`
+	// Include each repo's latest commit manifest.
+	WithLatestManifest param.Field[bool] `query:"with_latest_manifest"`
 }
 
 // URLQuery serializes [RepoListParams]'s query parameters as `url.Values`.
@@ -398,6 +463,8 @@ func (r RepoListParams) URLQuery() (v url.Values) {
 	})
 }
 
+// true returns only archived repos, allow returns archived and active repos, and
+// false (the default) only active ones.
 type RepoListParamsIsArchived string
 
 const (
@@ -414,6 +481,7 @@ func (r RepoListParamsIsArchived) IsKnown() bool {
 	return false
 }
 
+// true returns only public repos and false only private ones. Omit for both.
 type RepoListParamsIsPublic string
 
 const (
@@ -429,6 +497,7 @@ func (r RepoListParamsIsPublic) IsKnown() bool {
 	return false
 }
 
+// Single repo type to include. Use repo_types to pass several.
 type RepoListParamsRepoType string
 
 const (
@@ -446,6 +515,7 @@ func (r RepoListParamsRepoType) IsKnown() bool {
 	return false
 }
 
+// Sort direction: asc or desc (the default).
 type RepoListParamsSortDirection string
 
 const (
@@ -461,6 +531,8 @@ func (r RepoListParamsSortDirection) IsKnown() bool {
 	return false
 }
 
+// Field to sort by: num_likes (the default), num_downloads, num_views, updated_at
+// or relevance.
 type RepoListParamsSortField string
 
 const (
@@ -479,6 +551,7 @@ func (r RepoListParamsSortField) IsKnown() bool {
 	return false
 }
 
+// Only repos with this source: internal or external.
 type RepoListParamsSource string
 
 const (
