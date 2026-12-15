@@ -131,6 +131,9 @@ type AwsDataPlaneCreateRequestParam struct {
 	// BYOVPC deploys into an existing customer VPC instead of creating one. vpc_cidr
 	// must then be omitted.
 	Byovpc param.Field[AwsDataPlaneCreateRequestByovpcParam] `json:"byovpc"`
+	// CustomDomain serves the data plane at a customer hostname. It cannot change
+	// after creation.
+	CustomDomain param.Field[AwsDataPlaneCreateRequestCustomDomainParam] `json:"custom_domain"`
 	// CustomerManagedKeys encrypts data plane storage with customer-managed KMS keys.
 	CustomerManagedKeys param.Field[AwsDataPlaneCreateRequestCustomerManagedKeysParam] `json:"customer_managed_keys"`
 	// Use a public EKS API endpoint restricted to LangSmith control-plane egress IPs
@@ -217,6 +220,21 @@ type AwsDataPlaneCreateRequestByovpcParam struct {
 }
 
 func (r AwsDataPlaneCreateRequestByovpcParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+// CustomDomain serves the data plane at a customer hostname. It cannot change
+// after creation.
+type AwsDataPlaneCreateRequestCustomDomainParam struct {
+	// CertificateARN is an ISSUED ACM certificate for hostname and \*.hostname, in the
+	// data plane region and role_arn account, tagged managed_by=langsmith.
+	CertificateArn param.Field[string] `json:"certificate_arn" api:"required"`
+	// Hostname, such as langsmith.example.com. Point it and \*.hostname at the load
+	// balancer. LangSmith creates no public DNS records.
+	Hostname param.Field[string] `json:"hostname" api:"required"`
+}
+
+func (r AwsDataPlaneCreateRequestCustomDomainParam) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
 }
 
@@ -992,7 +1010,8 @@ type DataPlaneNewParamsBody struct {
 	// unencrypted private key as one PEM. The data plane reads its latest version
 	// every hour, so the customer renews it by adding a version. The data plane does
 	// not wait for it. Required with custom_hostname. It cannot change after creation.
-	CertificateSecretID param.Field[string] `json:"certificate_secret_id"`
+	CertificateSecretID param.Field[string]      `json:"certificate_secret_id"`
+	CustomDomain        param.Field[interface{}] `json:"custom_domain"`
 	// CustomHostname is the data plane hostname, such as langsmith.example.com. Write
 	// the certificate chain and the unencrypted PKCS#8 key as one PEM secret,
 	// langsmith-tls, in the data plane Key Vault. Point the hostname and \*.hostname

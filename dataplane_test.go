@@ -51,6 +51,10 @@ func TestDataPlaneNewWithOptionalParams(t *testing.T) {
 				PublicSubnetIDs:     langsmith.F([]string{"string"}),
 				VpcID:               langsmith.F("vpc_id"),
 			}),
+			CustomDomain: langsmith.F(langsmith.AwsDataPlaneCreateRequestCustomDomainParam{
+				CertificateArn: langsmith.F("certificate_arn"),
+				Hostname:       langsmith.F("hostname"),
+			}),
 			CustomerManagedKeys: langsmith.F(langsmith.AwsDataPlaneCreateRequestCustomerManagedKeysParam{
 				KeyArn: langsmith.F("key_arn"),
 				ServiceKeyArns: langsmith.F(map[string]string{
