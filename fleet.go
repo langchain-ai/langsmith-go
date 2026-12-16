@@ -14,6 +14,8 @@ import (
 // the [NewFleetService] method instead.
 type FleetService struct {
 	Options []option.RequestOption
+	Orgs    *FleetOrgService
+	Agents  *FleetAgentService
 	Threads *FleetThreadService
 }
 
@@ -23,6 +25,8 @@ type FleetService struct {
 func NewFleetService(opts ...option.RequestOption) (r *FleetService) {
 	r = &FleetService{}
 	r.Options = opts
+	r.Orgs = NewFleetOrgService(opts...)
+	r.Agents = NewFleetAgentService(opts...)
 	r.Threads = NewFleetThreadService(opts...)
 	return
 }
