@@ -190,6 +190,9 @@ type Thread struct {
 	// `first_trace_id` is the root trace UUID for the chronologically first trace in
 	// the query time window.
 	FirstTraceID string `json:"first_trace_id" format:"uuid"`
+	// `last_end_time` is the latest recorded trace end time in the thread (RFC3339
+	// date-time).
+	LastEndTime time.Time `json:"last_end_time" format:"date-time"`
 	// `last_error` is a short error summary from the most recent failing trace in the
 	// thread. Absent when there is no error in the window.
 	LastError string `json:"last_error"`
@@ -251,6 +254,7 @@ type threadJSON struct {
 	FeedbackStats     apijson.Field
 	FirstInputs       apijson.Field
 	FirstTraceID      apijson.Field
+	LastEndTime       apijson.Field
 	LastError         apijson.Field
 	LastOutputs       apijson.Field
 	LastTraceID       apijson.Field
