@@ -235,7 +235,7 @@ func (c *Client) listWorkspaces(ctx context.Context) ([]WorkspaceSummary, error)
 	}
 	// Credentials that cannot list workspaces are expected here.
 	ctx = client.ExpectForbidden(ctx)
-	listed, err := c.origin(origin).SDK.Workspaces.List(ctx, langsmith.WorkspaceListParams{},
+	listed, err := c.origin(origin).SDK.Workspaces.List(ctx, langsmith.WorkspaceListParams{}, //nolint:staticcheck // stays on v1 until the SDK switches callers to ListV2
 		option.WithBaseURL(origin+prefix+"/"),
 		option.WithRequestTimeout(lookupTimeout),
 		option.WithMaxRetries(0),

@@ -188,6 +188,7 @@ type Evaluator struct {
 	CorrectionsDatasetID         string                    `json:"corrections_dataset_id" api:"nullable" format:"uuid"`
 	DatasetID                    string                    `json:"dataset_id" api:"nullable" format:"uuid"`
 	DatasetName                  string                    `json:"dataset_name" api:"nullable"`
+	DisabledReason               string                    `json:"disabled_reason" api:"nullable"`
 	// spend_limit if set; otherwise the organization's default evaluator spend limit,
 	// once the rule has made its first evaluator call.
 	EffectiveSpendLimit                 EvaluatorEffectiveSpendLimit `json:"effective_spend_limit" api:"nullable"`
@@ -247,6 +248,7 @@ type evaluatorJSON struct {
 	CorrectionsDatasetID                apijson.Field
 	DatasetID                           apijson.Field
 	DatasetName                         apijson.Field
+	DisabledReason                      apijson.Field
 	EffectiveSpendLimit                 apijson.Field
 	EvaluatorID                         apijson.Field
 	EvaluatorName                       apijson.Field
@@ -522,37 +524,42 @@ func (r evaluatorWebhookJSON) RawJSON() string {
 }
 
 type Rule struct {
-	ID                                  string                  `json:"id" api:"required" format:"uuid"`
-	AddToDatasetPreferCorrection        bool                    `json:"add_to_dataset_prefer_correction" api:"required"`
-	CreatedAt                           time.Time               `json:"created_at" api:"required" format:"date-time"`
-	DisplayName                         string                  `json:"display_name" api:"required"`
-	EvaluatorVersion                    int64                   `json:"evaluator_version" api:"required"`
-	ExtendOnly                          bool                    `json:"extend_only" api:"required"`
-	IncludeExtendedStats                bool                    `json:"include_extended_stats" api:"required"`
-	IsEnabled                           bool                    `json:"is_enabled" api:"required"`
-	IsManagedEvaluator                  bool                    `json:"is_managed_evaluator" api:"required"`
-	IsTracingDisabled                   bool                    `json:"is_tracing_disabled" api:"required"`
-	SamplingRate                        float64                 `json:"sampling_rate" api:"required"`
-	TenantID                            string                  `json:"tenant_id" api:"required" format:"uuid"`
-	Transient                           bool                    `json:"transient" api:"required"`
-	UpdatedAt                           time.Time               `json:"updated_at" api:"required" format:"date-time"`
-	UseCorrectionsDataset               bool                    `json:"use_corrections_dataset" api:"required"`
-	AddToAnnotationQueueID              string                  `json:"add_to_annotation_queue_id" format:"uuid"`
-	AddToAnnotationQueueName            string                  `json:"add_to_annotation_queue_name"`
-	AddToDatasetID                      string                  `json:"add_to_dataset_id" format:"uuid"`
-	AddToDatasetName                    string                  `json:"add_to_dataset_name"`
-	Alerts                              []RuleAlert             `json:"alerts"`
-	AlignmentAnnotationQueueID          string                  `json:"alignment_annotation_queue_id" format:"uuid"`
-	BackfillCompletedAt                 time.Time               `json:"backfill_completed_at" format:"date-time"`
-	BackfillError                       string                  `json:"backfill_error"`
-	BackfillFrom                        time.Time               `json:"backfill_from" format:"date-time"`
-	BackfillID                          string                  `json:"backfill_id" format:"uuid"`
-	BackfillProgress                    float64                 `json:"backfill_progress"`
-	BackfillStatus                      string                  `json:"backfill_status"`
-	CodeEvaluators                      []RuleCodeEvaluator     `json:"code_evaluators"`
-	CorrectionsDatasetID                string                  `json:"corrections_dataset_id" format:"uuid"`
-	DatasetID                           string                  `json:"dataset_id" format:"uuid"`
-	DatasetName                         string                  `json:"dataset_name"`
+	ID                           string              `json:"id" api:"required" format:"uuid"`
+	AddToDatasetPreferCorrection bool                `json:"add_to_dataset_prefer_correction" api:"required"`
+	CreatedAt                    time.Time           `json:"created_at" api:"required" format:"date-time"`
+	DisplayName                  string              `json:"display_name" api:"required"`
+	EvaluatorVersion             int64               `json:"evaluator_version" api:"required"`
+	ExtendOnly                   bool                `json:"extend_only" api:"required"`
+	IncludeExtendedStats         bool                `json:"include_extended_stats" api:"required"`
+	IsEnabled                    bool                `json:"is_enabled" api:"required"`
+	IsManagedEvaluator           bool                `json:"is_managed_evaluator" api:"required"`
+	IsTracingDisabled            bool                `json:"is_tracing_disabled" api:"required"`
+	SamplingRate                 float64             `json:"sampling_rate" api:"required"`
+	TenantID                     string              `json:"tenant_id" api:"required" format:"uuid"`
+	Transient                    bool                `json:"transient" api:"required"`
+	UpdatedAt                    time.Time           `json:"updated_at" api:"required" format:"date-time"`
+	UseCorrectionsDataset        bool                `json:"use_corrections_dataset" api:"required"`
+	AddToAnnotationQueueID       string              `json:"add_to_annotation_queue_id" format:"uuid"`
+	AddToAnnotationQueueName     string              `json:"add_to_annotation_queue_name"`
+	AddToDatasetID               string              `json:"add_to_dataset_id" format:"uuid"`
+	AddToDatasetName             string              `json:"add_to_dataset_name"`
+	Alerts                       []RuleAlert         `json:"alerts"`
+	AlignmentAnnotationQueueID   string              `json:"alignment_annotation_queue_id" format:"uuid"`
+	BackfillCompletedAt          time.Time           `json:"backfill_completed_at" format:"date-time"`
+	BackfillError                string              `json:"backfill_error"`
+	BackfillFrom                 time.Time           `json:"backfill_from" format:"date-time"`
+	BackfillID                   string              `json:"backfill_id" format:"uuid"`
+	BackfillProgress             float64             `json:"backfill_progress"`
+	BackfillStatus               string              `json:"backfill_status"`
+	CodeEvaluators               []RuleCodeEvaluator `json:"code_evaluators"`
+	CorrectionsDatasetID         string              `json:"corrections_dataset_id" format:"uuid"`
+	DatasetID                    string              `json:"dataset_id" format:"uuid"`
+	DatasetName                  string              `json:"dataset_name"`
+	// DisabledReason says why LangSmith turned the rule off. "invalid_filter" means
+	// the rule's filter uses syntax that is no longer supported; update the filter and
+	// enable the rule again. Absent when the rule is enabled or was turned off by a
+	// user.
+	DisabledReason                      string                  `json:"disabled_reason"`
 	EffectiveSpendLimit                 RuleEffectiveSpendLimit `json:"effective_spend_limit"`
 	EvaluatorID                         string                  `json:"evaluator_id" format:"uuid"`
 	EvaluatorName                       string                  `json:"evaluator_name"`
@@ -610,6 +617,7 @@ type ruleJSON struct {
 	CorrectionsDatasetID                apijson.Field
 	DatasetID                           apijson.Field
 	DatasetName                         apijson.Field
+	DisabledReason                      apijson.Field
 	EffectiveSpendLimit                 apijson.Field
 	EvaluatorID                         apijson.Field
 	EvaluatorName                       apijson.Field
