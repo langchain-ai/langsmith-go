@@ -386,6 +386,17 @@ func compileInner(
 	}
 
 	keep := map[string]bool{buildMarker: true}
+
+	// A thread program's image copies the deployment runtime from the build
+	// when one is named from source, for internal builds.
+	vendoredDeploymentRuntime := false
+	if agentRuntime == AgentRuntimeSandbox && language == Python {
+		vendoredDeploymentRuntime, err = vendorConfiguredDeploymentRuntime(project, outDir, keep)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	var copied, outsideImports []string
 	for _, rel := range project.Files {
 		if isBuildOwnedLockfile(rel, project, mode, outDir) {
@@ -686,10 +697,11 @@ func compileInner(
 		localPackages:          deployLocalPackages,
 		// Local/eval builds turn off the Studio auth scheme: the dev server
 		// hands out Studio identity on `x-auth-scheme: langsmith` alone.
-		disableStudioAuth:     !isDeploy,
-		allowLoopbackWebhooks: runCtx.kind == runtimeContextLocal && runCtx.loopbackWebhooks,
-		extraGraphs:           extraGraphs,
-		threadProgram:         agentRuntime == AgentRuntimeSandbox,
+		disableStudioAuth:         !isDeploy,
+		allowLoopbackWebhooks:     runCtx.kind == runtimeContextLocal && runCtx.loopbackWebhooks,
+		extraGraphs:               extraGraphs,
+		threadProgram:             agentRuntime == AgentRuntimeSandbox,
+		vendoredDeploymentRuntime: vendoredDeploymentRuntime,
 	})
 	if err != nil {
 		return nil, err

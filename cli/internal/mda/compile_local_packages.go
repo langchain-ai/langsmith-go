@@ -216,11 +216,18 @@ func vendorLocalPackages(language Language, packages []LocalPackage, outDir stri
 			if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 				return fmt.Errorf("failed to create %s: %w", filepath.Dir(dst), err)
 			}
-			if rel == manifest && (len(pkg.LocalDependencies) > 0 || len(pkg.Extras) > 0) {
-				contents, err := readUTF8File(path)
-				if err != nil {
+			rewrite := false
+			contents := ""
+			if rel == manifest {
+				if contents, err = readUTF8File(path); err != nil {
 					return err
 				}
+				// A leaf package is copied as is unless its manifest names
+				// the runtime's source, which does not exist in the build.
+				rewrite = len(pkg.LocalDependencies) > 0 || len(pkg.Extras) > 0 ||
+					(language == Python && hasRuntimeSource(contents))
+			}
+			if rewrite {
 				rewritten, err := rewriteVendoredManifest(language, contents, pkg, mode)
 				if err != nil {
 					return fmt.Errorf("failed to rewrite %s: %w", path, err)

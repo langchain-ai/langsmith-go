@@ -672,14 +672,25 @@ type langgraphManifestInputs struct {
 	extraGraphs []graphExport
 	// threadProgram builds the image to run as a thread program.
 	threadProgram bool
+	// vendoredDeploymentRuntime says the build holds the deployment runtime
+	// (MDA_DEPLOYMENT_RUNTIME_SOURCE), for a thread program's image to copy
+	// instead of the published runtime image.
+	vendoredDeploymentRuntime bool
 }
 
 // threadProgramDockerfileLines is what a thread program's image adds to the
 // Agent Server image it builds on: the deployment runtime and the program as
 // the entrypoint.
+//
+// The runtime comes from runtimeImage, or from the build's own copy when
+// runtimeImage is empty (MDA_DEPLOYMENT_RUNTIME_SOURCE).
 func threadProgramDockerfileLines(runtimeImage string) []string {
+	runtimeCopy := fmt.Sprintf("COPY %s /opt/deployment-runtime", vendoredDeploymentRuntimeDir)
+	if runtimeImage != "" {
+		runtimeCopy = fmt.Sprintf("COPY --from=%s /app/deployment-runtime/py /opt/deployment-runtime", runtimeImage)
+	}
 	return []string{
-		fmt.Sprintf("COPY --from=%s /app/deployment-runtime/py /opt/deployment-runtime", runtimeImage),
+		runtimeCopy,
 		"ENV PYTHONPATH=/opt/deployment-runtime${PYTHONPATH:+:${PYTHONPATH}}",
 		`ENTRYPOINT ["python", "-m", "managed_deepagents.program"]`,
 		"CMD []",
@@ -787,7 +798,11 @@ func generateLanggraphJSON(inputs langgraphManifestInputs) (string, error) {
 	}
 
 	if inputs.threadProgram && inputs.language == Python {
-		lines := threadProgramDockerfileLines(resolveDeploymentRuntimeImage(os.Getenv(deploymentRuntimeImageEnv)))
+		runtimeImage := ""
+		if !inputs.vendoredDeploymentRuntime {
+			runtimeImage = resolveDeploymentRuntimeImage(os.Getenv(deploymentRuntimeImageEnv))
+		}
+		lines := threadProgramDockerfileLines(runtimeImage)
 		if inputs.managedHTTPPath != "" {
 			lines = append(lines, serverDockerfileLine)
 		}

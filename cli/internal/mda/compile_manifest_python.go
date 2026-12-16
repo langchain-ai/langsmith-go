@@ -266,6 +266,21 @@ func rewritePyLocalDeps(outDir string, packages []LocalPackage, mode runtimePath
 // rewriteVendoredPyManifest rewrites the pyproject.toml of a vendored local
 // package so its own local packages resolve to their sibling copies.
 func rewriteVendoredPyManifest(contents string, pkg LocalPackage, mode runtimePathMode) (string, error) {
+	if hasRuntimeSource(contents) {
+		doc, err := parseTomlDocument(contents)
+		if err != nil {
+			return "", err
+		}
+		removeRuntimeSources(doc)
+		contents = doc.String()
+	}
+	return pointVendoredPyRequirements(contents, pkg, mode)
+}
+
+// pointVendoredPyRequirements points a vendored package's local dependencies
+// at their sibling copies and, for a deploy build, folds in the extras
+// requested of it.
+func pointVendoredPyRequirements(contents string, pkg LocalPackage, mode runtimePathMode) (string, error) {
 	rewritten, err := pointPyRequirements(contents, pkg.LocalDependencies, mode, "..")
 	if err != nil {
 		return "", err
@@ -274,6 +289,40 @@ func rewriteVendoredPyManifest(contents string, pkg LocalPackage, mode runtimePa
 		return foldRequestedExtras(rewritten, pkg)
 	}
 	return rewritten, nil
+}
+
+// removeRuntimeSources drops any uv source for the runtime package from a
+// vendored local package's manifest.
+//
+// A runtime source would win over the vendored copy, and its path is relative
+// to the manifest's original directory, not the build. Unlike the project
+// manifest's edit, it reads through tomlUvSources, which adds no missing table.
+func removeRuntimeSources(doc *tomlDocument) {
+	sources := tomlUvSources(doc)
+	if sources == nil {
+		return
+	}
+	for _, name := range sources.names() {
+		if canonicalRequirementName(name) == runtimePackage {
+			sources.remove(name)
+		}
+	}
+}
+
+// hasRuntimeSource reports whether a Python manifest has a uv source for the
+// runtime package.
+func hasRuntimeSource(contents string) bool {
+	doc, err := parseTomlDocument(contents)
+	if err != nil {
+		return false
+	}
+	sources := tomlUvSources(doc)
+	if sources == nil {
+		return false
+	}
+	return slices.ContainsFunc(sources.names(), func(name string) bool {
+		return canonicalRequirementName(name) == runtimePackage
+	})
 }
 
 // pointPyRequirements points the uv path sources named in names at their

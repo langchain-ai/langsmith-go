@@ -1343,6 +1343,51 @@ func TestCompilePointsANestedPythonLocalPackageAtItsSiblingCopy(t *testing.T) {
 	}
 }
 
+func TestCompileDropsTheRuntimeSourceOfANestedPythonLocalPackage(t *testing.T) {
+	workspace, project := compileTestPyLocalPackageProject(t)
+	compileTestWrite(t, workspace, "dep/pyproject.toml", "[project]\n"+
+		"name = \"my-dep\"\n"+
+		"version = \"0.1.0\"\n"+
+		"dependencies = [\"managed-deepagents\", \"other\"]\n"+
+		"\n"+
+		"[tool.uv.sources]\n"+
+		"managed-deepagents = { path = \"../runtime\", editable = true }\n"+
+		"other = { path = \"../other\" }\n")
+	compileTestWrite(t, workspace, "other/pyproject.toml", "[project]\nname = \"other\"\nversion = \"0.1.0\"\n")
+	compileTestWrite(t, workspace, "other/other/__init__.py", "VALUE = 2\n")
+	outDir := filepath.Join(project.Root, ".mda", "build")
+
+	compileTestPyBuild(t, project, outDir)
+
+	dep := compileTestToml(t, filepath.Join(outDir, "__local__/my-dep/pyproject.toml"))
+	if compileTestHas(dep, "tool", "uv", "sources", "managed-deepagents") {
+		t.Error("the uv source for the runtime survived in the vendored package")
+	}
+	compileTestJSONEq(t, dep, "../other", "tool", "uv", "sources", "other", "path")
+}
+
+func TestCompileDropsTheRuntimeSourceOfALeafPythonLocalPackage(t *testing.T) {
+	workspace, project := compileTestPyLocalPackageProject(t)
+	compileTestWrite(t, workspace, "dep/pyproject.toml", "[project]\n"+
+		"name = \"my-dep\"\n"+
+		"version = \"0.1.0\"\n"+
+		"dependencies = [\"managed-deepagents\"]\n"+
+		"\n"+
+		"[tool.uv.sources]\n"+
+		"managed_deepagents = { path = \"../runtime\", editable = true }\n")
+	outDir := filepath.Join(project.Root, ".mda", "build")
+
+	compileTestPyBuild(t, project, outDir)
+
+	dep := compileTestToml(t, filepath.Join(outDir, "__local__/my-dep/pyproject.toml"))
+	if compileTestHas(dep, "tool", "uv", "sources", "managed_deepagents") {
+		t.Error("the uv source for the runtime survived in the vendored package")
+	}
+	if dependencies := compileTestTomlDependencies(t, dep); !reflect.DeepEqual(dependencies, []string{"managed-deepagents"}) {
+		t.Errorf("dependencies = %q", dependencies)
+	}
+}
+
 func TestCompileForDeployInstallsNestedPythonLocalPackagesFromLanggraphJson(t *testing.T) {
 	project := compileTestPyNestedLocalPackageProject(t)
 	outDir := filepath.Join(project.Root, ".mda", "build")

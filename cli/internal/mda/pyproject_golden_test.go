@@ -137,7 +137,10 @@ func runPyprojectGoldenCase(c pyprojectGoldenCase, work string) (string, error) 
 	case "local":
 		return pointPyRequirements(contents, c.Op.Names, mode, c.Op.DevDir)
 	case "vendored":
-		return rewriteVendoredManifest(Python, contents, LocalPackage{
+		// The cases were generated before a vendored manifest lost its uv
+		// source for the runtime, so they cover the rest of the rewrite. The
+		// source's removal has its own tests in compile_python_test.go.
+		return pointVendoredPyRequirements(contents, LocalPackage{
 			Name: c.Op.Name, Source: "/nowhere", Direct: true, LocalDependencies: c.Op.Names, Extras: c.Op.Extras,
 		}, mode)
 	case "config":
