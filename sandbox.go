@@ -361,8 +361,8 @@ type ProxyConfigRulesAws struct {
 	// This field can have the runtime type of [map[string]string].
 	SessionTags interface{} `json:"session_tags"`
 	// SubjectScope picks the token subject the role trusts: "workspace" (the default)
-	// or "tag:<tag value id>", which must be one of the sandbox's tag_value_ids. Only
-	// valid with role_arn.
+	// or `"tag:<tag value id>"`, which must be one of the sandbox's tag_value_ids.
+	// Only valid with role_arn.
 	SubjectScope string                  `json:"subject_scope"`
 	JSON         proxyConfigRulesAwsJSON `json:"-"`
 	union        ProxyConfigRulesAwsUnion
@@ -432,15 +432,15 @@ type ProxyConfigRulesAwsSandboxesProxyAwsRoleConfig struct {
 	// static keys, and cannot be changed after creation.
 	RoleArn string `json:"role_arn" api:"required"`
 	// SessionTags are AWS session tags on the role session, for role policies that
-	// scope access with ${aws:PrincipalTag/<key>}. The role's trust policy must allow
-	// sts:TagSession. At most 50; keys are 1-128 and values 1-256 letters, numbers,
-	// spaces or \_.:=+-@ (keys may also contain /); keys starting with aws: or
-	// langsmith: are reserved. Only valid with role_arn, and cannot be changed after
-	// creation.
+	// scope access with `${aws:PrincipalTag/<key>}`. The role's trust policy must
+	// allow sts:TagSession. At most 50; keys are 1-128 and values 1-256 letters,
+	// numbers, spaces or \_.:=+-@ (keys may also contain /); keys starting with aws:
+	// or langsmith: are reserved. Only valid with role_arn, and cannot be changed
+	// after creation.
 	SessionTags map[string]string `json:"session_tags"`
 	// SubjectScope picks the token subject the role trusts: "workspace" (the default)
-	// or "tag:<tag value id>", which must be one of the sandbox's tag_value_ids. Only
-	// valid with role_arn.
+	// or `"tag:<tag value id>"`, which must be one of the sandbox's tag_value_ids.
+	// Only valid with role_arn.
 	SubjectScope string                                             `json:"subject_scope"`
 	JSON         proxyConfigRulesAwsSandboxesProxyAwsRoleConfigJSON `json:"-"`
 }
@@ -620,7 +620,7 @@ type ProxyConfigRulesAzure struct {
 	// each request).
 	StorageAccount string `json:"storage_account"`
 	// SubjectScope picks the token subject the federated credential trusts:
-	// "workspace" (the default) or "tag:<tag value id>", which must be one of the
+	// "workspace" (the default) or `"tag:<tag value id>"`, which must be one of the
 	// sandbox's tag_value_ids. Only valid with tenant_id.
 	SubjectScope string `json:"subject_scope"`
 	// TenantID is the Entra tenant (directory) ID, a GUID. Setting it selects workload
@@ -713,7 +713,7 @@ type ProxyConfigRulesAzureSandboxesProxyAzureWorkloadIdentityConfig struct {
 	// with tenant_id.
 	Resources []ProxyConfigRulesAzureSandboxesProxyAzureWorkloadIdentityConfigResource `json:"resources"`
 	// SubjectScope picks the token subject the federated credential trusts:
-	// "workspace" (the default) or "tag:<tag value id>", which must be one of the
+	// "workspace" (the default) or `"tag:<tag value id>"`, which must be one of the
 	// sandbox's tag_value_ids. Only valid with tenant_id.
 	SubjectScope string                                                             `json:"subject_scope"`
 	JSON         proxyConfigRulesAzureSandboxesProxyAzureWorkloadIdentityConfigJSON `json:"-"`
@@ -912,13 +912,13 @@ type ProxyConfigRulesGcp struct {
 	// [ProxyConfigRulesGcpSandboxesProxyGcpServiceAccountConfigServiceAccountJson].
 	ServiceAccountJson interface{} `json:"service_account_json"`
 	// SubjectScope picks the token subject the provider trusts: "workspace" (the
-	// default) or "tag:<tag value id>", which must be one of the sandbox's
+	// default) or `"tag:<tag value id>"`, which must be one of the sandbox's
 	// tag_value_ids. Only valid with workload_identity_provider.
 	SubjectScope string `json:"subject_scope"`
 	// WorkloadIdentityProvider federates an OIDC token LangSmith signs for this
 	// workspace through Workload Identity Federation instead of a service account key.
 	// Use the full resource name:
-	// //iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>.
+	// `//iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`.
 	// Cannot be changed after creation.
 	WorkloadIdentityProvider string                  `json:"workload_identity_provider"`
 	JSON                     proxyConfigRulesGcpJSON `json:"-"`
@@ -985,7 +985,7 @@ type ProxyConfigRulesGcpSandboxesProxyGcpWorkloadIdentityConfig struct {
 	// WorkloadIdentityProvider federates an OIDC token LangSmith signs for this
 	// workspace through Workload Identity Federation instead of a service account key.
 	// Use the full resource name:
-	// //iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>.
+	// `//iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`.
 	// Cannot be changed after creation.
 	WorkloadIdentityProvider string `json:"workload_identity_provider" api:"required"`
 	// Scopes are the OAuth scopes requested for the access token. Omit them to use
@@ -995,7 +995,7 @@ type ProxyConfigRulesGcpSandboxesProxyGcpWorkloadIdentityConfig struct {
 	// token. Omit it to use the federated principal directly.
 	ServiceAccountEmail string `json:"service_account_email"`
 	// SubjectScope picks the token subject the provider trusts: "workspace" (the
-	// default) or "tag:<tag value id>", which must be one of the sandbox's
+	// default) or `"tag:<tag value id>"`, which must be one of the sandbox's
 	// tag_value_ids. Only valid with workload_identity_provider.
 	SubjectScope string                                                         `json:"subject_scope"`
 	JSON         proxyConfigRulesGcpSandboxesProxyGcpWorkloadIdentityConfigJSON `json:"-"`
@@ -1333,8 +1333,8 @@ type ProxyConfigRulesAwsParam struct {
 	SecretAccessKey param.Field[interface{}] `json:"secret_access_key"`
 	SessionTags     param.Field[interface{}] `json:"session_tags"`
 	// SubjectScope picks the token subject the role trusts: "workspace" (the default)
-	// or "tag:<tag value id>", which must be one of the sandbox's tag_value_ids. Only
-	// valid with role_arn.
+	// or `"tag:<tag value id>"`, which must be one of the sandbox's tag_value_ids.
+	// Only valid with role_arn.
 	SubjectScope param.Field[string] `json:"subject_scope"`
 }
 
@@ -1359,15 +1359,15 @@ type ProxyConfigRulesAwsSandboxesProxyAwsRoleConfigParam struct {
 	// static keys, and cannot be changed after creation.
 	RoleArn param.Field[string] `json:"role_arn" api:"required"`
 	// SessionTags are AWS session tags on the role session, for role policies that
-	// scope access with ${aws:PrincipalTag/<key>}. The role's trust policy must allow
-	// sts:TagSession. At most 50; keys are 1-128 and values 1-256 letters, numbers,
-	// spaces or \_.:=+-@ (keys may also contain /); keys starting with aws: or
-	// langsmith: are reserved. Only valid with role_arn, and cannot be changed after
-	// creation.
+	// scope access with `${aws:PrincipalTag/<key>}`. The role's trust policy must
+	// allow sts:TagSession. At most 50; keys are 1-128 and values 1-256 letters,
+	// numbers, spaces or \_.:=+-@ (keys may also contain /); keys starting with aws:
+	// or langsmith: are reserved. Only valid with role_arn, and cannot be changed
+	// after creation.
 	SessionTags param.Field[map[string]string] `json:"session_tags"`
 	// SubjectScope picks the token subject the role trusts: "workspace" (the default)
-	// or "tag:<tag value id>", which must be one of the sandbox's tag_value_ids. Only
-	// valid with role_arn.
+	// or `"tag:<tag value id>"`, which must be one of the sandbox's tag_value_ids.
+	// Only valid with role_arn.
 	SubjectScope param.Field[string] `json:"subject_scope"`
 }
 
@@ -1430,7 +1430,7 @@ type ProxyConfigRulesAzureParam struct {
 	// each request).
 	StorageAccount param.Field[string] `json:"storage_account"`
 	// SubjectScope picks the token subject the federated credential trusts:
-	// "workspace" (the default) or "tag:<tag value id>", which must be one of the
+	// "workspace" (the default) or `"tag:<tag value id>"`, which must be one of the
 	// sandbox's tag_value_ids. Only valid with tenant_id.
 	SubjectScope param.Field[string] `json:"subject_scope"`
 	// TenantID is the Entra tenant (directory) ID, a GUID. Setting it selects workload
@@ -1471,7 +1471,7 @@ type ProxyConfigRulesAzureSandboxesProxyAzureWorkloadIdentityConfigParam struct 
 	// with tenant_id.
 	Resources param.Field[[]ProxyConfigRulesAzureSandboxesProxyAzureWorkloadIdentityConfigResource] `json:"resources"`
 	// SubjectScope picks the token subject the federated credential trusts:
-	// "workspace" (the default) or "tag:<tag value id>", which must be one of the
+	// "workspace" (the default) or `"tag:<tag value id>"`, which must be one of the
 	// sandbox's tag_value_ids. Only valid with tenant_id.
 	SubjectScope param.Field[string] `json:"subject_scope"`
 }
@@ -1542,13 +1542,13 @@ type ProxyConfigRulesGcpParam struct {
 	ServiceAccountEmail param.Field[string]      `json:"service_account_email"`
 	ServiceAccountJson  param.Field[interface{}] `json:"service_account_json"`
 	// SubjectScope picks the token subject the provider trusts: "workspace" (the
-	// default) or "tag:<tag value id>", which must be one of the sandbox's
+	// default) or `"tag:<tag value id>"`, which must be one of the sandbox's
 	// tag_value_ids. Only valid with workload_identity_provider.
 	SubjectScope param.Field[string] `json:"subject_scope"`
 	// WorkloadIdentityProvider federates an OIDC token LangSmith signs for this
 	// workspace through Workload Identity Federation instead of a service account key.
 	// Use the full resource name:
-	// //iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>.
+	// `//iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`.
 	// Cannot be changed after creation.
 	WorkloadIdentityProvider param.Field[string] `json:"workload_identity_provider"`
 }
@@ -1570,7 +1570,7 @@ type ProxyConfigRulesGcpSandboxesProxyGcpWorkloadIdentityConfigParam struct {
 	// WorkloadIdentityProvider federates an OIDC token LangSmith signs for this
 	// workspace through Workload Identity Federation instead of a service account key.
 	// Use the full resource name:
-	// //iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>.
+	// `//iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`.
 	// Cannot be changed after creation.
 	WorkloadIdentityProvider param.Field[string] `json:"workload_identity_provider" api:"required"`
 	// Scopes are the OAuth scopes requested for the access token. Omit them to use
@@ -1580,7 +1580,7 @@ type ProxyConfigRulesGcpSandboxesProxyGcpWorkloadIdentityConfigParam struct {
 	// token. Omit it to use the federated principal directly.
 	ServiceAccountEmail param.Field[string] `json:"service_account_email"`
 	// SubjectScope picks the token subject the provider trusts: "workspace" (the
-	// default) or "tag:<tag value id>", which must be one of the sandbox's
+	// default) or `"tag:<tag value id>"`, which must be one of the sandbox's
 	// tag_value_ids. Only valid with workload_identity_provider.
 	SubjectScope param.Field[string] `json:"subject_scope"`
 }
@@ -1741,8 +1741,8 @@ type SandboxMountConfigAuthAws struct {
 	// [SandboxMountConfigAuthAwsSandboxesSandboxAwsMountStaticAuthConfigSecretAccessKey].
 	SecretAccessKey interface{} `json:"secret_access_key"`
 	// SubjectScope picks the token subject the role trusts: "workspace" (the default)
-	// or "tag:<tag value id>", which must be one of the sandbox's tag_value_ids. Only
-	// valid with role_arn.
+	// or `"tag:<tag value id>"`, which must be one of the sandbox's tag_value_ids.
+	// Only valid with role_arn.
 	SubjectScope string                        `json:"subject_scope"`
 	JSON         sandboxMountConfigAuthAwsJSON `json:"-"`
 	union        SandboxMountConfigAuthAwsUnion
@@ -1812,8 +1812,8 @@ type SandboxMountConfigAuthAwsSandboxesSandboxAwsMountRoleAuthConfig struct {
 	// be changed after creation.
 	RoleArn string `json:"role_arn" api:"required"`
 	// SubjectScope picks the token subject the role trusts: "workspace" (the default)
-	// or "tag:<tag value id>", which must be one of the sandbox's tag_value_ids. Only
-	// valid with role_arn.
+	// or `"tag:<tag value id>"`, which must be one of the sandbox's tag_value_ids.
+	// Only valid with role_arn.
 	SubjectScope string                                                              `json:"subject_scope"`
 	JSON         sandboxMountConfigAuthAwsSandboxesSandboxAwsMountRoleAuthConfigJSON `json:"-"`
 }
@@ -1988,7 +1988,7 @@ type SandboxMountConfigAuthAzure struct {
 	// [SandboxMountConfigAuthAzureSandboxesSandboxAzureMountSasAuthConfigSasToken].
 	SasToken interface{} `json:"sas_token"`
 	// SubjectScope picks the token subject the federated credential trusts:
-	// "workspace" (the default) or "tag:<tag value id>", which must be one of the
+	// "workspace" (the default) or `"tag:<tag value id>"`, which must be one of the
 	// sandbox's tag_value_ids. Only valid with tenant_id.
 	SubjectScope string `json:"subject_scope"`
 	// TenantID is the Entra tenant (directory) ID, a GUID. Setting it selects workload
@@ -2074,7 +2074,7 @@ type SandboxMountConfigAuthAzureSandboxesSandboxAzureMountWorkloadIdentityAuthCo
 	// creation.
 	TenantID string `json:"tenant_id" api:"required"`
 	// SubjectScope picks the token subject the federated credential trusts:
-	// "workspace" (the default) or "tag:<tag value id>", which must be one of the
+	// "workspace" (the default) or `"tag:<tag value id>"`, which must be one of the
 	// sandbox's tag_value_ids. Only valid with tenant_id.
 	SubjectScope string                                                                              `json:"subject_scope"`
 	JSON         sandboxMountConfigAuthAzureSandboxesSandboxAzureMountWorkloadIdentityAuthConfigJSON `json:"-"`
@@ -2245,12 +2245,12 @@ type SandboxMountConfigAuthGcp struct {
 	// [SandboxMountConfigAuthGcpSandboxesSandboxGcpMountServiceAccountAuthConfigServiceAccountJson].
 	ServiceAccountJson interface{} `json:"service_account_json"`
 	// SubjectScope picks the token subject the provider trusts: "workspace" (the
-	// default) or "tag:<tag value id>", which must be one of the sandbox's
+	// default) or `"tag:<tag value id>"`, which must be one of the sandbox's
 	// tag_value_ids. Only valid with workload_identity_provider.
 	SubjectScope string `json:"subject_scope"`
 	// WorkloadIdentityProvider federates an OIDC token LangSmith signs for this
 	// workspace through Workload Identity Federation instead of a service account key:
-	// //iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>.
+	// `//iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`.
 	// Mutually exclusive with service_account_json. Cannot be changed after creation.
 	WorkloadIdentityProvider string                        `json:"workload_identity_provider"`
 	JSON                     sandboxMountConfigAuthGcpJSON `json:"-"`
@@ -2316,7 +2316,7 @@ func init() {
 type SandboxMountConfigAuthGcpSandboxesSandboxGcpMountWorkloadIdentityAuthConfig struct {
 	// WorkloadIdentityProvider federates an OIDC token LangSmith signs for this
 	// workspace through Workload Identity Federation instead of a service account key:
-	// //iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>.
+	// `//iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`.
 	// Mutually exclusive with service_account_json. Cannot be changed after creation.
 	WorkloadIdentityProvider string `json:"workload_identity_provider" api:"required"`
 	// ServiceAccountEmail is the service account to impersonate with the federated
@@ -2324,7 +2324,7 @@ type SandboxMountConfigAuthGcpSandboxesSandboxGcpMountWorkloadIdentityAuthConfig
 	// workload_identity_provider.
 	ServiceAccountEmail string `json:"service_account_email"`
 	// SubjectScope picks the token subject the provider trusts: "workspace" (the
-	// default) or "tag:<tag value id>", which must be one of the sandbox's
+	// default) or `"tag:<tag value id>"`, which must be one of the sandbox's
 	// tag_value_ids. Only valid with workload_identity_provider.
 	SubjectScope string                                                                          `json:"subject_scope"`
 	JSON         sandboxMountConfigAuthGcpSandboxesSandboxGcpMountWorkloadIdentityAuthConfigJSON `json:"-"`
@@ -2874,7 +2874,7 @@ func (r sandboxMountConfigMountsSandboxapiS3BucketMountSpecEncryptionJSON) RawJS
 type SandboxMountConfigMountsSandboxapiS3BucketMountSpecGcs struct {
 	Bucket string `json:"bucket" api:"required"`
 	// Location sends the mount's requests to the regional endpoint
-	// https://storage.<location>.rep.googleapis.com instead of the global
+	// `https://storage.<location>.rep.googleapis.com` instead of the global
 	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
 	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
 	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
@@ -3021,7 +3021,7 @@ func (r SandboxMountConfigMountsSandboxapiGcsBucketMountSpec) implementsSandboxM
 type SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGcs struct {
 	Bucket string `json:"bucket" api:"required"`
 	// Location sends the mount's requests to the regional endpoint
-	// https://storage.<location>.rep.googleapis.com instead of the global
+	// `https://storage.<location>.rep.googleapis.com` instead of the global
 	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
 	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
 	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
@@ -3511,7 +3511,7 @@ func (r sandboxMountConfigMountsSandboxapiGitRepoMountSpecEncryptionJSON) RawJSO
 type SandboxMountConfigMountsSandboxapiGitRepoMountSpecGcs struct {
 	Bucket string `json:"bucket" api:"required"`
 	// Location sends the mount's requests to the regional endpoint
-	// https://storage.<location>.rep.googleapis.com instead of the global
+	// `https://storage.<location>.rep.googleapis.com` instead of the global
 	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
 	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
 	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
@@ -3746,7 +3746,7 @@ func (r sandboxMountConfigMountsSandboxapiContextHubRepoMountSpecEncryptionJSON)
 type SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcs struct {
 	Bucket string `json:"bucket" api:"required"`
 	// Location sends the mount's requests to the regional endpoint
-	// https://storage.<location>.rep.googleapis.com instead of the global
+	// `https://storage.<location>.rep.googleapis.com` instead of the global
 	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
 	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
 	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
@@ -4050,7 +4050,7 @@ func (r sandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecEncryptionJ
 type SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcs struct {
 	Bucket string `json:"bucket" api:"required"`
 	// Location sends the mount's requests to the regional endpoint
-	// https://storage.<location>.rep.googleapis.com instead of the global
+	// `https://storage.<location>.rep.googleapis.com` instead of the global
 	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
 	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
 	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
@@ -4223,8 +4223,8 @@ type SandboxMountConfigAuthAwsParam struct {
 	RoleArn         param.Field[string]      `json:"role_arn"`
 	SecretAccessKey param.Field[interface{}] `json:"secret_access_key"`
 	// SubjectScope picks the token subject the role trusts: "workspace" (the default)
-	// or "tag:<tag value id>", which must be one of the sandbox's tag_value_ids. Only
-	// valid with role_arn.
+	// or `"tag:<tag value id>"`, which must be one of the sandbox's tag_value_ids.
+	// Only valid with role_arn.
 	SubjectScope param.Field[string] `json:"subject_scope"`
 }
 
@@ -4250,8 +4250,8 @@ type SandboxMountConfigAuthAwsSandboxesSandboxAwsMountRoleAuthConfigParam struct
 	// be changed after creation.
 	RoleArn param.Field[string] `json:"role_arn" api:"required"`
 	// SubjectScope picks the token subject the role trusts: "workspace" (the default)
-	// or "tag:<tag value id>", which must be one of the sandbox's tag_value_ids. Only
-	// valid with role_arn.
+	// or `"tag:<tag value id>"`, which must be one of the sandbox's tag_value_ids.
+	// Only valid with role_arn.
 	SubjectScope param.Field[string] `json:"subject_scope"`
 }
 
@@ -4308,7 +4308,7 @@ type SandboxMountConfigAuthAzureParam struct {
 	ClientID param.Field[string]      `json:"client_id"`
 	SasToken param.Field[interface{}] `json:"sas_token"`
 	// SubjectScope picks the token subject the federated credential trusts:
-	// "workspace" (the default) or "tag:<tag value id>", which must be one of the
+	// "workspace" (the default) or `"tag:<tag value id>"`, which must be one of the
 	// sandbox's tag_value_ids. Only valid with tenant_id.
 	SubjectScope param.Field[string] `json:"subject_scope"`
 	// TenantID is the Entra tenant (directory) ID, a GUID. Setting it selects workload
@@ -4344,7 +4344,7 @@ type SandboxMountConfigAuthAzureSandboxesSandboxAzureMountWorkloadIdentityAuthCo
 	// creation.
 	TenantID param.Field[string] `json:"tenant_id" api:"required"`
 	// SubjectScope picks the token subject the federated credential trusts:
-	// "workspace" (the default) or "tag:<tag value id>", which must be one of the
+	// "workspace" (the default) or `"tag:<tag value id>"`, which must be one of the
 	// sandbox's tag_value_ids. Only valid with tenant_id.
 	SubjectScope param.Field[string] `json:"subject_scope"`
 }
@@ -4405,12 +4405,12 @@ type SandboxMountConfigAuthGcpParam struct {
 	ServiceAccountEmail param.Field[string]      `json:"service_account_email"`
 	ServiceAccountJson  param.Field[interface{}] `json:"service_account_json"`
 	// SubjectScope picks the token subject the provider trusts: "workspace" (the
-	// default) or "tag:<tag value id>", which must be one of the sandbox's
+	// default) or `"tag:<tag value id>"`, which must be one of the sandbox's
 	// tag_value_ids. Only valid with workload_identity_provider.
 	SubjectScope param.Field[string] `json:"subject_scope"`
 	// WorkloadIdentityProvider federates an OIDC token LangSmith signs for this
 	// workspace through Workload Identity Federation instead of a service account key:
-	// //iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>.
+	// `//iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`.
 	// Mutually exclusive with service_account_json. Cannot be changed after creation.
 	WorkloadIdentityProvider param.Field[string] `json:"workload_identity_provider"`
 }
@@ -4432,7 +4432,7 @@ type SandboxMountConfigAuthGcpUnionParam interface {
 type SandboxMountConfigAuthGcpSandboxesSandboxGcpMountWorkloadIdentityAuthConfigParam struct {
 	// WorkloadIdentityProvider federates an OIDC token LangSmith signs for this
 	// workspace through Workload Identity Federation instead of a service account key:
-	// //iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>.
+	// `//iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`.
 	// Mutually exclusive with service_account_json. Cannot be changed after creation.
 	WorkloadIdentityProvider param.Field[string] `json:"workload_identity_provider" api:"required"`
 	// ServiceAccountEmail is the service account to impersonate with the federated
@@ -4440,7 +4440,7 @@ type SandboxMountConfigAuthGcpSandboxesSandboxGcpMountWorkloadIdentityAuthConfig
 	// workload_identity_provider.
 	ServiceAccountEmail param.Field[string] `json:"service_account_email"`
 	// SubjectScope picks the token subject the provider trusts: "workspace" (the
-	// default) or "tag:<tag value id>", which must be one of the sandbox's
+	// default) or `"tag:<tag value id>"`, which must be one of the sandbox's
 	// tag_value_ids. Only valid with workload_identity_provider.
 	SubjectScope param.Field[string] `json:"subject_scope"`
 }
@@ -4596,7 +4596,7 @@ func (r SandboxMountConfigMountsSandboxapiS3BucketMountSpecEncryptionParam) Mars
 type SandboxMountConfigMountsSandboxapiS3BucketMountSpecGcsParam struct {
 	Bucket param.Field[string] `json:"bucket" api:"required"`
 	// Location sends the mount's requests to the regional endpoint
-	// https://storage.<location>.rep.googleapis.com instead of the global
+	// `https://storage.<location>.rep.googleapis.com` instead of the global
 	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
 	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
 	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
@@ -4660,7 +4660,7 @@ func (r SandboxMountConfigMountsSandboxapiGcsBucketMountSpecParam) implementsSan
 type SandboxMountConfigMountsSandboxapiGcsBucketMountSpecGcsParam struct {
 	Bucket param.Field[string] `json:"bucket" api:"required"`
 	// Location sends the mount's requests to the regional endpoint
-	// https://storage.<location>.rep.googleapis.com instead of the global
+	// `https://storage.<location>.rep.googleapis.com` instead of the global
 	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
 	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
 	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
@@ -4847,7 +4847,7 @@ func (r SandboxMountConfigMountsSandboxapiGitRepoMountSpecEncryptionParam) Marsh
 type SandboxMountConfigMountsSandboxapiGitRepoMountSpecGcsParam struct {
 	Bucket param.Field[string] `json:"bucket" api:"required"`
 	// Location sends the mount's requests to the regional endpoint
-	// https://storage.<location>.rep.googleapis.com instead of the global
+	// `https://storage.<location>.rep.googleapis.com` instead of the global
 	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
 	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
 	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
@@ -4947,7 +4947,7 @@ func (r SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecEncryptionParam
 type SandboxMountConfigMountsSandboxapiContextHubRepoMountSpecGcsParam struct {
 	Bucket param.Field[string] `json:"bucket" api:"required"`
 	// Location sends the mount's requests to the regional endpoint
-	// https://storage.<location>.rep.googleapis.com instead of the global
+	// `https://storage.<location>.rep.googleapis.com` instead of the global
 	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
 	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
 	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
@@ -5068,7 +5068,7 @@ func (r SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecEncryptionP
 type SandboxMountConfigMountsSandboxapiAzureBlobContainerMountSpecGcsParam struct {
 	Bucket param.Field[string] `json:"bucket" api:"required"`
 	// Location sends the mount's requests to the regional endpoint
-	// https://storage.<location>.rep.googleapis.com instead of the global
+	// `https://storage.<location>.rep.googleapis.com` instead of the global
 	// storage.googleapis.com. Set it to the bucket's region, such as europe-west1 or
 	// asia-southeast1: a regional endpoint serves only buckets in its location, and is
 	// faster for a bucket far from the sandbox. Leave it unset for a multi-region (US,
