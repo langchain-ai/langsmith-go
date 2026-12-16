@@ -30,7 +30,8 @@ immutable snapshot, and a bare name means "name:latest". Publishing over an
 existing name:tag moves the pointer; the old snapshot stays addressable by id.
 
 A snapshot captured with --include-memory also holds the sandbox's RAM, so a
-sandbox created from it resumes running processes instead of booting.
+sandbox created from it resumes running processes instead of booting. The RAM
+is deleted 7 days after capture; later sandboxes from the snapshot cold-boot.
 
 Examples:
   langsmith sandboxes snapshot list
@@ -557,6 +558,8 @@ An omitted tag means "latest".
 --include-memory also captures the running sandbox's RAM, so sandboxes created
 from the snapshot resume where it was instead of booting. It needs a running
 sandbox and a fresh checkpoint, and is refused for a sandbox with volumes.
+The memory is deleted 7 days after capture; sandboxes created from the
+snapshot after that cold-boot from its filesystem.
 Volume contents are never captured in a snapshot.
 
 --include carries sandbox settings into the snapshot, used by sandboxes created

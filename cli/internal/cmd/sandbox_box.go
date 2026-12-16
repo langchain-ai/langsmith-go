@@ -418,10 +418,12 @@ Lifecycle:
   --delete-after-stop-seconds delete this long after it stops (0 never deletes it)
   --preserve-memory-on-stop  save RAM on stop (explicit or idle), so the next
                              start resumes running processes instead of booting;
-                             =false overrides a snapshot that turns it on
+                             =false overrides a snapshot that turns it on. Saved
+                             RAM is deleted 7 days after the stop
   --restore-memory           how to treat memory saved in the snapshot:
                              if-present (default) resumes from it when there is
-                             some, always requires it, never cold-boots
+                             some, always requires it, never cold-boots.
+                             Snapshot memory is deleted 7 days after capture
   --no-persistent            discard every write when the sandbox stops; the
                              next start boots fresh from the snapshot. It cannot
                              preserve memory or have its filesystem captured.
