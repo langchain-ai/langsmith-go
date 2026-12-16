@@ -128,6 +128,14 @@ var handWrittenDestructiveCases = map[string]destructiveCase{
 // and records every other request. Unless allowWrites, those fail.
 func destructiveTestServer(t *testing.T, allowWrites bool) (string, *sync.Mutex, *[]string) {
 	t.Helper()
+	return destructiveTestServerWith(t, allowWrites, false)
+}
+
+// destructiveTestServerWith is destructiveTestServer; with emptyDeletes, a
+// DELETE succeeds with 204 and no body, as the API does once its delete
+// endpoints follow the 204 standard.
+func destructiveTestServerWith(t *testing.T, allowWrites, emptyDeletes bool) (string, *sync.Mutex, *[]string) {
+	t.Helper()
 	var mu sync.Mutex
 	var writes []string
 	rules := &fullReplaceRuleServer{rule: codeRule()}
@@ -141,6 +149,10 @@ func destructiveTestServer(t *testing.T, allowWrites bool) (string, *sync.Mutex,
 			mu.Unlock()
 			if !allowWrites {
 				http.Error(w, "unexpected write", http.StatusInternalServerError)
+				return
+			}
+			if emptyDeletes && r.Method == http.MethodDelete {
+				w.WriteHeader(http.StatusNoContent)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
@@ -326,6 +338,78 @@ func TestDeletingCommandsConfirm(t *testing.T) {
 		if destructive && !confirmsDelete(c) {
 			t.Errorf("%s deletes or replaces data but does not confirm; use confirmDelete and addYesFlag", c.path)
 		}
+	}
+}
+
+// TestDeletesAcceptNoContent runs every delete, confirmed with its skip flag,
+// against an API that answers DELETE with 204 and no body: each must succeed.
+func TestDeletesAcceptNoContent(t *testing.T) {
+	notTerminal(t)
+	for path, tc := range destructiveCases(t) {
+		if tc.local || tc.skipFlag == "" || tc.generated {
+			continue
+		}
+		t.Run(path, func(t *testing.T) {
+			url, mu, writes := destructiveTestServerWith(t, true, true)
+			exitCode := 0
+			prevGenerated := exitGenerated
+			exitGenerated = func(code int) { exitCode = code }
+			t.Cleanup(func() { exitGenerated = prevGenerated })
+			prevExit := exitProcess
+			exitProcess = func(code int) { panic(exitCalled{code}) }
+			t.Cleanup(func() { exitProcess = prevExit })
+
+			root := NewRootCmd("test", "test")
+			var stderr bytes.Buffer
+			root.SetIn(strings.NewReader(""))
+			root.SetErr(&stderr)
+			root.SetOut(io.Discard)
+			args := append(tc.args(t, false), tc.skipFlag, "--api-key", "test-api-key", "--api-url", url)
+			root.SetArgs(args)
+			var err error
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						exit, ok := r.(exitCalled)
+						if !ok {
+							panic(r)
+						}
+						exitCode = exit.code
+					}
+				}()
+				captureStdout(t, func() { err = root.Execute() })
+			}()
+			if err != nil || exitCode != 0 {
+				t.Fatalf("err = %v, exit code %d\nstderr: %s", err, exitCode, stderr.String())
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if len(*writes) == 0 {
+				t.Errorf("expected the delete to reach the API")
+			}
+		})
+	}
+}
+
+// Generated deletes call SDK methods that still expect a body; they must
+// succeed when the API answers 204 with none.
+func TestGeneratedDeleteAcceptsNoContent(t *testing.T) {
+	url, _, writes := destructiveTestServerWith(t, true, true)
+	exitCode := 0
+	prev := exitGenerated
+	exitGenerated = func(code int) { exitCode = code }
+	t.Cleanup(func() { exitGenerated = prev })
+
+	var out bytes.Buffer
+	captureStdout(t, func() {
+		_ = executeCommandTo(t.Context(), &out, "--api-key", "test-api-key", "--api-url", url,
+			"feedback", "delete", "--feedback-id", "0190a5b4-1c2d-7e3f-8a9b-0c1d2e3f4a5b", "--yes")
+	})
+	if exitCode != 0 {
+		t.Fatalf("exit code %d\n%s", exitCode, out.String())
+	}
+	if len(*writes) != 1 || !strings.HasPrefix((*writes)[0], "DELETE ") {
+		t.Errorf("writes = %v, want one DELETE", *writes)
 	}
 }
 
