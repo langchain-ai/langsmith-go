@@ -307,6 +307,7 @@ func init() {
 				Suggest:  true,
 				Commands: []*cli.Command{
 					&evaluatorsCreateDecisionModel,
+					&evaluatorsCreateRule,
 					&evaluatorsCreateTrajectoryModel,
 				},
 			},

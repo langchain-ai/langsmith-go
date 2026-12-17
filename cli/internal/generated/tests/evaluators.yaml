@@ -125,6 +125,170 @@ contract:
       exit_code: 1
       stderr: 422 Unprocessable Entity
 
+  - name: create-rule on a project with an LLM evaluator and every action
+    op: create-rule
+    args:
+      - --display-name
+      - chocolate-judge
+      - --session-id
+      - 66666666-6666-6666-6666-666666666666
+      - --sampling-rate
+      - "0.25"
+      - --filter
+      - eq(is_root, true)
+      - --trace-filter
+      - eq(name, "chat")
+      - --tree-filter
+      - eq(run_type, "llm")
+      - --backfill-from
+      - "2026-12-01T00:00:00Z"
+      - --is-enabled=false
+      - --is-tracing-disabled=false
+      - --extend-evaluator-trace-retention
+      # Nullable booleans need an explicit value.
+      - --extend-annotation-queue-trace-retention=false
+      - --extend-dataset-trace-retention=true
+      - --extend-webhook-trace-retention=true
+      - --include-extended-stats
+      - --add-to-annotation-queue-id
+      - 77777777-7777-7777-7777-777777777777
+      - --add-to-dataset-id
+      - 22222222-2222-2222-2222-222222222222
+      - --add-to-dataset-prefer-correction
+      # Nullable list and object flags take a YAML literal.
+      - --evaluator
+      - "[{structured: {prompt: [[system, Is it about chocolate]], schema: {type: object}, variable_mapping: {output: output}, model: {lc: 1}}}]"
+      - --webhook
+      - "[{url: https://example.com/hook, headers: {X-Team: evals}}]"
+      - --spend-limit
+      - "{limit_usd: 5, window: weekly}"
+      - --num-few-shot-examples
+      - "3"
+      - --use-corrections-dataset
+      - --tracer-session-issue-id
+      - 88888888-8888-8888-8888-888888888888
+    response:
+      body: &created_rule
+        id: 11111111-1111-1111-1111-111111111111
+        display_name: chocolate-judge
+        session_id: 66666666-6666-6666-6666-666666666666
+        evaluator_id: 44444444-4444-4444-4444-444444444444
+        sampling_rate: 0.25
+        created_at: "2026-12-11T00:00:00Z"
+        updated_at: "2026-12-11T00:00:00Z"
+    want:
+      method: POST
+      path: /api/v1/runs/rules
+      body:
+        display_name: chocolate-judge
+        session_id: 66666666-6666-6666-6666-666666666666
+        sampling_rate: 0.25
+        filter: eq(is_root, true)
+        trace_filter: eq(name, "chat")
+        tree_filter: eq(run_type, "llm")
+        backfill_from: "2026-12-01T00:00:00Z"
+        is_enabled: false
+        is_tracing_disabled: false
+        extend_evaluator_trace_retention: true
+        extend_annotation_queue_trace_retention: false
+        extend_dataset_trace_retention: true
+        extend_webhook_trace_retention: true
+        include_extended_stats: true
+        add_to_annotation_queue_id: 77777777-7777-7777-7777-777777777777
+        add_to_dataset_id: 22222222-2222-2222-2222-222222222222
+        add_to_dataset_prefer_correction: true
+        evaluators:
+          - structured:
+              prompt: [[system, Is it about chocolate]]
+              schema: {type: object}
+              variable_mapping: {output: output}
+              model: {lc: 1}
+        webhooks:
+          - url: https://example.com/hook
+            headers: {X-Team: evals}
+        spend_limit: {limit_usd: 5, window: weekly}
+        num_few_shot_examples: 3
+        use_corrections_dataset: true
+        tracer_session_issue_id: 88888888-8888-8888-8888-888888888888
+      stdout: '"id": "11111111-1111-1111-1111-111111111111"'
+
+  # Runs after the case above, so it also shows flag values do not carry over
+  # between invocations.
+  - name: create-rule on a dataset with a code evaluator in a workspace
+    op: create-rule
+    args:
+      - --workspace
+      - 55555555-5555-5555-5555-555555555555
+      - --display-name
+      - exact-match
+      - --dataset-id
+      - 22222222-2222-2222-2222-222222222222
+      - --sampling-rate
+      - "1"
+      - --code-evaluator
+      - "[{code: 'def perform_eval(run, example): return {\"score\": 1}', language: python}]"
+    response:
+      body: *created_rule
+    want:
+      method: POST
+      path: /api/v1/runs/rules
+      headers: {X-Tenant-Id: 55555555-5555-5555-5555-555555555555}
+      body:
+        display_name: exact-match
+        dataset_id: 22222222-2222-2222-2222-222222222222
+        sampling_rate: 1
+        code_evaluators:
+          - code: 'def perform_eval(run, example): return {"score": 1}'
+            language: python
+      stdout: 44444444-4444-4444-4444-444444444444
+
+  - name: create-rule on threads with an existing evaluator
+    op: create-rule
+    args:
+      - --display-name
+      - thread-judge
+      - --session-id
+      - 66666666-6666-6666-6666-666666666666
+      - --sampling-rate
+      - "0.1"
+      - --group-by
+      - thread_id
+      - --thread-filter
+      - eq(feedback_key, "user_score")
+      - --evaluator-id
+      - 44444444-4444-4444-4444-444444444444
+    response:
+      body: *created_rule
+    want:
+      method: POST
+      path: /api/v1/runs/rules
+      body:
+        display_name: thread-judge
+        session_id: 66666666-6666-6666-6666-666666666666
+        sampling_rate: 0.1
+        group_by: thread_id
+        thread_filter: eq(feedback_key, "user_score")
+        evaluator_id: 44444444-4444-4444-4444-444444444444
+
+  - name: create-rule reports API errors
+    op: create-rule
+    args:
+      - --display-name
+      - no-source
+      - --sampling-rate
+      - "1"
+    response:
+      status: 422
+      body: {detail: "session_id or dataset_id is required"}
+    want:
+      method: POST
+      path: /api/v1/runs/rules
+      body:
+        display_name: no-source
+        sampling_rate: 1
+      exit_code: 1
+      stderr: 422 Unprocessable Entity
+
   - name: create-trajectory-model with every field
     op: create-trajectory-model
     args:
@@ -187,4 +351,4 @@ contract:
       exit_code: 1
       stderr: 403 Forbidden
 
-lifecycle_skip: "Needs a project or dataset to attach to, which these generated commands cannot create, and they cannot delete the evaluator and rule it makes."
+lifecycle_skip: "Needs a project or dataset to attach to, which these generated commands cannot create, and they cannot delete the evaluator and rule they make (rule deletion is not generated because DELETE /api/v1/runs/rules/{rule_id} does not meet API.md)."

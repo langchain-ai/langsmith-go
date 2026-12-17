@@ -34,6 +34,7 @@ func (UnionString) ImplementsDatasetUpdateTagsParamsAsOfUnion()                 
 func (UnionString) ImplementsDatasetVersionGetDiffParamsFromVersionUnion()      {}
 func (UnionString) ImplementsDatasetVersionGetDiffParamsToVersionUnion()        {}
 func (UnionString) ImplementsDatasetSplitGetParamsAsOfUnion()                   {}
+func (UnionString) ImplementsEvaluatorNewRuleParamsSpendLimitLimitUsdUnion()    {}
 func (UnionString) ImplementsModelPriceNewParamsCompletionCostUnion()           {}
 func (UnionString) ImplementsModelPriceNewParamsPromptCostUnion()               {}
 func (UnionString) ImplementsModelPriceNewParamsCompletionCostDetailsUnion()    {}
@@ -73,6 +74,7 @@ func (UnionFloat) ImplementsCustomChartsSectionChartsSingleCustomChartResponseSe
 }
 func (UnionFloat) ImplementsCustomChartsSectionSubSectionsChartsDataValueUnion() {}
 func (UnionFloat) ImplementsChartPreviewResponseDataValueUnion()                 {}
+func (UnionFloat) ImplementsEvaluatorNewRuleParamsSpendLimitLimitUsdUnion()      {}
 func (UnionFloat) ImplementsModelPriceNewParamsCompletionCostUnion()             {}
 func (UnionFloat) ImplementsModelPriceNewParamsPromptCostUnion()                 {}
 func (UnionFloat) ImplementsModelPriceNewParamsCompletionCostDetailsUnion()      {}

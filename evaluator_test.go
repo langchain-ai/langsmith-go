@@ -7,10 +7,12 @@ import (
 	"errors"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/langchain-ai/langsmith-go"
 	"github.com/langchain-ai/langsmith-go/internal/testutil"
 	"github.com/langchain-ai/langsmith-go/option"
+	"github.com/langchain-ai/langsmith-go/shared"
 )
 
 func TestEvaluatorListWithOptionalParams(t *testing.T) {
@@ -91,6 +93,99 @@ func TestEvaluatorNewDecisionModelWithOptionalParams(t *testing.T) {
 		VariableMapping: langsmith.F(map[string]string{
 			"foo": "string",
 		}),
+	})
+	if err != nil {
+		var apierr *langsmith.Error
+		if errors.As(err, &apierr) {
+			t.Log(string(apierr.DumpRequest(true)))
+		}
+		t.Fatalf("err should be nil: %s", err.Error())
+	}
+}
+
+func TestEvaluatorNewRuleWithOptionalParams(t *testing.T) {
+	t.Skip("Mock server tests are disabled")
+	baseURL := "http://localhost:4010"
+	if envURL, ok := os.LookupEnv("TEST_API_BASE_URL"); ok {
+		baseURL = envURL
+	}
+	if !testutil.CheckTestServer(t, baseURL) {
+		return
+	}
+	client := langsmith.NewClient(
+		option.WithBaseURL(baseURL),
+		option.WithAPIKey("My API Key"),
+		option.WithTenantID("My Tenant ID"),
+	)
+	_, err := client.Evaluators.NewRule(context.TODO(), langsmith.EvaluatorNewRuleParams{
+		DisplayName:                  langsmith.F("display_name"),
+		SamplingRate:                 langsmith.F(0.000000),
+		AddToAnnotationQueueID:       langsmith.F("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"),
+		AddToDatasetID:               langsmith.F("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"),
+		AddToDatasetPreferCorrection: langsmith.F(true),
+		Alerts: langsmith.F([]langsmith.EvaluatorPagerdutyAlertParam{{
+			RoutingKey: langsmith.F("routing_key"),
+			Severity:   langsmith.F(langsmith.EvaluatorPagerdutyAlertSeverityCritical),
+			Summary:    langsmith.F("summary"),
+			Type:       langsmith.F(langsmith.EvaluatorPagerdutyAlertTypePagerduty),
+		}}),
+		BackfillFrom: langsmith.F(time.Now()),
+		CodeEvaluators: langsmith.F([]langsmith.CodeEvaluatorTopLevelParam{{
+			Code:                    langsmith.F("code"),
+			AdvancedFeaturesEnabled: langsmith.F(true),
+			CodeEvaluatorInput:      langsmith.F(langsmith.CodeEvaluatorTopLevelCodeEvaluatorInputThread),
+			Language:                langsmith.F(langsmith.CodeEvaluatorTopLevelLanguagePython),
+			RequireAttachments:      langsmith.F(true),
+		}}),
+		CreateAlignmentQueue: langsmith.F(true),
+		DatasetID:            langsmith.F("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"),
+		EvaluatorID:          langsmith.F("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"),
+		EvaluatorVersion:     langsmith.F(int64(0)),
+		Evaluators: langsmith.F([]langsmith.EvaluatorTopLevelParam{{
+			Structured: langsmith.F(langsmith.EvaluatorTopLevelStructuredParam{
+				HubRef: langsmith.F("hub_ref"),
+				Model: langsmith.F(map[string]interface{}{
+					"foo": "bar",
+				}),
+				PlaygroundSettingsID: langsmith.F("playground_settings_id"),
+				Prompt:               langsmith.F([][]interface{}{{map[string]interface{}{}, map[string]interface{}{}}}),
+				Schema: langsmith.F(map[string]interface{}{
+					"foo": "bar",
+				}),
+				TemplateFormat: langsmith.F("template_format"),
+				VariableMapping: langsmith.F(map[string]string{
+					"foo": "string",
+				}),
+			}),
+		}}),
+		ExtendAnnotationQueueTraceRetention: langsmith.F(true),
+		ExtendDatasetTraceRetention:         langsmith.F(true),
+		ExtendEvaluatorTraceRetention:       langsmith.F(true),
+		ExtendOnly:                          langsmith.F(true),
+		ExtendWebhookTraceRetention:         langsmith.F(true),
+		Filter:                              langsmith.F("filter"),
+		GroupBy:                             langsmith.F(langsmith.EvaluatorNewRuleParamsGroupByThreadID),
+		IncludeExtendedStats:                langsmith.F(true),
+		IsEnabled:                           langsmith.F(true),
+		IsTracingDisabled:                   langsmith.F(true),
+		NumFewShotExamples:                  langsmith.F(int64(0)),
+		SessionID:                           langsmith.F("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"),
+		SpendLimit: langsmith.F(langsmith.EvaluatorNewRuleParamsSpendLimit{
+			LimitUsd: langsmith.F[langsmith.EvaluatorNewRuleParamsSpendLimitLimitUsdUnion](shared.UnionFloat(1.000000)),
+			Window:   langsmith.F(langsmith.EvaluatorNewRuleParamsSpendLimitWindowWeekly),
+		}),
+		ThreadFilter:          langsmith.F("thread_filter"),
+		TraceFilter:           langsmith.F("trace_filter"),
+		TracerSessionIssueID:  langsmith.F("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"),
+		Transient:             langsmith.F(true),
+		TreeFilter:            langsmith.F("tree_filter"),
+		UseCorrectionsDataset: langsmith.F(true),
+		Webhooks: langsmith.F([]langsmith.EvaluatorWebhookParam{{
+			URL: langsmith.F("url"),
+			Headers: langsmith.F(map[string]string{
+				"foo": "string",
+			}),
+		}}),
 	})
 	if err != nil {
 		var apierr *langsmith.Error

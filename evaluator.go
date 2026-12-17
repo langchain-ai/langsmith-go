@@ -59,6 +59,18 @@ func (r *EvaluatorService) NewDecisionModel(ctx context.Context, body EvaluatorN
 	return res, err
 }
 
+// Create a run rule (automation) on a tracing project or dataset.
+//
+// The rule picks runs by filter and sampling rate, then evaluates them, adds them
+// to an annotation queue or dataset, or sends them to webhooks. Set exactly one of
+// session_id and dataset_id. Requires the rules:create permission.
+func (r *EvaluatorService) NewRule(ctx context.Context, body EvaluatorNewRuleParams, opts ...option.RequestOption) (res *Evaluator, err error) {
+	opts = slices.Concat(r.Options, opts)
+	path := "api/v1/runs/rules"
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
+	return res, err
+}
+
 // Create a raven-1 trajectory model evaluator from its questions, and attach it to
 // a project to evaluate each thread's trajectory once the thread goes idle. Each
 // question's key becomes a feedback key. Requires an organization admin to turn on
@@ -159,6 +171,19 @@ func (r CodeEvaluatorTopLevelLanguage) IsKnown() bool {
 		return true
 	}
 	return false
+}
+
+type CodeEvaluatorTopLevelParam struct {
+	Code                    param.Field[string] `json:"code" api:"required"`
+	AdvancedFeaturesEnabled param.Field[bool]   `json:"advanced_features_enabled"`
+	// Input provided to a code evaluator.
+	CodeEvaluatorInput param.Field[CodeEvaluatorTopLevelCodeEvaluatorInput] `json:"code_evaluator_input"`
+	Language           param.Field[CodeEvaluatorTopLevelLanguage]           `json:"language"`
+	RequireAttachments param.Field[bool]                                    `json:"require_attachments"`
+}
+
+func (r CodeEvaluatorTopLevelParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
 }
 
 // Run rules schema.
@@ -441,6 +466,19 @@ func (r EvaluatorPagerdutyAlertType) IsKnown() bool {
 	return false
 }
 
+type EvaluatorPagerdutyAlertParam struct {
+	RoutingKey param.Field[string] `json:"routing_key" api:"required"`
+	// Enum for severity.
+	Severity param.Field[EvaluatorPagerdutyAlertSeverity] `json:"severity"`
+	Summary  param.Field[string]                          `json:"summary"`
+	// Enum for alert types.
+	Type param.Field[EvaluatorPagerdutyAlertType] `json:"type"`
+}
+
+func (r EvaluatorPagerdutyAlertParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
 type EvaluatorTopLevel struct {
 	// Evaluator structured output schema.
 	Structured EvaluatorTopLevelStructured `json:"structured" api:"required"`
@@ -500,6 +538,33 @@ func (r evaluatorTopLevelStructuredJSON) RawJSON() string {
 	return r.raw
 }
 
+type EvaluatorTopLevelParam struct {
+	// Evaluator structured output schema.
+	Structured param.Field[EvaluatorTopLevelStructuredParam] `json:"structured" api:"required"`
+}
+
+func (r EvaluatorTopLevelParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+// Evaluator structured output schema.
+type EvaluatorTopLevelStructuredParam struct {
+	HubRef               param.Field[string]                 `json:"hub_ref"`
+	Model                param.Field[map[string]interface{}] `json:"model"`
+	PlaygroundSettingsID param.Field[string]                 `json:"playground_settings_id"`
+	Prompt               param.Field[[][]interface{}]        `json:"prompt"`
+	// Output schema for the evaluator's feedback. Not accepted for decision-model
+	// (TypeSafe or OpenAI Decisions) evaluators, whose schema comes from their
+	// questions.
+	Schema          param.Field[map[string]interface{}] `json:"schema"`
+	TemplateFormat  param.Field[string]                 `json:"template_format"`
+	VariableMapping param.Field[map[string]string]      `json:"variable_mapping"`
+}
+
+func (r EvaluatorTopLevelStructuredParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
 type EvaluatorWebhook struct {
 	URL     string               `json:"url" api:"required"`
 	Headers map[string]string    `json:"headers" api:"nullable"`
@@ -521,6 +586,15 @@ func (r *EvaluatorWebhook) UnmarshalJSON(data []byte) (err error) {
 
 func (r evaluatorWebhookJSON) RawJSON() string {
 	return r.raw
+}
+
+type EvaluatorWebhookParam struct {
+	URL     param.Field[string]            `json:"url" api:"required"`
+	Headers param.Field[map[string]string] `json:"headers"`
+}
+
+func (r EvaluatorWebhookParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
 }
 
 type Rule struct {
@@ -1121,6 +1195,155 @@ const (
 func (r EvaluatorNewDecisionModelParamsTemplateFormat) IsKnown() bool {
 	switch r {
 	case EvaluatorNewDecisionModelParamsTemplateFormatMustache, EvaluatorNewDecisionModelParamsTemplateFormatFString:
+		return true
+	}
+	return false
+}
+
+type EvaluatorNewRuleParams struct {
+	// Name of the rule.
+	DisplayName param.Field[string] `json:"display_name" api:"required"`
+	// Fraction of matching runs the rule processes, from 0 to 1. 1 processes every
+	// matching run; 0 processes none.
+	SamplingRate param.Field[float64] `json:"sampling_rate" api:"required"`
+	// ID of an annotation queue to add matching runs to.
+	AddToAnnotationQueueID param.Field[string] `json:"add_to_annotation_queue_id" format:"uuid"`
+	// ID of a dataset to add matching runs to as examples.
+	AddToDatasetID param.Field[string] `json:"add_to_dataset_id" format:"uuid"`
+	// Whether examples added to add_to_dataset_id use a run's corrected output when it
+	// has one. Needs add_to_dataset_id.
+	AddToDatasetPreferCorrection param.Field[bool] `json:"add_to_dataset_prefer_correction"`
+	// No longer supported. A non-empty list is rejected.
+	Alerts param.Field[[]EvaluatorPagerdutyAlertParam] `json:"alerts"`
+	// Start time (RFC 3339) of a one-time backfill over runs that already exist. Unset
+	// processes only runs that arrive after the rule is created. A backfill starts
+	// only when the rule is created.
+	BackfillFrom param.Field[time.Time] `json:"backfill_from" format:"date-time"`
+	// An inline code evaluator for the rule, as a list of one item with code and
+	// language (python or javascript).
+	CodeEvaluators param.Field[[]CodeEvaluatorTopLevelParam] `json:"code_evaluators"`
+	// Whether to create an annotation queue for aligning the evaluator with human
+	// judgments. Needs an LLM evaluator.
+	CreateAlignmentQueue param.Field[bool] `json:"create_alignment_queue"`
+	// ID of the dataset whose experiment runs the rule processes. Set exactly one of
+	// session_id and dataset_id.
+	DatasetID param.Field[string] `json:"dataset_id" format:"uuid"`
+	// ID of an existing evaluator to attach to the rule, instead of an inline
+	// evaluator.
+	EvaluatorID param.Field[string] `json:"evaluator_id" format:"uuid"`
+	// Version of the evaluator format. Ignored on create, where the server picks the
+	// version; on update, unset keeps the stored version.
+	EvaluatorVersion param.Field[int64] `json:"evaluator_version"`
+	// An inline LLM-as-judge evaluator for the rule, as a list of one item with a
+	// structured key (prompt, model, schema, variable_mapping). A rule has at most one
+	// evaluator across evaluators, code_evaluators and evaluator_id.
+	Evaluators param.Field[[]EvaluatorTopLevelParam] `json:"evaluators"`
+	// Whether traces the rule adds to an annotation queue upgrade to extended
+	// retention. Unset means true, or false on a transient rule.
+	ExtendAnnotationQueueTraceRetention param.Field[bool] `json:"extend_annotation_queue_trace_retention"`
+	// Whether traces the rule adds to a dataset upgrade to extended retention. Unset
+	// means false.
+	ExtendDatasetTraceRetention param.Field[bool] `json:"extend_dataset_trace_retention"`
+	// Whether traces the evaluator scores upgrade to extended retention. Needs an
+	// evaluator; not allowed on dataset rules. On a project rule with an evaluator,
+	// omitting it turns it on.
+	ExtendEvaluatorTraceRetention param.Field[bool] `json:"extend_evaluator_trace_retention"`
+	// Whether the rule upgrades matching traces to extended retention. With no
+	// evaluator or other action set, that is all it does.
+	ExtendOnly param.Field[bool] `json:"extend_only"`
+	// Whether traces the rule sends to a webhook upgrade to extended retention. Unset
+	// means false.
+	ExtendWebhookTraceRetention param.Field[bool] `json:"extend_webhook_trace_retention"`
+	// Run filter in the LangSmith filter query language, for example eq(is_root,
+	// true). Only runs that match are processed. Empty matches every run.
+	Filter param.Field[string] `json:"filter"`
+	// Process whole threads (thread_id) or agent trajectories (trajectory_id) instead
+	// of each run. Unset processes each run. Ignored on dataset rules.
+	GroupBy param.Field[EvaluatorNewRuleParamsGroupBy] `json:"group_by"`
+	// Whether to give the evaluator and webhooks per-type token and cost details for
+	// each run. Not for thread or trajectory rules.
+	IncludeExtendedStats param.Field[bool] `json:"include_extended_stats"`
+	// Whether the rule processes new runs. A disabled rule does nothing.
+	IsEnabled param.Field[bool] `json:"is_enabled"`
+	// Whether to skip tracing the evaluator's own runs. Set to false to record each
+	// evaluation as a trace.
+	IsTracingDisabled param.Field[bool] `json:"is_tracing_disabled"`
+	// How many examples from the corrections dataset to include in the evaluator
+	// prompt. Used with use_corrections_dataset.
+	NumFewShotExamples param.Field[int64] `json:"num_few_shot_examples"`
+	// ID of the tracing project whose runs the rule processes. Set exactly one of
+	// session_id and dataset_id.
+	SessionID param.Field[string] `json:"session_id" format:"uuid"`
+	// Model spend cap for the rule's evaluator, with limit_usd and window (weekly).
+	SpendLimit param.Field[EvaluatorNewRuleParamsSpendLimit] `json:"spend_limit"`
+	// Filter applied to threads. Only for rules with group_by set to thread_id or
+	// trajectory_id.
+	ThreadFilter param.Field[string] `json:"thread_filter"`
+	// Filter applied to the root run of each run's trace. Only runs whose trace root
+	// matches are processed.
+	TraceFilter param.Field[string] `json:"trace_filter"`
+	// ID of an issue in the project that this rule's evaluator was created for.
+	// Records the evaluator on the issue. Needs session_id.
+	TracerSessionIssueID param.Field[string] `json:"tracer_session_issue_id" format:"uuid"`
+	// Whether the rule is a one-off backfill, deleted once it has processed the runs
+	// up to its creation time.
+	Transient param.Field[bool] `json:"transient"`
+	// Filter applied to the other runs in each run's trace. Only runs whose trace
+	// contains a matching run are processed.
+	TreeFilter param.Field[string] `json:"tree_filter"`
+	// Whether to store human corrections of the evaluator's feedback in a corrections
+	// dataset and use them as few-shot examples. Needs an LLM evaluator with a single
+	// feedback key.
+	UseCorrectionsDataset param.Field[bool] `json:"use_corrections_dataset"`
+	// Webhooks to POST matching runs to, each with a url and optional headers.
+	Webhooks param.Field[[]EvaluatorWebhookParam] `json:"webhooks"`
+}
+
+func (r EvaluatorNewRuleParams) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+// Process whole threads (thread_id) or agent trajectories (trajectory_id) instead
+// of each run. Unset processes each run. Ignored on dataset rules.
+type EvaluatorNewRuleParamsGroupBy string
+
+const (
+	EvaluatorNewRuleParamsGroupByThreadID     EvaluatorNewRuleParamsGroupBy = "thread_id"
+	EvaluatorNewRuleParamsGroupByTrajectoryID EvaluatorNewRuleParamsGroupBy = "trajectory_id"
+)
+
+func (r EvaluatorNewRuleParamsGroupBy) IsKnown() bool {
+	switch r {
+	case EvaluatorNewRuleParamsGroupByThreadID, EvaluatorNewRuleParamsGroupByTrajectoryID:
+		return true
+	}
+	return false
+}
+
+// Model spend cap for the rule's evaluator, with limit_usd and window (weekly).
+type EvaluatorNewRuleParamsSpendLimit struct {
+	LimitUsd param.Field[EvaluatorNewRuleParamsSpendLimitLimitUsdUnion] `json:"limit_usd" api:"required"`
+	Window   param.Field[EvaluatorNewRuleParamsSpendLimitWindow]        `json:"window" api:"required"`
+}
+
+func (r EvaluatorNewRuleParamsSpendLimit) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+// Satisfied by [shared.UnionFloat], [shared.UnionString].
+type EvaluatorNewRuleParamsSpendLimitLimitUsdUnion interface {
+	ImplementsEvaluatorNewRuleParamsSpendLimitLimitUsdUnion()
+}
+
+type EvaluatorNewRuleParamsSpendLimitWindow string
+
+const (
+	EvaluatorNewRuleParamsSpendLimitWindowWeekly EvaluatorNewRuleParamsSpendLimitWindow = "weekly"
+)
+
+func (r EvaluatorNewRuleParamsSpendLimitWindow) IsKnown() bool {
+	switch r {
+	case EvaluatorNewRuleParamsSpendLimitWindowWeekly:
 		return true
 	}
 	return false
