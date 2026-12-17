@@ -121,6 +121,9 @@ type githubServiceSetupEnv interface {
 	// newRevisionLive is whether the running revision is the one deploy just
 	// uploaded, the only one an App on a connection may be moved for.
 	newRevisionLive() bool
+	// installation is the GitHub installation MDA_GITHUB_APP_INSTALLATION_ID
+	// names, "" when unset.
+	installation() string
 }
 
 func (c *githubServiceChannel) kind() ChannelKind { return ChannelGitHub }
@@ -207,6 +210,10 @@ func (c *githubServiceChannel) setUp(ctx context.Context, target *setupTarget) e
 	if err != nil {
 		return err
 	}
+	installation, err := githubWebhookInstallationIDFromEnv(target.env)
+	if err != nil {
+		return err
+	}
 	agentAuth, err := agentAuth(target.client, target.env)
 	if err != nil {
 		return err
@@ -228,6 +235,7 @@ func (c *githubServiceChannel) setUp(ctx context.Context, target *setupTarget) e
 		appEnv:         appEnv,
 		revisionLive:   target.newRevisionLive,
 		repositories:   len(c.channel.repositories) > 0,
+		installationID: installation,
 	}, c.channel)
 }
 
@@ -313,6 +321,12 @@ func setUpGitHubServiceApp(env githubServiceSetupEnv, channel *githubChannel, cu
 	if err != nil {
 		return err
 	}
+	only := env.installation()
+	if only != "" {
+		if status, err = githubServiceOnlyInstallation(status, only, channel); err != nil {
+			return err
+		}
+	}
 	if len(githubServiceActiveInstallations(status)) == 0 {
 		if status, err = githubServiceWaitForInstallation(env, app.ID, status); err != nil {
 			return err
@@ -327,6 +341,14 @@ func setUpGitHubServiceApp(env githubServiceSetupEnv, channel *githubChannel, cu
 	recorded, err := env.recordedInstallations(app.ID)
 	if err != nil {
 		return err
+	}
+	if only != "" {
+		// Agent Auth may still hold other installations from an earlier deploy;
+		// only the named one is subscribed.
+		if !slices.Contains(recorded, only) {
+			return fmt.Errorf("Agent Auth has no record of GitHub App installation %s after recording it", only)
+		}
+		recorded = []string{only}
 	}
 	for _, externalID := range recorded {
 		if err := env.subscribe(app.ID, externalID); err != nil {
@@ -541,6 +563,44 @@ func githubServiceWaitForInstallation(env githubServiceSetupEnv, appID string, s
 // githubServiceShowReport says what the channel needs that the App or its
 // installations lack on GitHub, as the webhook transport's setup says it.
 // Every installation may be the agent's, so none is singled out.
+// githubServiceOnlyInstallation keeps only the active installation id, the one
+// MDA_GITHUB_APP_INSTALLATION_ID names. A public App can be installed in
+// thousands of accounts the agent never acts on, and each recorded one costs a
+// GitHub token and a subscription on every deploy.
+func githubServiceOnlyInstallation(status *GitHubChannelStatus, id string, channel *githubChannel) (*GitHubChannelStatus, error) {
+	for _, installation := range githubServiceActiveInstallations(status) {
+		if strconv.FormatUint(installation.ID, 10) == id {
+			only := *status
+			only.Installations = []GitHubInstallation{*installation}
+			only.InstallationsTruncated = false
+			return &only, nil
+		}
+	}
+	if !status.InstallationsTruncated {
+		return nil, userInput("%s is %s, but GitHub reports no active installation %s of App %s. Install the App there or unsuspend it, or correct %s.",
+			githubWebhookInstallationIDEnv, id, id, status.App.Slug, githubWebhookInstallationIDEnv)
+	}
+	// The report lists only the newest 5,000 installations, so an older one is
+	// recorded by its ID with the channel's permissions; GitHub refuses the
+	// token if the installation doesn't exist or lacks one of them.
+	installationID, err := strconv.ParseUint(id, 10, 64)
+	if err != nil {
+		return nil, userInput("%s is %s, which is not a GitHub installation ID.", githubWebhookInstallationIDEnv, id)
+	}
+	permissions := map[string]string{}
+	for name, level := range channel.permissions {
+		permissions[name] = level.String()
+	}
+	only := *status
+	only.Installations = []GitHubInstallation{{
+		ID:          installationID,
+		Account:     GitHubAccount{Login: "installation " + id},
+		Permissions: permissions,
+	}}
+	only.InstallationsTruncated = false
+	return &only, nil
+}
+
 func githubServiceShowReport(env githubServiceSetupEnv, channel *githubChannel, status *GitHubChannelStatus) error {
 	report := buildGitHubReport(channel, status, nil)
 	for _, warning := range report.warnings {
@@ -650,6 +710,8 @@ type githubServiceLiveSetup struct {
 	// repositories: the channel is limited to some, so reports list each
 	// installation's to check them.
 	repositories bool
+	// installationID is MDA_GITHUB_APP_INSTALLATION_ID, "" when unset.
+	installationID string
 }
 
 func (s *githubServiceLiveSetup) interactive() bool { return s.isTerminal }
@@ -815,6 +877,8 @@ func (s *githubServiceLiveSetup) setTokenScopes(providerID string, scopes []stri
 	}
 	return nil
 }
+
+func (s *githubServiceLiveSetup) installation() string { return s.installationID }
 
 func (s *githubServiceLiveSetup) recordInstallation(appID string, installationID uint64, scopes []string) (OAuthAuthorizationSession, error) {
 	return s.agentAuth.RecordGitHubInstallation(s.ctx, appID, installationID, scopes)

@@ -119,7 +119,9 @@ type githubServiceFake struct {
 	providerScopes []string
 	// failing are the installations whose recording fails.
 	failing []uint64
-	log     []string
+	// only is MDA_GITHUB_APP_INSTALLATION_ID, "" when unset.
+	only string
+	log  []string
 }
 
 func newGitHubServiceFake(interactive bool, app *AgentAuthApp, reports ...GitHubSyncOutcome) *githubServiceFake {
@@ -306,6 +308,8 @@ func (f *githubServiceFake) webhookURL() string { return githubServiceTestWebhoo
 
 func (f *githubServiceFake) newRevisionLive() bool { return f.revisionLive }
 
+func (f *githubServiceFake) installation() string { return f.only }
+
 // githubServiceRun runs setup, which the test expects to finish.
 func githubServiceRun(t *testing.T, env *githubServiceFake, channel *githubChannel) {
 	t.Helper()
@@ -419,6 +423,43 @@ func TestGitHubServiceEveryActiveInstallationIsRecordedAndSubscribed(t *testing.
 	// Suspended installations are skipped.
 	githubServiceAssertCalls(t, env, "record", "record 9", "record 11")
 	githubServiceAssertCalls(t, env, "subscribe", "subscribe 9", "subscribe 11")
+}
+
+func TestGitHubServiceTheNamedInstallationIsTheOnlyOneRecordedAndSubscribed(t *testing.T) {
+	env := newGitHubServiceFake(false, githubServiceTestAgentApp(), githubServiceTestReport(githubServiceTestWebhook,
+		githubServiceTestInstallation{id: 9}, githubServiceTestInstallation{id: 11}, githubServiceTestInstallation{id: 12}))
+	// An earlier deploy recorded others; they are not subscribed.
+	env.recorded = []string{"9", "12"}
+	env.only = "11"
+	githubServiceRun(t, env, githubServiceTestChannel())
+	githubServiceAssertCalls(t, env, "record", "record 11")
+	githubServiceAssertCalls(t, env, "subscribe", "subscribe 11")
+	githubServiceAssertCalls(t, env, "webhook", fmt.Sprintf("webhook %s %s", githubServiceTestApp, githubServiceTestEvents))
+}
+
+func TestGitHubServiceANamedInstallationPastATruncatedReportIsRecordedByID(t *testing.T) {
+	report := githubServiceTestReport(githubServiceTestWebhook, githubServiceTestInstallation{id: 9})
+	// The report lists only the newest installations; 11 is older.
+	report.Status.InstallationsTruncated = true
+	env := newGitHubServiceFake(false, githubServiceTestAgentApp(), report)
+	env.only = "11"
+	githubServiceRun(t, env, githubServiceTestChannel())
+	githubServiceAssertCalls(t, env, "record", "record 11")
+	githubServiceAssertCalls(t, env, "subscribe", "subscribe 11")
+	githubServiceAssertCalls(t, env, "webhook", fmt.Sprintf("webhook %s %s", githubServiceTestApp, githubServiceTestEvents))
+}
+
+func TestGitHubServiceANamedInstallationGitHubDoesNotReportFailsBeforeAnythingChanges(t *testing.T) {
+	env := newGitHubServiceFake(false, githubServiceTestAgentApp(), githubServiceTestReport(githubServiceTestWebhook,
+		githubServiceTestInstallation{id: 9}, githubServiceTestInstallation{id: 11, suspended: true}))
+	env.only = "11"
+	err := githubServiceFail(t, env, githubServiceTestChannel())
+	if !strings.Contains(err.Error(), "no active installation 11") {
+		t.Fatal(err)
+	}
+	githubServiceAssertCalls(t, env, "record")
+	githubServiceAssertCalls(t, env, "subscribe")
+	githubServiceAssertCalls(t, env, "webhook")
 }
 
 func TestGitHubServiceAnUninstalledAppIsInstalledFirstInATerminal(t *testing.T) {
