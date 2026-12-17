@@ -495,10 +495,14 @@ type OnlineEvaluatorRunRule struct {
 	CorrectionsDatasetID string `json:"corrections_dataset_id"`
 	DatasetID            string `json:"dataset_id"`
 	DatasetName          string `json:"dataset_name"`
-	GroupBy              string `json:"group_by"`
-	NumFewShotExamples   int64  `json:"num_few_shot_examples"`
-	SessionID            string `json:"session_id"`
-	SessionName          string `json:"session_name"`
+	// The feedback key a scalar-returning code evaluator records under for this thread
+	// rule (the rule's display name). Set only when the evaluator declares no feedback
+	// keys.
+	FeedbackKeyFallback string `json:"feedback_key_fallback"`
+	GroupBy             string `json:"group_by"`
+	NumFewShotExamples  int64  `json:"num_few_shot_examples"`
+	SessionID           string `json:"session_id"`
+	SessionName         string `json:"session_name"`
 	// SpendLimit is the effective spend-cap limit for this rule (nil when
 	// unconfigured).
 	SpendLimit OnlineSpendLimit `json:"spend_limit"`
@@ -518,6 +522,7 @@ type onlineEvaluatorRunRuleJSON struct {
 	CorrectionsDatasetID  apijson.Field
 	DatasetID             apijson.Field
 	DatasetName           apijson.Field
+	FeedbackKeyFallback   apijson.Field
 	GroupBy               apijson.Field
 	NumFewShotExamples    apijson.Field
 	SessionID             apijson.Field
