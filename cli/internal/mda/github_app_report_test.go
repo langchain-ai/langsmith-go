@@ -585,3 +585,10 @@ func TestInstallationScopeWording(t *testing.T) {
 		t.Errorf("warnings = %q", warnings)
 	}
 }
+
+func TestAnUnlistedSelectionIsCalledSelected(t *testing.T) {
+	installation := &GitHubInstallation{Account: GitHubAccount{Login: "acme"}, RepositorySelection: "selected", RepositoriesTruncated: true}
+	if scope := githubInstallationScope(installation); scope != "selected repositories of acme" {
+		t.Errorf("scope = %q", scope)
+	}
+}

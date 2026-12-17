@@ -31,7 +31,7 @@ func TestTheReportReadsTheAppFromAgentAuth(t *testing.T) {
 		}
 	}`})
 
-	outcome := stubClient(t, stub).GitHubAppReport(context.Background(), testGitHubAgentAuthApp)
+	outcome := stubClient(t, stub).GitHubAppReport(context.Background(), testGitHubAgentAuthApp, true)
 
 	request := stub.recorded()[0]
 	if request.Method != "GET" || request.Path != "/v1/agent-auth/apps/"+testGitHubAgentAuthApp || request.Query != "include=repositories" {
@@ -64,8 +64,16 @@ func TestTheReportReadsTheAppFromAgentAuth(t *testing.T) {
 
 func TestAPendingAppHasNoReport(t *testing.T) {
 	stub := sequenceStub(t, cannedResponse{200, `{ "id": "` + testGitHubAgentAuthApp + `", "slug": "x" }`})
-	if outcome := stubClient(t, stub).GitHubAppReport(context.Background(), testGitHubAgentAuthApp); outcome != (GitHubSyncOutcome{Kind: GitHubNotCreated}) {
+	if outcome := stubClient(t, stub).GitHubAppReport(context.Background(), testGitHubAgentAuthApp, true); outcome != (GitHubSyncOutcome{Kind: GitHubNotCreated}) {
 		t.Errorf("outcome = %+v", outcome)
+	}
+}
+
+func TestTheReportListsRepositoriesOnlyWhenAsked(t *testing.T) {
+	stub := sequenceStub(t, cannedResponse{200, `{ "id": "` + testGitHubAgentAuthApp + `", "slug": "x" }`})
+	stubClient(t, stub).GitHubAppReport(context.Background(), testGitHubAgentAuthApp, false)
+	if request := stub.recorded()[0]; request.Query != "" {
+		t.Errorf("query = %q", request.Query)
 	}
 }
 
@@ -91,7 +99,7 @@ func TestTheReportMapsErrorStatuses(t *testing.T) {
 		502: {Kind: GitHubUnavailable, Reason: "HTTP 502"},
 	} {
 		stub := sequenceStub(t, cannedResponse{status, `{"error":"x","message":"y"}`})
-		if outcome := stubClient(t, stub).GitHubAppReport(context.Background(), testGitHubAgentAuthApp); outcome != want {
+		if outcome := stubClient(t, stub).GitHubAppReport(context.Background(), testGitHubAgentAuthApp, true); outcome != want {
 			t.Errorf("%d: outcome = %+v", status, outcome)
 		}
 	}
@@ -108,7 +116,7 @@ func TestTheReportRejectsAMalformedAnswer(t *testing.T) {
 		`[]`,
 	} {
 		stub := sequenceStub(t, cannedResponse{200, body})
-		if outcome := stubClient(t, stub).GitHubAppReport(context.Background(), testGitHubAgentAuthApp); outcome != (GitHubSyncOutcome{Kind: GitHubUnavailable, Reason: unexpected}) {
+		if outcome := stubClient(t, stub).GitHubAppReport(context.Background(), testGitHubAgentAuthApp, true); outcome != (GitHubSyncOutcome{Kind: GitHubUnavailable, Reason: unexpected}) {
 			t.Errorf("%s: outcome = %+v", body, outcome)
 		}
 	}
@@ -117,7 +125,7 @@ func TestTheReportRejectsAMalformedAnswer(t *testing.T) {
 func TestTheReportNamesAnUnreachableAgentAuth(t *testing.T) {
 	client := testClient(t, "http://127.0.0.1:1", "http://127.0.0.1:1", "")
 	want := GitHubSyncOutcome{Kind: GitHubUnavailable, Reason: "Agent Auth could not be reached"}
-	if outcome := client.GitHubAppReport(context.Background(), testGitHubAgentAuthApp); outcome != want {
+	if outcome := client.GitHubAppReport(context.Background(), testGitHubAgentAuthApp, true); outcome != want {
 		t.Errorf("outcome = %+v", outcome)
 	}
 }

@@ -115,15 +115,19 @@ func githubUnavailable(reason string) GitHubSyncOutcome {
 // repositories and can take longer than requestTimeout.
 const githubAppReportTimeout = 5 * time.Minute
 
-// GitHubAppReport is the agent's App as GitHub reports it now.
-func (c *Client) GitHubAppReport(ctx context.Context, appID string) GitHubSyncOutcome {
+// GitHubAppReport is the agent's App as GitHub reports it now. With
+// repositories, each installation limited to selected repositories also lists
+// them, which costs Agent Auth a GitHub token and listing per installation.
+func (c *Client) GitHubAppReport(ctx context.Context, appID string, repositories bool) GitHubSyncOutcome {
 	base, err := c.PublicPlatformBase()
 	if err != nil {
 		return githubUnavailable(err.Error())
 	}
-	// Deploy checks the repositories a channel is limited to, so the report
-	// lists each installation's; Agent Auth leaves them out otherwise.
-	value, err := c.RequestWithTimeout(ctx, base, http.MethodGet, pathAgentAuthApp(appID), []Param{{"include", "repositories"}}, nil, githubAppReportTimeout)
+	var params []Param
+	if repositories {
+		params = []Param{{"include", "repositories"}}
+	}
+	value, err := c.RequestWithTimeout(ctx, base, http.MethodGet, pathAgentAuthApp(appID), params, nil, githubAppReportTimeout)
 	return classifyGitHubSyncResult(value, err)
 }
 

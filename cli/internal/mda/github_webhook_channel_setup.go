@@ -34,6 +34,9 @@ type githubWebhookLiveSetup struct {
 	// appID is the App's ID in Agent Auth once known, so reports need no
 	// lookup.
 	appID string
+	// repositories: the channel is limited to some, so reports list each
+	// installation's to check them.
+	repositories bool
 	// webhookSecretOverride is MDA_GITHUB_WEBHOOK_SECRET from the shell or
 	// `.env`, for a brought App; "" when unset.
 	webhookSecretOverride string
@@ -341,7 +344,7 @@ func (s *githubWebhookLiveSetup) sync() GitHubSyncOutcome {
 	if s.appID == "" {
 		return GitHubSyncOutcome{Kind: GitHubMissingCredentials}
 	}
-	return s.agentAuth.GitHubAppReport(s.ctx, s.appID)
+	return s.agentAuth.GitHubAppReport(s.ctx, s.appID, s.repositories)
 }
 
 func (s *githubWebhookLiveSetup) webhookURL() string { return s.webhook }

@@ -682,6 +682,10 @@ func githubInstallationScope(installation *GitHubInstallation) string {
 		return "all repositories of " + installation.Account.Login
 	}
 	repositories := installation.Repositories
+	if len(repositories) == 0 && installation.RepositoriesTruncated {
+		// The report was not asked for the list.
+		return "selected repositories of " + installation.Account.Login
+	}
 	if len(repositories) == 0 {
 		return "no repositories of " + installation.Account.Login
 	}

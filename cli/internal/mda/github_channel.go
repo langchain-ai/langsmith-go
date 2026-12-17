@@ -227,6 +227,7 @@ func (c *githubServiceChannel) setUp(ctx context.Context, target *setupTarget) e
 		env:            target.env,
 		appEnv:         appEnv,
 		revisionLive:   target.newRevisionLive,
+		repositories:   len(c.channel.repositories) > 0,
 	}, c.channel)
 }
 
@@ -646,6 +647,9 @@ type githubServiceLiveSetup struct {
 	env            Env
 	appEnv         githubAppEnv
 	revisionLive   bool
+	// repositories: the channel is limited to some, so reports list each
+	// installation's to check them.
+	repositories bool
 }
 
 func (s *githubServiceLiveSetup) interactive() bool { return s.isTerminal }
@@ -778,7 +782,7 @@ func (s *githubServiceLiveSetup) nextSession(sessionID string) (OAuthAuthorizati
 }
 
 func (s *githubServiceLiveSetup) report(appID string) GitHubSyncOutcome {
-	return s.agentAuth.GitHubAppReport(s.ctx, appID)
+	return s.agentAuth.GitHubAppReport(s.ctx, appID, s.repositories)
 }
 
 func (s *githubServiceLiveSetup) confirmWebhookReplace(current, ingress string) (bool, error) {

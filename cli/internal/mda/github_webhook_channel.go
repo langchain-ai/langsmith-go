@@ -273,6 +273,7 @@ func githubWebhookSetup(ctx context.Context, client *Client, channel *githubChan
 		ownerOverride:        appEnv.owner,
 		existingOverride:     appEnv.existing,
 		installationOverride: appEnv.installationID,
+		repositories:         len(channel.repositories) > 0,
 	}
 	live.webhookSecretOverride, _ = githubWebhookSecretFromEnv(env)
 	if kept, ok := overrideValue(githubWebhookElsewhereEnv, env); ok {
@@ -342,7 +343,7 @@ func githubWebhookPreflight(ctx context.Context, client *Client, channel *github
 		return nil
 	}
 	// A failed check is left to setup, which reports it.
-	report := agentAuthClient.GitHubAppReport(ctx, connection.app.ID)
+	report := agentAuthClient.GitHubAppReport(ctx, connection.app.ID, false)
 	if report.Kind != GitHubSynced || report.Status.App.WebhookURL == nil {
 		return nil
 	}
@@ -374,7 +375,7 @@ func githubWebhookStatus(ctx context.Context, client *Client, channel *githubCha
 	}
 	// Agent Auth knows the App was installed; only GitHub knows whether an
 	// installation still delivers events, e.g. after an admin suspended it.
-	return githubWebhookInstallationStatus(agentAuthClient.GitHubAppReport(ctx, connection.app.ID))
+	return githubWebhookInstallationStatus(agentAuthClient.GitHubAppReport(ctx, connection.app.ID, false))
 }
 
 // githubWebhookInstallationStatus is whether GitHub still delivers the App's
