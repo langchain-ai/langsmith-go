@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 )
 
 // GitHubAccount is a GitHub user or organization.
@@ -110,6 +111,10 @@ func githubUnavailable(reason string) GitHubSyncOutcome {
 	return GitHubSyncOutcome{Kind: GitHubUnavailable, Reason: reason}
 }
 
+// githubAppReportTimeout bounds the App report, which lists every installation's
+// repositories and can take longer than requestTimeout.
+const githubAppReportTimeout = 5 * time.Minute
+
 // GitHubAppReport is the agent's App as GitHub reports it now.
 func (c *Client) GitHubAppReport(ctx context.Context, appID string) GitHubSyncOutcome {
 	base, err := c.PublicPlatformBase()
@@ -118,7 +123,7 @@ func (c *Client) GitHubAppReport(ctx context.Context, appID string) GitHubSyncOu
 	}
 	// Deploy checks the repositories a channel is limited to, so the report
 	// lists each installation's; Agent Auth leaves them out otherwise.
-	value, err := c.Request(ctx, base, http.MethodGet, pathAgentAuthApp(appID), []Param{{"include", "repositories"}}, nil)
+	value, err := c.RequestWithTimeout(ctx, base, http.MethodGet, pathAgentAuthApp(appID), []Param{{"include", "repositories"}}, nil, githubAppReportTimeout)
 	return classifyGitHubSyncResult(value, err)
 }
 
