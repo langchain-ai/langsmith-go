@@ -19,7 +19,7 @@ func TestRunsStreamingQueryV2(t *testing.T) {
 			"--max-items", "10",
 			"--ai-search", "The customer was charged twice",
 			"--cursor", "eyJ2IjoxLCJhIjoicnVucy5xdWVyeSIsImsiOiJwYXNzIiwiYiI6InNkYiIsInQiOiJsdChjdXJzb3IsICcyMDI1LTEyLTEyIDE5OjAzOjI4LjQ4MTI1NTAxOWIxM2YyJykifQ",
-			"--filter", `and(eq(run_type, "llm"), gt(latency, 5))`,
+			"--filter", "run_type:llm AND latency:>5",
 			"--has-error=false",
 			"--id", "018e4c7e-a9fb-7ef0-a5b6-6ea3a82e9327",
 			"--id", "f47ac10b-58cc-4372-a567-0e02b2c3d479",
@@ -43,9 +43,9 @@ func TestRunsStreamingQueryV2(t *testing.T) {
 			"--select", "RUN_TYPE",
 			"--select", "STATUS",
 			"--sem-filter", "x",
-			"--trace-filter", `eq(status, "success")`,
+			"--trace-filter", "status:success",
 			"--trace-id", "f47ac10b-58cc-4372-a567-0e02b2c3d479",
-			"--tree-filter", `has(tags, "production")`,
+			"--tree-filter", "tags:production",
 		)
 	})
 
@@ -55,7 +55,7 @@ func TestRunsStreamingQueryV2(t *testing.T) {
 			"ai_search: The customer was charged twice\n" +
 			"cursor: >-\n" +
 			"  eyJ2IjoxLCJhIjoicnVucy5xdWVyeSIsImsiOiJwYXNzIiwiYiI6InNkYiIsInQiOiJsdChjdXJzb3IsICcyMDI1LTEyLTEyIDE5OjAzOjI4LjQ4MTI1NTAxOWIxM2YyJykifQ\n" +
-			"filter: and(eq(run_type, \"llm\"), gt(latency, 5))\n" +
+			"filter: run_type:llm AND latency:>5\n" +
 			"has_error: false\n" +
 			"ids:\n" +
 			"  - 018e4c7e-a9fb-7ef0-a5b6-6ea3a82e9327\n" +
@@ -83,9 +83,9 @@ func TestRunsStreamingQueryV2(t *testing.T) {
 			"  - RUN_TYPE\n" +
 			"  - STATUS\n" +
 			"sem_filter: x\n" +
-			"trace_filter: eq(status, \"success\")\n" +
+			"trace_filter: status:success\n" +
 			"trace_id: f47ac10b-58cc-4372-a567-0e02b2c3d479\n" +
-			"tree_filter: has(tags, \"production\")\n")
+			"tree_filter: tags:production\n")
 		mocktest.TestRunMockTestWithPipeAndFlags(
 			t, pipeData,
 			"--api-key", "string",

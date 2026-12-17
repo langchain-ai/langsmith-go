@@ -101,7 +101,7 @@ var threadsQuery = cli.Command{
 		},
 		&requestflag.Flag[string]{
 			Name:     "filter",
-			Usage:    "`filter` narrows which threads are returned, using a LangSmith filter expression evaluated against each thread's root run.\nFor example: has(tags, \"production\") or eq(status, \"error\").\nSee https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language for syntax.",
+			Usage:    "`filter` narrows which threads are returned, using a LangSmith filter expression evaluated against each thread's root run.\nFor example: tags:production or status:error.\nSee https://docs.langchain.com/langsmith/filter-traces#query-syntax for syntax.",
 			BodyPath: "filter",
 		},
 		&requestflag.Flag[any]{
@@ -132,17 +132,17 @@ var threadsQuery = cli.Command{
 		},
 		&requestflag.Flag[string]{
 			Name:     "thread-filter",
-			Usage:    "`thread_filter` narrows results using a LangSmith filter expression evaluated against each complete thread summary.\nSelf-hosted deployments require LangSmith v0.17 or later; unsupported deployments return 501.\nSee https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language for syntax.",
+			Usage:    "`thread_filter` narrows results using a LangSmith filter expression evaluated against each complete thread summary.\nSelf-hosted deployments require LangSmith v0.17 or later; unsupported deployments return 501.\nSee https://docs.langchain.com/langsmith/filter-traces#query-syntax for syntax.",
 			BodyPath: "thread_filter",
 		},
 		&requestflag.Flag[string]{
 			Name:     "trace-filter",
-			Usage:    "`trace_filter` narrows results to threads containing at least one trace whose root run matches this LangSmith filter expression.\nTrace-level aggregate fields are evaluated using the complete trace summary.\nSelf-hosted deployments require LangSmith v0.17 or later; unsupported deployments return 501.\nSee https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language for syntax.",
+			Usage:    "`trace_filter` narrows results to threads containing at least one trace whose root run matches this LangSmith filter expression.\nTrace-level aggregate fields are evaluated using the complete trace summary.\nSelf-hosted deployments require LangSmith v0.17 or later; unsupported deployments return 501.\nSee https://docs.langchain.com/langsmith/filter-traces#query-syntax for syntax.",
 			BodyPath: "trace_filter",
 		},
 		&requestflag.Flag[string]{
 			Name:     "tree-filter",
-			Usage:    "`tree_filter` narrows results to threads containing at least one trace with a matching run anywhere in its run tree.\nSelf-hosted deployments require LangSmith v0.17 or later; unsupported deployments return 501.\nSee https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language for syntax.",
+			Usage:    "`tree_filter` narrows results to threads containing at least one trace with a matching run anywhere in its run tree.\nSelf-hosted deployments require LangSmith v0.17 or later; unsupported deployments return 501.\nSee https://docs.langchain.com/langsmith/filter-traces#query-syntax for syntax.",
 			BodyPath: "tree_filter",
 		},
 		&requestflag.Flag[int64]{
@@ -178,7 +178,7 @@ var threadsStats = cli.Command{
 		},
 		&requestflag.Flag[string]{
 			Name:      "filter",
-			Usage:     "`filter` narrows which of the thread's traces are aggregated, using a LangSmith filter expression. For example: lt(start_time, \"2025-01-01T00:00:00Z\") or eq(trace_id, \"0190a1b2-c3d4-7ef0-a5b6-6ea3a82e9328\").\nSee https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language for syntax.",
+			Usage:     "`filter` narrows which of the thread's traces are aggregated, using a LangSmith filter expression. For example: start_time:<\"2025-01-01T00:00:00Z\" or trace_id:\"0190a1b2-c3d4-7ef0-a5b6-6ea3a82e9328\".\nSee https://docs.langchain.com/langsmith/filter-traces#query-syntax for syntax.",
 			QueryPath: "filter",
 		},
 	},

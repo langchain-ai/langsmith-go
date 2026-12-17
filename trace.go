@@ -102,13 +102,13 @@ func (r *TraceService) ListRunsAutoPaging(ctx context.Context, traceID string, p
 // Use `trace_filter` to match root-run fields and supported trace-wide aggregates.
 // For example, `total_tokens:>100` uses the token total for the entire trace, not
 // just the root run. Use `tree_filter` to require a matching run anywhere in the
-// trace, including the root. If you supply both, both must match. On deployments
-// that support v2 filter syntax, for example, use `status:error` in `trace_filter`
-// and `run_type:tool` in `tree_filter` to find failed traces that contain a tool
-// run. On deployments that route queries to the legacy backend, v2 filter
-// expressions return HTTP 501. Use
-// [legacy function-style filters](https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language)
-// instead.
+// trace, including the root. If you supply both, both must match. For example, use
+// `status:error` in `trace_filter` and `run_type:tool` in `tree_filter` to find
+// failed traces that contain a tool run.
+//
+// **Self-hosted LangSmith.** If your deployment uses the legacy query backend, use
+// [legacy function-style filters](https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language).
+// V2 filters return HTTP 501 on these deployments.
 //
 // `ai_search` cannot be combined with `sem_filter`. With full AI search enabled,
 // `ai_search` translates natural language into query filters and time bounds and
@@ -158,13 +158,13 @@ func (r *TraceService) Query(ctx context.Context, params TraceQueryParams, opts 
 // Use `trace_filter` to match root-run fields and supported trace-wide aggregates.
 // For example, `total_tokens:>100` uses the token total for the entire trace, not
 // just the root run. Use `tree_filter` to require a matching run anywhere in the
-// trace, including the root. If you supply both, both must match. On deployments
-// that support v2 filter syntax, for example, use `status:error` in `trace_filter`
-// and `run_type:tool` in `tree_filter` to find failed traces that contain a tool
-// run. On deployments that route queries to the legacy backend, v2 filter
-// expressions return HTTP 501. Use
-// [legacy function-style filters](https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language)
-// instead.
+// trace, including the root. If you supply both, both must match. For example, use
+// `status:error` in `trace_filter` and `run_type:tool` in `tree_filter` to find
+// failed traces that contain a tool run.
+//
+// **Self-hosted LangSmith.** If your deployment uses the legacy query backend, use
+// [legacy function-style filters](https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language).
+// V2 filters return HTTP 501 on these deployments.
 //
 // `ai_search` cannot be combined with `sem_filter`. With full AI search enabled,
 // `ai_search` translates natural language into query filters and time bounds and
@@ -248,10 +248,9 @@ type TraceListRunsParams struct {
 	// Send it with the same trace, `project_id`, time window, `filter`, and `selects`.
 	Cursor param.Field[string] `query:"cursor"`
 	// `filter` narrows which runs within this trace are returned, using a LangSmith
-	// filter expression evaluated against each run. For example: `eq(run_type, "llm")`
-	// for LLM runs only, or `eq(status, "error")` for failed runs. See
-	// https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language
-	// for syntax.
+	// filter expression evaluated against each run. For example: `run_type:llm` for
+	// LLM runs only, or `status:error` for failed runs. See
+	// https://docs.langchain.com/langsmith/filter-traces#query-syntax for syntax.
 	Filter param.Field[string] `query:"filter"`
 	// `max_start_time` is the optional inclusive upper bound for run `start_time`
 	// (RFC3339 date-time). Required together with `min_start_time`.
@@ -349,18 +348,16 @@ type TraceQueryParams struct {
 	Cursor param.Field[string] `json:"cursor"`
 	// `max_feedback_modified_at` is the exclusive upper bound (RFC3339) on feedback
 	// `modified_at`, applied to the feedback conditions in `trace_filter` or
-	// `tree_filter` (for example eq(feedback_key, "correctness")). Requires at least
-	// one feedback condition. Root runs must still fall within the `start_time`
-	// window.
+	// `tree_filter` (for example feedback.correctness:\*). Requires at least one
+	// feedback condition. Root runs must still fall within the `start_time` window.
 	MaxFeedbackModifiedAt param.Field[time.Time] `json:"max_feedback_modified_at" format:"date-time"`
 	// `max_start_time` is the exclusive upper bound for the root-run start time scan
 	// (RFC3339). Defaults to the request time when omitted.
 	MaxStartTime param.Field[time.Time] `json:"max_start_time" format:"date-time"`
 	// `min_feedback_modified_at` is the inclusive lower bound (RFC3339) on feedback
 	// `modified_at`, applied to the feedback conditions in `trace_filter` or
-	// `tree_filter` (for example eq(feedback_key, "correctness")). Requires at least
-	// one feedback condition. Root runs must still fall within the `start_time`
-	// window.
+	// `tree_filter` (for example feedback.correctness:\*). Requires at least one
+	// feedback condition. Root runs must still fall within the `start_time` window.
 	MinFeedbackModifiedAt param.Field[time.Time] `json:"min_feedback_modified_at" format:"date-time"`
 	// `min_start_time` is the inclusive lower bound for the root-run start time scan
 	// (RFC3339). Defaults to 24 hours before the request when omitted.
@@ -381,9 +378,8 @@ type TraceQueryParams struct {
 	SemFilter param.Field[string] `json:"sem_filter"`
 	// `trace_filter` narrows results to traces whose root run matches this LangSmith
 	// filter expression. This filter targets root runs only — `is_root = true` is
-	// implied. See
-	// https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language
-	// for syntax.
+	// implied. See https://docs.langchain.com/langsmith/filter-traces#query-syntax for
+	// syntax.
 	TraceFilter param.Field[string] `json:"trace_filter"`
 	// `trace_ids` is an optional fast-path restriction to a known set of trace UUIDs.
 	// Equivalent in result to including each UUID in a `trace_filter`, but more

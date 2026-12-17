@@ -343,7 +343,7 @@ func TestRunQueryV2WithOptionalParams(t *testing.T) {
 	_, err := client.Runs.QueryV2(context.TODO(), langsmith.RunQueryV2Params{
 		AISearch:              langsmith.F("The customer was charged twice"),
 		Cursor:                langsmith.F("eyJ2IjoxLCJhIjoicnVucy5xdWVyeSIsImsiOiJwYXNzIiwiYiI6InNkYiIsInQiOiJsdChjdXJzb3IsICcyMDI1LTEyLTEyIDE5OjAzOjI4LjQ4MTI1NTAxOWIxM2YyJykifQ"),
-		Filter:                langsmith.F(`and(eq(run_type, "llm"), gt(latency, 5))`),
+		Filter:                langsmith.F("run_type:llm AND latency:>5"),
 		HasError:              langsmith.F(false),
 		IDs:                   langsmith.F([]string{"018e4c7e-a9fb-7ef0-a5b6-6ea3a82e9327", "f47ac10b-58cc-4372-a567-0e02b2c3d479"}),
 		IncludeSubtreeUsage:   langsmith.F(true),
@@ -359,9 +359,9 @@ func TestRunQueryV2WithOptionalParams(t *testing.T) {
 		RunType:               langsmith.F(langsmith.RunTypeLlm),
 		Selects:               langsmith.F([]langsmith.RunSelectField{langsmith.RunSelectFieldID, langsmith.RunSelectFieldName, langsmith.RunSelectFieldProjectID, langsmith.RunSelectFieldStartTime, langsmith.RunSelectFieldRunType, langsmith.RunSelectFieldStatus}),
 		SemFilter:             langsmith.F("x"),
-		TraceFilter:           langsmith.F(`eq(status, "success")`),
+		TraceFilter:           langsmith.F("status:success"),
 		TraceID:               langsmith.F("f47ac10b-58cc-4372-a567-0e02b2c3d479"),
-		TreeFilter:            langsmith.F(`has(tags, "production")`),
+		TreeFilter:            langsmith.F("tags:production"),
 		Accept:                langsmith.F("Accept"),
 	})
 	if err != nil {

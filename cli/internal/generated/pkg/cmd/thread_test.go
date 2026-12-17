@@ -26,9 +26,9 @@ func TestThreadsAggregateStats(t *testing.T) {
 			"--max-start-time", "'2019-12-27T18:11:19.117Z'",
 			"--min-start-time", "'2019-12-27T18:11:19.117Z'",
 			"--stride", "{unit: HOUR, value: 1}",
-			"--thread-filter", "gte(turn_count, 3)",
-			"--trace-filter", `eq(status, "error")`,
-			"--tree-filter", `has(tags, "production")`,
+			"--thread-filter", "turn_count:>=3",
+			"--trace-filter", "status:error",
+			"--tree-filter", "tags:production",
 		)
 	})
 
@@ -52,9 +52,9 @@ func TestThreadsAggregateStats(t *testing.T) {
 			"--min-start-time", "'2019-12-27T18:11:19.117Z'",
 			"--stride.unit", "HOUR",
 			"--stride.value", "1",
-			"--thread-filter", "gte(turn_count, 3)",
-			"--trace-filter", `eq(status, "error")`,
-			"--tree-filter", `has(tags, "production")`,
+			"--thread-filter", "turn_count:>=3",
+			"--trace-filter", "status:error",
+			"--tree-filter", "tags:production",
 		)
 	})
 
@@ -73,9 +73,9 @@ func TestThreadsAggregateStats(t *testing.T) {
 			"stride:\n" +
 			"  unit: HOUR\n" +
 			"  value: 1\n" +
-			"thread_filter: gte(turn_count, 3)\n" +
-			"trace_filter: eq(status, \"error\")\n" +
-			"tree_filter: has(tags, \"production\")\n")
+			"thread_filter: turn_count:>=3\n" +
+			"trace_filter: status:error\n" +
+			"tree_filter: tags:production\n")
 		mocktest.TestRunMockTestWithPipeAndFlags(
 			t, pipeData,
 			"--api-key", "string",
@@ -102,9 +102,9 @@ func TestThreadsQuery(t *testing.T) {
 			"--page-size", "20",
 			"--project-id", "0190a1b2-c3d4-7ef0-a5b6-6ea3a82e9328",
 			"--sem-filter", "x",
-			"--thread-filter", "gte(turn_count, 3)",
-			"--trace-filter", `eq(status, "error")`,
-			"--tree-filter", `has(tags, "production")`,
+			"--thread-filter", "turn_count:>=3",
+			"--trace-filter", "status:error",
+			"--tree-filter", "tags:production",
 		)
 	})
 
@@ -119,9 +119,9 @@ func TestThreadsQuery(t *testing.T) {
 			"page_size: 20\n" +
 			"project_id: 0190a1b2-c3d4-7ef0-a5b6-6ea3a82e9328\n" +
 			"sem_filter: x\n" +
-			"thread_filter: gte(turn_count, 3)\n" +
-			"trace_filter: eq(status, \"error\")\n" +
-			"tree_filter: has(tags, \"production\")\n")
+			"thread_filter: turn_count:>=3\n" +
+			"trace_filter: status:error\n" +
+			"tree_filter: tags:production\n")
 		mocktest.TestRunMockTestWithPipeAndFlags(
 			t, pipeData,
 			"--api-key", "string",

@@ -33,9 +33,9 @@ func TestTracesStreamingQuery(t *testing.T) {
 			"--select", "TOTAL_COST",
 			"--select", "FIRST_TOKEN_TIME",
 			"--sem-filter", "x",
-			"--trace-filter", `eq(status, "error")`,
+			"--trace-filter", "status:error",
 			"--trace-id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
-			"--tree-filter", `has(tags, "production")`,
+			"--tree-filter", "tags:production",
 		)
 	})
 
@@ -59,10 +59,10 @@ func TestTracesStreamingQuery(t *testing.T) {
 			"  - TOTAL_COST\n" +
 			"  - FIRST_TOKEN_TIME\n" +
 			"sem_filter: x\n" +
-			"trace_filter: eq(status, \"error\")\n" +
+			"trace_filter: status:error\n" +
 			"trace_ids:\n" +
 			"  - 182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e\n" +
-			"tree_filter: has(tags, \"production\")\n")
+			"tree_filter: tags:production\n")
 		mocktest.TestRunMockTestWithPipeAndFlags(
 			t, pipeData,
 			"--api-key", "string",

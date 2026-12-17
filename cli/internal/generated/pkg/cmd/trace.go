@@ -31,7 +31,7 @@ var tracesQuery = cli.Command{
 		},
 		&requestflag.Flag[any]{
 			Name:     "max-feedback-modified-at",
-			Usage:    "`max_feedback_modified_at` is the exclusive upper bound (RFC3339) on feedback `modified_at`, applied to the feedback conditions in `trace_filter` or `tree_filter` (for example eq(feedback_key, \"correctness\")).\nRequires at least one feedback condition. Root runs must still fall within the `start_time` window.",
+			Usage:    "`max_feedback_modified_at` is the exclusive upper bound (RFC3339) on feedback `modified_at`, applied to the feedback conditions in `trace_filter` or `tree_filter` (for example feedback.correctness:*).\nRequires at least one feedback condition. Root runs must still fall within the `start_time` window.",
 			BodyPath: "max_feedback_modified_at",
 		},
 		&requestflag.Flag[any]{
@@ -41,7 +41,7 @@ var tracesQuery = cli.Command{
 		},
 		&requestflag.Flag[any]{
 			Name:     "min-feedback-modified-at",
-			Usage:    "`min_feedback_modified_at` is the inclusive lower bound (RFC3339) on feedback `modified_at`, applied to the feedback conditions in `trace_filter` or `tree_filter` (for example eq(feedback_key, \"correctness\")).\nRequires at least one feedback condition. Root runs must still fall within the `start_time` window.",
+			Usage:    "`min_feedback_modified_at` is the inclusive lower bound (RFC3339) on feedback `modified_at`, applied to the feedback conditions in `trace_filter` or `tree_filter` (for example feedback.correctness:*).\nRequires at least one feedback condition. Root runs must still fall within the `start_time` window.",
 			BodyPath: "min_feedback_modified_at",
 		},
 		&requestflag.Flag[any]{
@@ -72,7 +72,7 @@ var tracesQuery = cli.Command{
 		},
 		&requestflag.Flag[string]{
 			Name:     "trace-filter",
-			Usage:    "`trace_filter` narrows results to traces whose root run matches this LangSmith filter expression. This filter targets root runs only — `is_root = true` is implied.\nSee https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language for syntax.",
+			Usage:    "`trace_filter` narrows results to traces whose root run matches this LangSmith filter expression. This filter targets root runs only — `is_root = true` is implied.\nSee https://docs.langchain.com/langsmith/filter-traces#query-syntax for syntax.",
 			BodyPath: "trace_filter",
 		},
 		&requestflag.Flag[[]string]{

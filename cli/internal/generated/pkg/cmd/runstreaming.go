@@ -29,7 +29,7 @@ var runsStreamingQueryV2 = cli.Command{
 		},
 		&requestflag.Flag[string]{
 			Name:     "filter",
-			Usage:    "`filter` narrows results to runs matching this LangSmith filter expression, evaluated against each individual run.\nFor example: and(eq(run_type, \"llm\"), gt(latency, 5)) or eq(status, \"error\").\nSee https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language for syntax.",
+			Usage:    "`filter` narrows results to runs matching this LangSmith filter expression, evaluated against each individual run.\nFor example: run_type:llm AND latency:>5 or status:error.\nSee https://docs.langchain.com/langsmith/filter-traces#query-syntax for syntax.",
 			BodyPath: "filter",
 		},
 		&requestflag.Flag[bool]{
@@ -55,7 +55,7 @@ var runsStreamingQueryV2 = cli.Command{
 		},
 		&requestflag.Flag[any]{
 			Name:     "max-feedback-modified-at",
-			Usage:    "`max_feedback_modified_at` is the exclusive upper bound (RFC3339) on feedback `modified_at`, applied to the feedback conditions in `filter`, `trace_filter`, or `tree_filter` (for example eq(feedback_key, \"correctness\")).\nRequires at least one feedback condition. Runs must still fall within the `start_time` window.",
+			Usage:    "`max_feedback_modified_at` is the exclusive upper bound (RFC3339) on feedback `modified_at`, applied to the feedback conditions in `filter`, `trace_filter`, or `tree_filter` (for example feedback.correctness:*).\nRequires at least one feedback condition. Runs must still fall within the `start_time` window.",
 			BodyPath: "max_feedback_modified_at",
 		},
 		&requestflag.Flag[any]{
@@ -65,7 +65,7 @@ var runsStreamingQueryV2 = cli.Command{
 		},
 		&requestflag.Flag[any]{
 			Name:     "min-feedback-modified-at",
-			Usage:    "`min_feedback_modified_at` is the inclusive lower bound (RFC3339) on feedback `modified_at`, applied to the feedback conditions in `filter`, `trace_filter`, or `tree_filter` (for example eq(feedback_key, \"correctness\")).\nRequires at least one feedback condition. Runs must still fall within the `start_time` window.",
+			Usage:    "`min_feedback_modified_at` is the inclusive lower bound (RFC3339) on feedback `modified_at`, applied to the feedback conditions in `filter`, `trace_filter`, or `tree_filter` (for example feedback.correctness:*).\nRequires at least one feedback condition. Runs must still fall within the `start_time` window.",
 			BodyPath: "min_feedback_modified_at",
 		},
 		&requestflag.Flag[any]{
@@ -111,7 +111,7 @@ var runsStreamingQueryV2 = cli.Command{
 		},
 		&requestflag.Flag[string]{
 			Name:     "trace-filter",
-			Usage:    "`trace_filter` narrows results to runs whose root trace matches this LangSmith filter expression.\nUse this to filter by properties of the trace's root run — for example eq(status, \"success\") to include only traces that completed without error.\nSee https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language for syntax.",
+			Usage:    "`trace_filter` narrows results to runs whose root trace matches this LangSmith filter expression.\nUse this to filter by properties of the trace's root run — for example status:success to include only traces that completed without error.\nSee https://docs.langchain.com/langsmith/filter-traces#query-syntax for syntax.",
 			BodyPath: "trace_filter",
 		},
 		&requestflag.Flag[string]{
@@ -121,7 +121,7 @@ var runsStreamingQueryV2 = cli.Command{
 		},
 		&requestflag.Flag[string]{
 			Name:     "tree-filter",
-			Usage:    "`tree_filter` narrows results to runs that belong to a trace containing at least one run matching this LangSmith filter expression anywhere in the run tree (not just the root).\nUse this to find runs inside traces that involved a specific tool, tag, or model — for example has(tags, \"production\") or eq(name, \"my_tool\").\nSee https://docs.langchain.com/langsmith/trace-query-syntax#filter-query-language for syntax.",
+			Usage:    "`tree_filter` narrows results to runs that belong to a trace containing at least one run matching this LangSmith filter expression anywhere in the run tree (not just the root).\nUse this to find runs inside traces that involved a specific tool, tag, or model — for example tags:production or name:my_tool.\nSee https://docs.langchain.com/langsmith/filter-traces#query-syntax for syntax.",
 			BodyPath: "tree_filter",
 		},
 		&requestflag.Flag[int64]{

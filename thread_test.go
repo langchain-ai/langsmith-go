@@ -38,9 +38,9 @@ func TestThreadAggregateStatsWithOptionalParams(t *testing.T) {
 			Unit:  langsmith.F(langsmith.ThreadAggregateStatsParamsStrideUnitHour),
 			Value: langsmith.F(int64(1)),
 		}),
-		ThreadFilter: langsmith.F("gte(turn_count, 3)"),
-		TraceFilter:  langsmith.F(`eq(status, "error")`),
-		TreeFilter:   langsmith.F(`has(tags, "production")`),
+		ThreadFilter: langsmith.F("turn_count:>=3"),
+		TraceFilter:  langsmith.F("status:error"),
+		TreeFilter:   langsmith.F("tags:production"),
 	})
 	if err != nil {
 		var apierr *langsmith.Error
@@ -110,9 +110,9 @@ func TestThreadQueryWithOptionalParams(t *testing.T) {
 		PageSize:     langsmith.F(int64(20)),
 		ProjectID:    langsmith.F("0190a1b2-c3d4-7ef0-a5b6-6ea3a82e9328"),
 		SemFilter:    langsmith.F("x"),
-		ThreadFilter: langsmith.F("gte(turn_count, 3)"),
-		TraceFilter:  langsmith.F(`eq(status, "error")`),
-		TreeFilter:   langsmith.F(`has(tags, "production")`),
+		ThreadFilter: langsmith.F("turn_count:>=3"),
+		TraceFilter:  langsmith.F("status:error"),
+		TreeFilter:   langsmith.F("tags:production"),
 		Accept:       langsmith.F("Accept"),
 	})
 	if err != nil {
