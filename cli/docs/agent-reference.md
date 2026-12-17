@@ -959,7 +959,6 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith datasets share create` | Share a dataset publicly and return its share token. |
 | `langsmith datasets share delete-all` | Stop sharing a dataset. *(confirms)* |
 | `langsmith datasets share get` | Get a dataset's share token. |
-| `langsmith datasets splits create` | Add examples to a split, or remove them from it. |
 | `langsmith datasets splits get` | List the split names a dataset's examples belong to. |
 | `langsmith datasets update` | Update a dataset. |
 | `langsmith datasets update-tags` | Tag a dataset version. |

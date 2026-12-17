@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -434,6 +435,63 @@ func TestGeneratedDatasetsUpdateAcceptsOldTransformationsFlag(t *testing.T) {
 				map[string]any{"path": []any{"inputs", "messages"}, "transformation_type": "convert_to_openai_message"},
 			}})
 		})
+	}
+}
+
+// `datasets splits create` calls an endpoint the API deprecates. It is hidden
+// from help and still runs, with a deprecation warning on stderr that names
+// the replacement; `datasets splits get` does not warn.
+func TestGeneratedDatasetsSplitsCreateIsDeprecated(t *testing.T) {
+	isolateGeneratedAuth(t)
+	const datasetID = "11111111-1111-1111-1111-111111111111"
+	const textWarning = "warning: command langsmith datasets splits create is deprecated and will be removed in 1.0.0; use langsmith datasets examples update-metadata instead."
+	create := []string{"datasets", "splits", "create", "--dataset-id", datasetID,
+		"--example", "22222222-2222-2222-2222-222222222222", "--split-name", "test"}
+	for _, tt := range []struct {
+		name    string
+		args    []string
+		method  string
+		warning string
+	}{
+		{"create", create, http.MethodPut, textWarning},
+		{"create json", append(slices.Clone(create), "--format", "json"), http.MethodPut,
+			`{"deprecated":true,"kind":"command","name":"langsmith datasets splits create","removed_in":"1.0.0","replacement":"langsmith datasets examples update-metadata"`},
+		{"jq before the operation", append([]string{"datasets", "splits", "--jq", "."}, create[2:]...), http.MethodPut,
+			`{"deprecated":true,"kind":"command","name":"langsmith datasets splits create"`},
+		{"get", []string{"datasets", "splits", "get", "--dataset-id", datasetID}, http.MethodGet, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var requests []recordedRequest
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requests = append(requests, recordedRequest{method: r.Method, path: r.URL.Path})
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte("[]"))
+			}))
+			defer ts.Close()
+			args := append([]string{"--api-url", ts.URL, "--api-key", "k"}, tt.args...)
+			stderr, exitCode, err := runGeneratedCommand(t, "", args...)
+			if err != nil || exitCode != 0 {
+				t.Fatalf("err = %v, exit code = %d\nstderr: %s", err, exitCode, stderr)
+			}
+			if tt.warning == "" && strings.Contains(stderr, "deprecated") {
+				t.Errorf("stderr = %q, want no deprecation warning", stderr)
+			}
+			if tt.warning != "" && !strings.Contains(stderr, tt.warning) {
+				t.Errorf("stderr = %q, want it to contain %q", stderr, tt.warning)
+			}
+			want := "/api/v1/datasets/" + datasetID + "/splits"
+			if len(requests) != 1 || requests[0].method != tt.method || requests[0].path != want {
+				t.Errorf("requests = %+v, want one %s %s", requests, tt.method, want)
+			}
+		})
+	}
+
+	for _, r := range generatedResources() {
+		for _, op := range r.Commands {
+			if r.Name == "datasets:splits" && op.Hidden != (op.Name == "create") {
+				t.Errorf("datasets splits %s hidden = %v, want only create hidden", op.Name, op.Hidden)
+			}
+		}
 	}
 }
 

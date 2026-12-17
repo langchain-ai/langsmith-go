@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"io"
 
 	langsmith "github.com/langchain-ai/langsmith-go"
 	"github.com/langchain-ai/langsmith-go/cli/internal/output"
@@ -41,9 +42,10 @@ func newProjectDeleteCmd() *cobra.Command {
 				return err
 			}
 
-			if err := c.SDK.Sessions.Delete(ctx, id); err != nil { //nolint:staticcheck // keeps v1's "deleting" output until the command moves to v2 behind a deprecation warning
+			if err := c.SDK.Sessions.Delete(ctx, id); err != nil { //nolint:staticcheck // keeps v1's "deleting" output until 1.0.0 moves the command to v2
 				return fmt.Errorf("deleting tracing project %s: %w", id, err)
 			}
+			warnProjectDeleteOutput(cmd.ErrOrStderr(), noticesAsJSON())
 			// The API accepts the delete (202) and removes the project and
 			// its traces in the background, so it is not gone yet.
 			return output.OutputJSON(map[string]any{
@@ -59,4 +61,23 @@ func newProjectDeleteCmd() *cobra.Command {
 	// terminal can confirm it.
 	markConfirms(cmd)
 	return cmd
+}
+
+// projectDeleteV2In is the major version from which projects delete calls
+// DELETE /api/v2/sessions/{session_id}. That endpoint removes the project
+// before it responds, so the command reports "deleted" instead of "deleting".
+const projectDeleteV2In = "1.0.0"
+
+// warnProjectDeleteOutput writes the deprecation warning for the "deleting"
+// status projects delete prints until projectDeleteV2In.
+func warnProjectDeleteOutput(w io.Writer, asJSON bool) {
+	writeDeprecationWarning(w, deprecationWarning{
+		Deprecated:  true,
+		Kind:        "output",
+		Name:        "projects delete status deleting",
+		RemovedIn:   projectDeleteV2In,
+		Replacement: "deleted",
+		Message: fmt.Sprintf(`projects delete prints "status": "deleting" because the project and its traces are removed in the background; `+
+			`from %s it removes the project before returning and prints "status": "deleted". Treat both values as success.`, projectDeleteV2In),
+	}, asJSON)
 }

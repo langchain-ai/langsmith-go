@@ -134,6 +134,11 @@ func confirmDelete(cmd *cobra.Command, confirmation deleteConfirmation) error {
 	if !readYes(cmd, false) {
 		return errors.New("aborted: not confirmed")
 	}
+	// The answer echoes on the terminal, not into a redirected stderr, so end
+	// the prompt's line there before anything else is written to it.
+	if !outputIsTerminal(stderr) {
+		fmt.Fprintln(stderr)
+	}
 	return nil
 }
 

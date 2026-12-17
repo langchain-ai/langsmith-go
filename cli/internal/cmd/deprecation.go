@@ -25,8 +25,8 @@ type Deprecation struct {
 
 // deprecationWarning is the JSON object written to stderr with --format json,
 // so agents can detect deprecated usage without parsing prose. Kind is
-// "command", "alias", "flag" or "behavior" (a way of calling something, not a
-// name). RemovedIn is the CLI major version that removes it, such as "1.0.0";
+// "command", "alias", "flag", "behavior" (a way of calling something, not a
+// name) or "output" (what a command prints). RemovedIn is the CLI major version that removes it, such as "1.0.0";
 // ServerRemovalDate is set instead when the server removes what it relies on.
 type deprecationWarning struct {
 	Deprecated        bool   `json:"deprecated"`
@@ -137,13 +137,19 @@ func warnDeprecated(w io.Writer, cmd *cobra.Command, args, commandLine []string,
 		asJSON = true
 	}
 	for _, warning := range warnings {
-		if asJSON {
-			b, _ := json.Marshal(warning)
-			fmt.Fprintln(w, string(b))
-		} else {
-			fmt.Fprintln(w, "warning: "+warning.Message)
-		}
+		writeDeprecationWarning(w, warning, asJSON)
 	}
+}
+
+// writeDeprecationWarning writes warning to w as a JSON object when asJSON,
+// otherwise as a "warning:" line.
+func writeDeprecationWarning(w io.Writer, warning deprecationWarning, asJSON bool) {
+	if asJSON {
+		b, _ := json.Marshal(warning)
+		fmt.Fprintln(w, string(b))
+		return
+	}
+	fmt.Fprintln(w, "warning: "+warning.Message)
 }
 
 // unparsedFlags returns the flag names set in unparsed args, as --name,

@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -89,6 +88,7 @@ func addGeneratedCommands(root *cobra.Command) {
 	resources := generatedResources()
 	generated.Command.Commands = resources
 	renameGeneratedOperations(resources)
+	hideDeprecatedGeneratedOperations(resources)
 	addGeneratedProjectFlags(resources)
 	addGeneratedJQFlags(resources)
 	addGeneratedIfNotExistsFlags(resources)
@@ -225,6 +225,8 @@ func forwardGenerated(cmd *cobra.Command, resource *cli.Command, path string, ar
 	if err != nil {
 		return err
 	}
+	// --jq comes out first: its value could otherwise be read as the operation.
+	warnDeprecatedGeneratedOperation(cmd.ErrOrStderr(), resource, path, rest, jq != "" || argsRequestJSON(args) || noticesAsJSON())
 	args, _, _ = extractValueFlag(args, "--jq")
 	rest, ifNotExists := extractGeneratedIfNotExists(resource, rest)
 	help := hasHelpFlag(rest, generatedArgValueFlags(resource, rest))
@@ -320,13 +322,42 @@ const generatedFlagRenamesRemovedIn = "1.0.0"
 func warnRenamedGeneratedFlags(w io.Writer, used map[string]string, asJSON bool) {
 	for _, old := range slices.Sorted(maps.Keys(used)) {
 		warning := newDeprecationWarning("flag", old, Deprecation{RemovedIn: generatedFlagRenamesRemovedIn, Replacement: used[old]})
-		if asJSON {
-			b, _ := json.Marshal(warning)
-			fmt.Fprintln(w, string(b))
-		} else {
-			fmt.Fprintln(w, "warning: "+warning.Message)
+		writeDeprecationWarning(w, warning, asJSON)
+	}
+}
+
+// generatedOperationDeprecations lists generated operations that a later major
+// version removes, keyed by "<resource> <operation>" with the operation's
+// command name. They are hidden from the generated help and keep working, with
+// a deprecation warning on each run.
+var generatedOperationDeprecations = map[string]Deprecation{
+	// The API deprecates PUT /api/v1/datasets/{dataset_id}/splits.
+	"datasets:splits create": {RemovedIn: "1.0.0", Replacement: "langsmith datasets examples update-metadata"},
+}
+
+// hideDeprecatedGeneratedOperations hides the operations in
+// generatedOperationDeprecations from the generated help.
+func hideDeprecatedGeneratedOperations(resources []*cli.Command) {
+	for _, r := range resources {
+		for _, op := range r.Commands {
+			if _, ok := generatedOperationDeprecations[r.Name+" "+op.Name]; ok {
+				op.Hidden = true
+			}
 		}
 	}
+}
+
+// warnDeprecatedGeneratedOperation writes a deprecation warning to w when args
+// run an operation in generatedOperationDeprecations. path is the command path
+// of resource; the warning names it with the operation.
+func warnDeprecatedGeneratedOperation(w io.Writer, resource *cli.Command, path string, args []string, asJSON bool) {
+	valueFlags := generatedArgValueFlags(resource, args)
+	op := operationName(resource, args, valueFlags)
+	d, ok := generatedOperationDeprecations[resource.Name+" "+op]
+	if !ok || hasHelpFlag(args, valueFlags) {
+		return
+	}
+	writeDeprecationWarning(w, newDeprecationWarning("command", path+" "+op, d), asJSON)
 }
 
 // generatedPathArg is a path parameter that can be any string, which the SDK
