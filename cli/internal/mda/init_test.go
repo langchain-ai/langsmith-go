@@ -72,7 +72,7 @@ func missing(path string) bool {
 }
 
 func TestCodingAgentPromptInstallsAndFollowsTheSkillFromTheProjectRoot(t *testing.T) {
-	want := "Build out my agent using the managed-deep-agents skill:\nnpx skills add langchain-ai/langchain-skills --skill managed-deep-agents --yes\n\nIf npx isn't installed, use the skill directly from:\nhttps://github.com/langchain-ai/langchain-skills/blob/main/config/skills/managed-deep-agents/SKILL.md"
+	want := "Install the langchain-managed-agents skill from https://github.com/langchain-ai/langchain-skills and use it to help me set up a new Managed Agent. Only deploy if I ask."
 	if CodingAgentPrompt != want {
 		t.Fatalf("%q", CodingAgentPrompt)
 	}
@@ -644,16 +644,12 @@ const initNextStepsTypeScript = `
 │  npm install
 │  mda dev
 │  
-├  Use a coding agent to build your agent. Give it this prompt: ──────────────╮
-│                                                                             │
-│  Build out my agent using the managed-deep-agents skill:                    │
-│  npx skills add langchain-ai/langchain-skills --skill managed-deep-agents   │
-│  --yes                                                                      │
-│                                                                             │
-│  If npx isn't installed, use the skill directly from:                       │
-│  https://github.com/langchain-ai/langchain-skills/blob/main/config/skills/  │
-│  managed-deep-agents/SKILL.md                                               │
-├─────────────────────────────────────────────────────────────────────────────╯
+├  Use a coding agent to build your agent. Give it this prompt: ─────────────╮
+│                                                                            │
+│  Install the langchain-managed-agents skill from https://github.com/       │
+│  langchain-ai/langchain-skills and use it to help me set up a new Managed  │
+│  Agent. Only deploy if I ask.                                              │
+├────────────────────────────────────────────────────────────────────────────╯
 │
 ◇  Deploy when ready
 │  cd demo

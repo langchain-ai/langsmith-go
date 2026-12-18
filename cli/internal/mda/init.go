@@ -20,7 +20,7 @@ import (
 
 // CodingAgentPrompt is the prompt passed to a coding agent or shown for the
 // user to copy.
-const CodingAgentPrompt = "Build out my agent using the managed-deep-agents skill:\nnpx skills add langchain-ai/langchain-skills --skill managed-deep-agents --yes\n\nIf npx isn't installed, use the skill directly from:\nhttps://github.com/langchain-ai/langchain-skills/blob/main/config/skills/managed-deep-agents/SKILL.md"
+const CodingAgentPrompt = "Install the langchain-managed-agents skill from https://github.com/langchain-ai/langchain-skills and use it to help me set up a new Managed Agent. Only deploy if I ask."
 
 // InitOptions is one `mda init` invocation.
 type InitOptions struct {
