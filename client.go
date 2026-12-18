@@ -45,6 +45,7 @@ type Client struct {
 	Workspaces       *WorkspaceService
 	WorkspaceSecrets *WorkspaceSecretService
 	WorkspaceTags    *WorkspaceTagService
+	AuditLogs        *AuditLogService
 	UserGroups       *UserGroupService
 	Repos            *RepoService
 	Commits          *CommitService
@@ -124,6 +125,7 @@ func NewClient(opts ...option.RequestOption) (r *Client) {
 	r.Workspaces = NewWorkspaceService(opts...)
 	r.WorkspaceSecrets = NewWorkspaceSecretService(opts...)
 	r.WorkspaceTags = NewWorkspaceTagService(opts...)
+	r.AuditLogs = NewAuditLogService(opts...)
 	r.UserGroups = NewUserGroupService(opts...)
 	r.Repos = NewRepoService(opts...)
 	r.Commits = NewCommitService(opts...)

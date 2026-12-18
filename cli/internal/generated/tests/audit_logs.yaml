@@ -1,0 +1,122 @@
+# Tests for `langsmith audit-logs`. Contract cases run against a fake API.
+resource: audit-logs
+
+contract:
+  # --workspace picks the workspace the CLI runs in; --target-workspace-id
+  # filters the logs, so each must land in its own place.
+  - name: list with filters
+    op: list
+    args:
+      - --workspace
+      - 44444444-4444-4444-4444-444444444444
+      - --start-time
+      - "2026-12-01T00:00:00Z"
+      - --end-time
+      - "2026-12-02T00:00:00Z"
+      - --target-workspace-id
+      - 55555555-5555-5555-5555-555555555555
+      - --operation
+      - "[create_api_key, delete_api_key]"
+      - --actor-ls-user-id
+      - "[22222222-2222-2222-2222-222222222222]"
+      - --page-size
+      - "50"
+      - --max-items
+      - "1"
+    response:
+      body: &page
+        items:
+          - &log
+            activity_id: 1
+            class_uid: 6003
+            time: 1764547200000
+            api: {operation: create_api_key}
+            metadata: {uid: 77777777-7777-7777-7777-777777777777}
+        next_cursor: null
+        cursor: null
+    want:
+      method: GET
+      path: /api/v1/audit-logs
+      query:
+        start_time: "2026-12-01T00:00:00Z"
+        end_time: "2026-12-02T00:00:00Z"
+        workspace_id: 55555555-5555-5555-5555-555555555555
+        operations: [create_api_key, delete_api_key]
+        actor_ls_user_ids: ["22222222-2222-2222-2222-222222222222"]
+        page_size: "50"
+        # limit is the deprecated name of page_size and must not be sent.
+        limit: []
+      headers: {X-Tenant-Id: 44444444-4444-4444-4444-444444444444}
+      stdout: create_api_key
+
+  # Runs after the case above, so it also shows flag values do not carry over
+  # between invocations.
+  - name: list from a cursor
+    op: list
+    args:
+      - --start-time
+      - "2026-12-01T00:00:00Z"
+      - --end-time
+      - "2026-12-02T00:00:00Z"
+      - --cursor
+      - eyJpZCI6IjEifQ==
+      - --max-items
+      - "1"
+    response:
+      body: *page
+    want:
+      method: GET
+      path: /api/v1/audit-logs
+      query:
+        start_time: "2026-12-01T00:00:00Z"
+        end_time: "2026-12-02T00:00:00Z"
+        cursor: eyJpZCI6IjEifQ==
+      stdout: 77777777-7777-7777-7777-777777777777
+
+  # Self-hosted releases before next_cursor send only cursor; the pager must
+  # still follow it. The fake API returns this page every time, so two items
+  # take two requests.
+  - name: list follows a cursor-only response
+    op: list
+    args: [--start-time, "2026-12-01T00:00:00Z", --end-time, "2026-12-02T00:00:00Z", --max-items, "2"]
+    response:
+      body:
+        items:
+          - *log
+        cursor: eyJpZCI6IjEifQ==
+    want:
+      method: GET
+      path: /api/v1/audit-logs
+      requests: 2
+      stdout: 77777777-7777-7777-7777-777777777777
+
+  - name: list reports API errors
+    op: list
+    args: [--start-time, "2026-12-01T00:00:00Z", --end-time, "2026-12-02T00:00:00Z", --max-items, "1"]
+    response:
+      status: 403
+      body: {detail: Organization is not permitted to use audit logs.}
+    want:
+      method: GET
+      path: /api/v1/audit-logs
+      exit_code: 1
+      stderr: "403"
+
+  - name: list operations
+    op: list-operations
+    response:
+      body: {operations: [create_api_key, delete_api_key]}
+    want:
+      method: GET
+      path: /api/v1/audit-logs/operations
+      stdout: delete_api_key
+
+# Runs against a live API with -tags=integration and only reads. It needs an
+# organization admin key in an organization that can use audit logs.
+lifecycle:
+  steps:
+    - name: list operations
+      args: [list-operations]
+      exists: ['operations.#(=="create_api_key")']
+    - name: list
+      args: [list, --start-time, "2026-01-01T00:00:00Z", --end-time, "2099-01-01T00:00:00Z", --page-size, "1", --max-items, "1"]

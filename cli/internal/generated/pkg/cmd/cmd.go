@@ -441,6 +441,15 @@ func init() {
 				},
 			},
 			{
+				Name:     "audit-logs",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&auditLogsList,
+					&auditLogsListOperations,
+				},
+			},
+			{
 				Name:     "user-groups",
 				Category: "API RESOURCE",
 				Suggest:  true,

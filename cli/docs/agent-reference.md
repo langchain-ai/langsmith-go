@@ -936,6 +936,8 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith apps list` | List custom apps |
 | `langsmith apps pull` | Download a custom app's source into a new directory *(confirms)* |
 | `langsmith apps push` | Upload the current directory as a custom app |
+| `langsmith audit-logs list` | Retrieve audit log records for the authenticated user's organization in OCSF format. |
+| `langsmith audit-logs list-operations` | List all possible audit log operation names, for populating filter UI. |
 | `langsmith auth hash-password` | Hash a local recovery password without contacting LangSmith |
 | `langsmith auth info` | Show the current authentication state |
 | `langsmith auth login` | Authenticate with LangSmith using OAuth |

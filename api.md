@@ -871,6 +871,18 @@ Methods:
 - <code title="get /api/v1/workspaces/current/tag-keys/{tag_key_id}/tag-values">client.WorkspaceTags.Keys.Values.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#WorkspaceTagKeyValueService.List">List</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, tagKeyID <a href="https://pkg.go.dev/builtin#string">string</a>) (\*[]<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go">langsmith</a>.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#TagValue">TagValue</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
 - <code title="delete /api/v1/workspaces/current/tag-keys/{tag_key_id}/tag-values/{tag_value_id}">client.WorkspaceTags.Keys.Values.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#WorkspaceTagKeyValueService.Delete">Delete</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, tagKeyID <a href="https://pkg.go.dev/builtin#string">string</a>, tagValueID <a href="https://pkg.go.dev/builtin#string">string</a>) <a href="https://pkg.go.dev/builtin#error">error</a></code>
 
+# AuditLogs
+
+Response Types:
+
+- <a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go">langsmith</a>.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#AuditLogListResponse">AuditLogListResponse</a>
+- <a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go">langsmith</a>.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#AuditLogListOperationsResponse">AuditLogListOperationsResponse</a>
+
+Methods:
+
+- <code title="get /api/v1/audit-logs">client.AuditLogs.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#AuditLogService.List">List</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, query <a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go">langsmith</a>.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#AuditLogListParams">AuditLogListParams</a>) (\*<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go/packages/pagination">pagination</a>.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go/packages/pagination#ItemsCursorLegacyGetPagination">ItemsCursorLegacyGetPagination</a>[<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go">langsmith</a>.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#AuditLogListResponse">AuditLogListResponse</a>], <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+- <code title="get /api/v1/audit-logs/operations">client.AuditLogs.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#AuditLogService.ListOperations">ListOperations</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>) (\*<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go">langsmith</a>.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#AuditLogListOperationsResponse">AuditLogListOperationsResponse</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+
 # UserGroups
 
 Response Types:
