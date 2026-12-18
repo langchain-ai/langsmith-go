@@ -11,6 +11,7 @@ import (
 	"github.com/langchain-ai/langsmith-go"
 	"github.com/langchain-ai/langsmith-go/internal/testutil"
 	"github.com/langchain-ai/langsmith-go/option"
+	"github.com/langchain-ai/langsmith-go/shared"
 )
 
 func TestSandboxSnapshotNewWithOptionalParams(t *testing.T) {
@@ -45,7 +46,8 @@ func TestSandboxSnapshotNewWithOptionalParams(t *testing.T) {
 			User:    langsmith.F("user"),
 			WorkDir: langsmith.F("work_dir"),
 		}),
-		Tag: langsmith.F("tag"),
+		StartupCommand: langsmith.F[langsmith.SandboxSnapshotNewParamsStartupCommandUnion](shared.UnionString("string")),
+		Tag:            langsmith.F("tag"),
 	})
 	if err != nil {
 		var apierr *langsmith.Error

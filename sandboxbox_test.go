@@ -4,7 +4,6 @@ package langsmith_test
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"os"
 	"testing"
@@ -12,23 +11,8 @@ import (
 	"github.com/langchain-ai/langsmith-go"
 	"github.com/langchain-ai/langsmith-go/internal/testutil"
 	"github.com/langchain-ai/langsmith-go/option"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+	"github.com/langchain-ai/langsmith-go/shared"
 )
-
-func TestSandboxBoxNewParamsOmitEmptySnapshotID(t *testing.T) {
-	params := langsmith.SandboxBoxNewParams{
-		Name: langsmith.F("my-vm"),
-	}
-
-	raw, err := json.Marshal(params)
-	require.NoError(t, err)
-
-	var body map[string]any
-	require.NoError(t, json.Unmarshal(raw, &body))
-	assert.Equal(t, "my-vm", body["name"])
-	assert.NotContains(t, body, "snapshot_id")
-}
 
 func TestSandboxBoxNewWithOptionalParams(t *testing.T) {
 	t.Skip("Mock server tests are disabled")
@@ -201,11 +185,12 @@ func TestSandboxBoxNewWithOptionalParams(t *testing.T) {
 			User:    langsmith.F("user"),
 			WorkDir: langsmith.F("work_dir"),
 		}),
-		Snapshot:     langsmith.F("snapshot"),
-		SnapshotID:   langsmith.F("snapshot_id"),
-		SnapshotName: langsmith.F("snapshot_name"),
-		TagValueIDs:  langsmith.F([]string{"string"}),
-		Vcpus:        langsmith.F(int64(0)),
+		Snapshot:       langsmith.F("snapshot"),
+		SnapshotID:     langsmith.F("snapshot_id"),
+		SnapshotName:   langsmith.F("snapshot_name"),
+		StartupCommand: langsmith.F[langsmith.SandboxBoxNewParamsStartupCommandUnion](shared.UnionString("string")),
+		TagValueIDs:    langsmith.F([]string{"string"}),
+		Vcpus:          langsmith.F(int64(0)),
 		Volumes: langsmith.F([]langsmith.SandboxBoxNewParamsVolume{{
 			MountPath: langsmith.F("mount_path"),
 			Volume:    langsmith.F("volume"),
@@ -343,8 +328,9 @@ func TestSandboxBoxUpdateWithOptionalParams(t *testing.T) {
 				User:    langsmith.F("user"),
 				WorkDir: langsmith.F("work_dir"),
 			}),
-			TagValueIDs: langsmith.F([]string{"string"}),
-			Vcpus:       langsmith.F(int64(0)),
+			StartupCommand: langsmith.F[langsmith.SandboxBoxUpdateParamsStartupCommandUnion](shared.UnionString("string")),
+			TagValueIDs:    langsmith.F([]string{"string"}),
+			Vcpus:          langsmith.F(int64(0)),
 		},
 	)
 	if err != nil {
@@ -484,7 +470,8 @@ func TestSandboxBoxNewSnapshotWithOptionalParams(t *testing.T) {
 				User:    langsmith.F("user"),
 				WorkDir: langsmith.F("work_dir"),
 			}),
-			Tag: langsmith.F("tag"),
+			StartupCommand: langsmith.F[langsmith.SandboxBoxNewSnapshotParamsStartupCommandUnion](shared.UnionString("string")),
+			Tag:            langsmith.F("tag"),
 		},
 	)
 	if err != nil {

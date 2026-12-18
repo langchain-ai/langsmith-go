@@ -465,9 +465,20 @@ type SandboxBoxNewParams struct {
 	SnapshotID param.Field[string] `json:"snapshot_id"`
 	// SnapshotName is a synonym for Snapshot, accepted for compatibility with clients
 	// that predate it. Set one or the other.
-	SnapshotName param.Field[string]   `json:"snapshot_name"`
-	TagValueIDs  param.Field[[]string] `json:"tag_value_ids"`
-	Vcpus        param.Field[int64]    `json:"vcpus"`
+	SnapshotName param.Field[string] `json:"snapshot_name"`
+	// StartupCommand is a command the sandbox keeps running in the background, as its
+	// run_config user and in its work_dir. It starts at create and at every start
+	// after a stop that discarded memory, and again whenever it exits: a second later
+	// at first, waiting twice as long after each quick exit, up to five minutes. It
+	// must stay in the foreground, as a container's main process does: once it exits,
+	// whatever it left running (`cmd &`, a daemon that forked) is killed before it
+	// restarts. A start that restores memory keeps it running as it was. A string runs
+	// through the sandbox's shell; an array is an argv. Omitted, the sandbox takes its
+	// snapshot's; an empty string or array sets none. Anyone who can read the sandbox
+	// sees it, so pass credentials in run_config.env_vars, not on its command line.
+	StartupCommand param.Field[SandboxBoxNewParamsStartupCommandUnion] `json:"startup_command"`
+	TagValueIDs    param.Field[[]string]                               `json:"tag_value_ids"`
+	Vcpus          param.Field[int64]                                  `json:"vcpus"`
 	// Volumes (beta) attaches existing volumes at mount paths inside the sandbox. At
 	// most 4; requires sandbox volumes to be enabled for your workspace. Attaching a
 	// volume requires being its creator or holding sandboxes:exec.
@@ -537,6 +548,26 @@ func (r SandboxBoxNewParamsRunConfig) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
 }
 
+// StartupCommand is a command the sandbox keeps running in the background, as its
+// run_config user and in its work_dir. It starts at create and at every start
+// after a stop that discarded memory, and again whenever it exits: a second later
+// at first, waiting twice as long after each quick exit, up to five minutes. It
+// must stay in the foreground, as a container's main process does: once it exits,
+// whatever it left running (`cmd &`, a daemon that forked) is killed before it
+// restarts. A start that restores memory keeps it running as it was. A string runs
+// through the sandbox's shell; an array is an argv. Omitted, the sandbox takes its
+// snapshot's; an empty string or array sets none. Anyone who can read the sandbox
+// sees it, so pass credentials in run_config.env_vars, not on its command line.
+//
+// Satisfied by [shared.UnionString], [SandboxBoxNewParamsStartupCommandArray].
+type SandboxBoxNewParamsStartupCommandUnion interface {
+	ImplementsSandboxBoxNewParamsStartupCommandUnion()
+}
+
+type SandboxBoxNewParamsStartupCommandArray []string
+
+func (r SandboxBoxNewParamsStartupCommandArray) ImplementsSandboxBoxNewParamsStartupCommandUnion() {}
+
 type SandboxBoxNewParamsVolume struct {
 	// MountPath is the absolute directory inside the sandbox where the volume appears.
 	MountPath param.Field[string] `json:"mount_path" api:"required"`
@@ -563,9 +594,15 @@ type SandboxBoxUpdateParams struct {
 	// RunConfig changes what subsequent commands run with: user and work_dir replace
 	// the current values, env_vars merge over them. Commands already running are
 	// unaffected.
-	RunConfig   param.Field[SandboxBoxUpdateParamsRunConfig] `json:"run_config"`
-	TagValueIDs param.Field[[]string]                        `json:"tag_value_ids"`
-	Vcpus       param.Field[int64]                           `json:"vcpus"`
+	RunConfig param.Field[SandboxBoxUpdateParamsRunConfig] `json:"run_config"`
+	// StartupCommand replaces the command the sandbox keeps running, from its next
+	// start: that start stops the old command and starts the new one, even when it
+	// restores memory. An empty string or array removes it. The running sandbox is
+	// unaffected until then. Anyone who can read the sandbox sees it, so pass
+	// credentials in run_config.env_vars, not on its command line.
+	StartupCommand param.Field[SandboxBoxUpdateParamsStartupCommandUnion] `json:"startup_command"`
+	TagValueIDs    param.Field[[]string]                                  `json:"tag_value_ids"`
+	Vcpus          param.Field[int64]                                     `json:"vcpus"`
 }
 
 func (r SandboxBoxUpdateParams) MarshalJSON() (data []byte, err error) {
@@ -583,6 +620,22 @@ type SandboxBoxUpdateParamsRunConfig struct {
 
 func (r SandboxBoxUpdateParamsRunConfig) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
+}
+
+// StartupCommand replaces the command the sandbox keeps running, from its next
+// start: that start stops the old command and starts the new one, even when it
+// restores memory. An empty string or array removes it. The running sandbox is
+// unaffected until then. Anyone who can read the sandbox sees it, so pass
+// credentials in run_config.env_vars, not on its command line.
+//
+// Satisfied by [shared.UnionString], [SandboxBoxUpdateParamsStartupCommandArray].
+type SandboxBoxUpdateParamsStartupCommandUnion interface {
+	ImplementsSandboxBoxUpdateParamsStartupCommandUnion()
+}
+
+type SandboxBoxUpdateParamsStartupCommandArray []string
+
+func (r SandboxBoxUpdateParamsStartupCommandArray) ImplementsSandboxBoxUpdateParamsStartupCommandUnion() {
 }
 
 type SandboxBoxListParams struct {
@@ -675,6 +728,11 @@ type SandboxBoxNewSnapshotParams struct {
 	// docker_image export, the image's USER, WORKDIR and ENV; for a capture of the
 	// running VM, the sandbox's own. user and work_dir replace, env_vars merge.
 	RunConfig param.Field[SandboxBoxNewSnapshotParamsRunConfig] `json:"run_config"`
+	// StartupCommand replaces the command the snapshot carries for sandboxes created
+	// from it to keep running in the background. By default a capture of the running
+	// VM keeps the sandbox's own and a docker_image export carries none; an empty
+	// string or array sets none.
+	StartupCommand param.Field[SandboxBoxNewSnapshotParamsStartupCommandUnion] `json:"startup_command"`
 	// mutable Docker-style tag; defaults to "latest"
 	Tag param.Field[string] `json:"tag"`
 }
@@ -733,6 +791,22 @@ type SandboxBoxNewSnapshotParamsRunConfig struct {
 
 func (r SandboxBoxNewSnapshotParamsRunConfig) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
+}
+
+// StartupCommand replaces the command the snapshot carries for sandboxes created
+// from it to keep running in the background. By default a capture of the running
+// VM keeps the sandbox's own and a docker_image export carries none; an empty
+// string or array sets none.
+//
+// Satisfied by [shared.UnionString],
+// [SandboxBoxNewSnapshotParamsStartupCommandArray].
+type SandboxBoxNewSnapshotParamsStartupCommandUnion interface {
+	ImplementsSandboxBoxNewSnapshotParamsStartupCommandUnion()
+}
+
+type SandboxBoxNewSnapshotParamsStartupCommandArray []string
+
+func (r SandboxBoxNewSnapshotParamsStartupCommandArray) ImplementsSandboxBoxNewSnapshotParamsStartupCommandUnion() {
 }
 
 type SandboxBoxDeleteServiceURLParams struct {

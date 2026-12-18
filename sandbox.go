@@ -16,6 +16,7 @@ import (
 	"github.com/langchain-ai/langsmith-go/internal/requestconfig"
 	"github.com/langchain-ai/langsmith-go/option"
 	"github.com/langchain-ai/langsmith-go/packages/pagination"
+	"github.com/langchain-ai/langsmith-go/shared"
 	"github.com/tidwall/gjson"
 )
 
@@ -5146,15 +5147,18 @@ type SandboxResponse struct {
 	ProxyConfig          ProxyConfig `json:"proxy_config"`
 	// RunConfig is what the sandbox's commands run with: the user, working directory
 	// and base env beneath env_vars.
-	RunConfig     SandboxResponseRunConfig `json:"run_config"`
-	SizeClass     string                   `json:"size_class"`
-	SnapshotID    string                   `json:"snapshot_id"`
-	Status        string                   `json:"status"`
-	StatusMessage string                   `json:"status_message"`
-	StoppedAt     string                   `json:"stopped_at"`
-	UpdatedAt     string                   `json:"updated_at"`
-	UpdatedBy     string                   `json:"updated_by"`
-	Vcpus         int64                    `json:"vcpus"`
+	RunConfig  SandboxResponseRunConfig `json:"run_config"`
+	SizeClass  string                   `json:"size_class"`
+	SnapshotID string                   `json:"snapshot_id"`
+	// StartupCommand is the command the sandbox keeps running in the background.
+	// Absent when it has none.
+	StartupCommand SandboxResponseStartupCommandUnion `json:"startup_command"`
+	Status         string                             `json:"status"`
+	StatusMessage  string                             `json:"status_message"`
+	StoppedAt      string                             `json:"stopped_at"`
+	UpdatedAt      string                             `json:"updated_at"`
+	UpdatedBy      string                             `json:"updated_by"`
+	Vcpus          int64                              `json:"vcpus"`
 	// Volumes (beta) are the volumes attached to the sandbox, in slot order. Absent
 	// when the workspace does not have sandbox volumes enabled.
 	Volumes []SandboxResponseVolume `json:"volumes"`
@@ -5184,6 +5188,7 @@ type sandboxResponseJSON struct {
 	RunConfig              apijson.Field
 	SizeClass              apijson.Field
 	SnapshotID             apijson.Field
+	StartupCommand         apijson.Field
 	Status                 apijson.Field
 	StatusMessage          apijson.Field
 	StoppedAt              apijson.Field
@@ -5286,6 +5291,33 @@ func (r *SandboxResponseRunConfig) UnmarshalJSON(data []byte) (err error) {
 func (r sandboxResponseRunConfigJSON) RawJSON() string {
 	return r.raw
 }
+
+// StartupCommand is the command the sandbox keeps running in the background.
+// Absent when it has none.
+//
+// Union satisfied by [shared.UnionString] or [SandboxResponseStartupCommandArray].
+type SandboxResponseStartupCommandUnion interface {
+	ImplementsSandboxResponseStartupCommandUnion()
+}
+
+func init() {
+	apijson.RegisterUnion(
+		reflect.TypeOf((*SandboxResponseStartupCommandUnion)(nil)).Elem(),
+		"",
+		apijson.UnionVariant{
+			TypeFilter: gjson.String,
+			Type:       reflect.TypeOf(shared.UnionString("")),
+		},
+		apijson.UnionVariant{
+			TypeFilter: gjson.JSON,
+			Type:       reflect.TypeOf(SandboxResponseStartupCommandArray{}),
+		},
+	)
+}
+
+type SandboxResponseStartupCommandArray []string
+
+func (r SandboxResponseStartupCommandArray) ImplementsSandboxResponseStartupCommandUnion() {}
 
 type SandboxResponseVolume struct {
 	MountPath  string                    `json:"mount_path"`
@@ -5472,8 +5504,12 @@ type SnapshotResponse struct {
 	// built before it was recorded, which run as root with their own env.
 	RunConfig       SnapshotResponseRunConfig `json:"run_config"`
 	SourceSandboxID string                    `json:"source_sandbox_id"`
-	Status          string                    `json:"status"`
-	StatusMessage   string                    `json:"status_message"`
+	// StartupCommand is what sandboxes from this snapshot keep running in the
+	// background, unless their create request sets their own. Absent when it carries
+	// none.
+	StartupCommand SnapshotResponseStartupCommandUnion `json:"startup_command"`
+	Status         string                              `json:"status"`
+	StatusMessage  string                              `json:"status_message"`
 	// Tags currently resolving to this snapshot, under Name. A snapshot with no tags
 	// is dangling — addressable only by id.
 	Tags      []string             `json:"tags"`
@@ -5503,6 +5539,7 @@ type snapshotResponseJSON struct {
 	RegistryID              apijson.Field
 	RunConfig               apijson.Field
 	SourceSandboxID         apijson.Field
+	StartupCommand          apijson.Field
 	Status                  apijson.Field
 	StatusMessage           apijson.Field
 	Tags                    apijson.Field
@@ -5582,6 +5619,35 @@ func (r *SnapshotResponseRunConfig) UnmarshalJSON(data []byte) (err error) {
 func (r snapshotResponseRunConfigJSON) RawJSON() string {
 	return r.raw
 }
+
+// StartupCommand is what sandboxes from this snapshot keep running in the
+// background, unless their create request sets their own. Absent when it carries
+// none.
+//
+// Union satisfied by [shared.UnionString] or
+// [SnapshotResponseStartupCommandArray].
+type SnapshotResponseStartupCommandUnion interface {
+	ImplementsSnapshotResponseStartupCommandUnion()
+}
+
+func init() {
+	apijson.RegisterUnion(
+		reflect.TypeOf((*SnapshotResponseStartupCommandUnion)(nil)).Elem(),
+		"",
+		apijson.UnionVariant{
+			TypeFilter: gjson.String,
+			Type:       reflect.TypeOf(shared.UnionString("")),
+		},
+		apijson.UnionVariant{
+			TypeFilter: gjson.JSON,
+			Type:       reflect.TypeOf(SnapshotResponseStartupCommandArray{}),
+		},
+	)
+}
+
+type SnapshotResponseStartupCommandArray []string
+
+func (r SnapshotResponseStartupCommandArray) ImplementsSnapshotResponseStartupCommandUnion() {}
 
 type SandboxListUsageCostsResponse struct {
 	// Recorded compute usage in LangSmith Compute Units (LCU), as a decimal string

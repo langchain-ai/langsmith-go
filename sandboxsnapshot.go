@@ -193,6 +193,13 @@ type SandboxSnapshotNewParams struct {
 	// its ENV beneath the sandbox's own env_vars; user and work_dir given here replace
 	// the image's, and env_vars merge over it.
 	RunConfig param.Field[SandboxSnapshotNewParamsRunConfig] `json:"run_config"`
+	// StartupCommand is what sandboxes created from the snapshot keep running in the
+	// background, unless their create request sets their own. A string runs through
+	// the sandbox's shell; an array is an argv. Unlike a Docker image's CMD, it runs
+	// in the background alongside the sandbox rather than as its main process. Anyone
+	// who can read the snapshot sees it, so pass credentials in run_config.env_vars,
+	// not on its command line.
+	StartupCommand param.Field[SandboxSnapshotNewParamsStartupCommandUnion] `json:"startup_command"`
 	// mutable Docker-style tag; defaults to "latest"
 	Tag param.Field[string] `json:"tag"`
 }
@@ -233,6 +240,24 @@ type SandboxSnapshotNewParamsRunConfig struct {
 
 func (r SandboxSnapshotNewParamsRunConfig) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
+}
+
+// StartupCommand is what sandboxes created from the snapshot keep running in the
+// background, unless their create request sets their own. A string runs through
+// the sandbox's shell; an array is an argv. Unlike a Docker image's CMD, it runs
+// in the background alongside the sandbox rather than as its main process. Anyone
+// who can read the snapshot sees it, so pass credentials in run_config.env_vars,
+// not on its command line.
+//
+// Satisfied by [shared.UnionString],
+// [SandboxSnapshotNewParamsStartupCommandArray].
+type SandboxSnapshotNewParamsStartupCommandUnion interface {
+	ImplementsSandboxSnapshotNewParamsStartupCommandUnion()
+}
+
+type SandboxSnapshotNewParamsStartupCommandArray []string
+
+func (r SandboxSnapshotNewParamsStartupCommandArray) ImplementsSandboxSnapshotNewParamsStartupCommandUnion() {
 }
 
 type SandboxSnapshotListParams struct {

@@ -54,6 +54,12 @@ func (UnionString) ImplementsFeedbackListParamsSessionUnion()                   
 func (UnionString) ImplementsFeedbackTokenGetParamsValueUnion()                 {}
 func (UnionString) ImplementsFeedbackTokenUpdateParamsCorrectionUnion()         {}
 func (UnionString) ImplementsFeedbackTokenUpdateParamsValueUnion()              {}
+func (UnionString) ImplementsSandboxResponseStartupCommandUnion()               {}
+func (UnionString) ImplementsSnapshotResponseStartupCommandUnion()              {}
+func (UnionString) ImplementsSandboxBoxNewParamsStartupCommandUnion()           {}
+func (UnionString) ImplementsSandboxBoxUpdateParamsStartupCommandUnion()        {}
+func (UnionString) ImplementsSandboxBoxNewSnapshotParamsStartupCommandUnion()   {}
+func (UnionString) ImplementsSandboxSnapshotNewParamsStartupCommandUnion()      {}
 
 type UnionBool bool
 
