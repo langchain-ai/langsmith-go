@@ -61,4 +61,66 @@ contract:
       exit_code: 1
       stderr: Required flag "to-version" not set
 
-lifecycle_skip: "Compares versions of an existing dataset, which these generated commands cannot create."
+  - name: list with every filter in a workspace
+    op: list-v2
+    args:
+      - --dataset-id
+      - 11111111-1111-1111-1111-111111111111
+      - --search
+      - prod
+      - --example-id
+      - 22222222-2222-2222-2222-222222222222
+      - --page-size
+      - "5"
+      - --cursor
+      - opaque-cursor
+      - --workspace
+      - 44444444-4444-4444-4444-444444444444
+    response:
+      body:
+        items:
+          - {as_of: "2026-10-02T00:00:00.123456Z", tags: [latest, prod]}
+        next_cursor: null
+    want:
+      method: GET
+      path: /api/v2/datasets/11111111-1111-1111-1111-111111111111/versions
+      headers: {X-Tenant-Id: 44444444-4444-4444-4444-444444444444}
+      query:
+        search: prod
+        example_id: 22222222-2222-2222-2222-222222222222
+        page_size: "5"
+        cursor: opaque-cursor
+      stdout: "2026-10-02T00:00:00.123456Z"
+
+  - name: list with only the dataset sends no filters
+    op: list-v2
+    args: [--dataset-id, 11111111-1111-1111-1111-111111111111]
+    response:
+      body: {items: [], next_cursor: null}
+    want:
+      method: GET
+      path: /api/v2/datasets/11111111-1111-1111-1111-111111111111/versions
+      query: {search: [], example_id: [], cursor: []}
+
+  - name: list reports API errors
+    op: list-v2
+    args: [--dataset-id, 11111111-1111-1111-1111-111111111111]
+    response:
+      status: 404
+      headers: {Content-Type: application/problem+json}
+      body: {type: about:blank, title: Not Found, status: 404, detail: Dataset not found.}
+    want:
+      method: GET
+      path: /api/v2/datasets/11111111-1111-1111-1111-111111111111/versions
+      exit_code: 1
+      stderr: 404 Not Found
+
+  - name: list requires a dataset
+    op: list-v2
+    args: [--search, prod]
+    want:
+      requests: 0
+      exit_code: 1
+      stderr: Required flag "dataset-id" not set
+
+lifecycle_skip: "Lists and compares versions of an existing dataset, which these generated commands cannot create."
