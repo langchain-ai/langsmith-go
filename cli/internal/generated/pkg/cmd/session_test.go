@@ -190,3 +190,42 @@ func TestSessionsResolve(t *testing.T) {
 		)
 	})
 }
+
+func TestSessionsUpdateV2(t *testing.T) {
+	t.Skip("Mock server tests are disabled")
+	t.Run("regular flags", func(t *testing.T) {
+		mocktest.TestRunMockTestWithFlags(
+			t,
+			"--api-key", "string",
+			"--tenant-id", "string",
+			"sessions", "update-v2",
+			"--session-id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
+			"--default-dataset-id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
+			"--description", "description",
+			"--end-time", "'2019-12-27T18:11:19.117Z'",
+			"--extra", "{}",
+			"--longlived-ttl-days", "0",
+			"--name", "name",
+			"--trace-tier", "LONG_LIVED",
+		)
+	})
+
+	t.Run("piping data", func(t *testing.T) {
+		// Test piping YAML data over stdin
+		pipeData := []byte("" +
+			"default_dataset_id: 182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e\n" +
+			"description: description\n" +
+			"end_time: '2019-12-27T18:11:19.117Z'\n" +
+			"extra: {}\n" +
+			"longlived_ttl_days: 0\n" +
+			"name: name\n" +
+			"trace_tier: LONG_LIVED\n")
+		mocktest.TestRunMockTestWithPipeAndFlags(
+			t, pipeData,
+			"--api-key", "string",
+			"--tenant-id", "string",
+			"sessions", "update-v2",
+			"--session-id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
+		)
+	})
+}

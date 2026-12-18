@@ -81,6 +81,98 @@ contract:
       exit_code: 1
       stderr: 404 Not Found
 
+  - name: update-v2 with every field
+    op: update-v2
+    args:
+      - --session-id
+      - 11111111-1111-1111-1111-111111111111
+      - --name
+      - my-project
+      - --description
+      - Traces from my app
+      - --default-dataset-id
+      - 22222222-2222-2222-2222-222222222222
+      - --end-time
+      - "2026-09-30T00:00:00Z"
+      - --extra
+      - "{metadata: {team: search}}"
+      - --trace-tier
+      - LONG_LIVED
+      - --longlived-ttl-days
+      - "400"
+    response:
+      body: &project_v2
+        id: 11111111-1111-1111-1111-111111111111
+        tenant_id: 33333333-3333-3333-3333-333333333333
+        name: my-project
+        description: Traces from my app
+        start_time: "2026-09-01T00:00:00Z"
+        trace_tier: LONG_LIVED
+        type: PROJECT
+    want:
+      method: PATCH
+      path: /api/v2/sessions/11111111-1111-1111-1111-111111111111
+      body:
+        name: my-project
+        description: Traces from my app
+        default_dataset_id: 22222222-2222-2222-2222-222222222222
+        end_time: "2026-09-30T00:00:00Z"
+        extra: {metadata: {team: search}}
+        trace_tier: LONG_LIVED
+        longlived_ttl_days: 400
+      stdout: '"id": "11111111-1111-1111-1111-111111111111"'
+
+  # Runs after the case above, so it also shows flag values do not carry over.
+  - name: update-v2 sends only the flags given
+    op: update-v2
+    args: [--session-id, 11111111-1111-1111-1111-111111111111, --description, New description]
+    response:
+      body: *project_v2
+    want:
+      method: PATCH
+      path: /api/v2/sessions/11111111-1111-1111-1111-111111111111
+      body: {description: New description}
+
+  - name: update-v2 clears a field with null
+    op: update-v2
+    args: [--session-id, 11111111-1111-1111-1111-111111111111, --description, "null"]
+    response:
+      body: *project_v2
+    want:
+      method: PATCH
+      path: /api/v2/sessions/11111111-1111-1111-1111-111111111111
+      body: {description: null}
+
+  - name: update-v2 in a workspace
+    op: update-v2
+    args:
+      - --session-id
+      - 11111111-1111-1111-1111-111111111111
+      - --name
+      - renamed
+      - --workspace
+      - 44444444-4444-4444-4444-444444444444
+    response:
+      body: *project_v2
+    want:
+      method: PATCH
+      path: /api/v2/sessions/11111111-1111-1111-1111-111111111111
+      headers: {X-Tenant-Id: 44444444-4444-4444-4444-444444444444}
+      body: {name: renamed}
+
+  - name: update-v2 reports API errors
+    op: update-v2
+    args: [--session-id, 11111111-1111-1111-1111-111111111111, --name, renamed]
+    response:
+      status: 404
+      body: {title: Not Found, status: 404, detail: Project or dataset not found}
+    want:
+      method: PATCH
+      path: /api/v2/sessions/11111111-1111-1111-1111-111111111111
+      body: {name: renamed}
+      exit_code: 1
+      stderr: 404 Not Found
+
   - name: resolve an agent address
     op: resolve
     args: [--kind, AGENT, --id, my-agent, --environment, PRODUCTION]

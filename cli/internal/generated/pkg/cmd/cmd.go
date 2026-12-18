@@ -125,6 +125,7 @@ func init() {
 					&sessionsCreateV2,
 					&sessionsDashboard,
 					&sessionsResolve,
+					&sessionsUpdateV2,
 				},
 			},
 			{

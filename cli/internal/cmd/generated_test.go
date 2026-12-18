@@ -495,6 +495,57 @@ func TestGeneratedDatasetsSplitsCreateIsDeprecated(t *testing.T) {
 	}
 }
 
+// projects update still calls the v1 endpoint and warns that it is
+// deprecated in favor of projects update-v2, which calls v2 without a warning.
+// The generated contract cases cannot cover the warning: CI runs them against
+// langsmith-cli main, before this code is exported there.
+func TestGeneratedProjectsUpdateIsDeprecated(t *testing.T) {
+	isolateGeneratedAuth(t)
+	const id = "11111111-1111-1111-1111-111111111111"
+	for _, tt := range []struct {
+		name     string
+		args     []string
+		wantPath string
+		warning  string
+	}{
+		{"update", []string{"update"}, "/api/v1/sessions/" + id,
+			"warning: command langsmith projects update is deprecated and will be removed in 1.0.0; use langsmith projects update-v2 instead."},
+		{"update json output", []string{"update", "--format", "json"}, "/api/v1/sessions/" + id,
+			`{"deprecated":true,"kind":"command","name":"langsmith projects update","removed_in":"1.0.0","replacement":"langsmith projects update-v2"`},
+		{"update-v2", []string{"update-v2"}, "/api/v2/sessions/" + id, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var requests []recordedRequest
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				body, _ := io.ReadAll(r.Body)
+				requests = append(requests, recordedRequest{method: r.Method, path: r.URL.Path, body: body})
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte("{}"))
+			}))
+			defer ts.Close()
+			args := append([]string{"--api-url", ts.URL, "--api-key", "k", "projects"}, tt.args...)
+			args = append(args, "--session-id", id, "--name", "renamed")
+			stderr, exitCode, err := runGeneratedCommand(t, "", args...)
+			if err != nil || exitCode != 0 {
+				t.Fatalf("err = %v, exit code = %d\nstderr: %s", err, exitCode, stderr)
+			}
+			if tt.warning == "" && strings.Contains(stderr, "deprecated") {
+				t.Errorf("stderr = %q, want no deprecation warning", stderr)
+			}
+			if !strings.Contains(stderr, tt.warning) {
+				t.Errorf("stderr = %q, want it to contain %q", stderr, tt.warning)
+			}
+			if len(requests) != 1 {
+				t.Fatalf("sent %d requests, want 1", len(requests))
+			}
+			if got := requests[0]; got.method != http.MethodPatch || got.path != tt.wantPath {
+				t.Errorf("request = %s %s, want PATCH %s", got.method, got.path, tt.wantPath)
+			}
+			assertJSONBody(t, requests[0].body, map[string]any{"name": "renamed"})
+		})
+	}
+}
+
 func TestGeneratedCommandAuth(t *testing.T) {
 	tests := []struct {
 		name string

@@ -1080,7 +1080,7 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith projects issues update` | Update an existing issue's name, description, proposed fix, evaluator, or status |
 | `langsmith projects list` | List tracing projects in the workspace (default: 20, sorted by most recent activity) |
 | `langsmith projects resolve` | Returns the tracing project (session) an address names. |
-| `langsmith projects update` | Update a project. |
+| `langsmith projects update-v2` | Updates the supplied fields of a tracing project or experiment and returns the refreshed project without optional run statistics. |
 | `langsmith projects users create` | Stores a user of your application and its traits, such as `name` and `email`, for one tracing project. |
 | `langsmith projects users get` | Returns one user of your application and its traits in a tracing project. |
 | `langsmith projects users list` | Returns one page of the users of your application in a tracing project, most recently updated first. |

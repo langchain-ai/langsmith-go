@@ -345,6 +345,10 @@ func warnRenamedGeneratedFlags(w io.Writer, used map[string]string, asJSON bool)
 var generatedOperationDeprecations = map[string]Deprecation{
 	// The API deprecates PUT /api/v1/datasets/{dataset_id}/splits.
 	"datasets:splits create": {RemovedIn: "1.0.0", Replacement: "langsmith datasets examples update-metadata"},
+	// projects update calls PATCH /api/v1/sessions/{session_id}, which the
+	// server removes after Jul 1, 2027. projects update-v2 calls the v2
+	// endpoint, whose output and null handling differ.
+	"sessions update": {RemovedIn: "1.0.0", Replacement: "langsmith projects update-v2"},
 }
 
 // hideDeprecatedGeneratedOperations hides the operations in
