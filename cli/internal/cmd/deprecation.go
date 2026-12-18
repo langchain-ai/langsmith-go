@@ -21,6 +21,9 @@ type Deprecation struct {
 	// Replacement is what to use instead, such as "langsmith runs list" or
 	// "--project-id". Empty when nothing replaces it.
 	Replacement string
+	// Guide is the docs.langchain.com URL, with its #anchor, of the section
+	// that shows the migration.
+	Guide string
 }
 
 // deprecationWarning is the JSON object written to stderr with --format json,
@@ -35,6 +38,7 @@ type deprecationWarning struct {
 	RemovedIn         string `json:"removed_in,omitempty"`
 	ServerRemovalDate string `json:"server_removal_date,omitempty"`
 	Replacement       string `json:"replacement,omitempty"`
+	Guide             string `json:"guide,omitempty"`
 	Message           string `json:"message"`
 }
 
@@ -287,12 +291,16 @@ func newDeprecationWarning(kind, name string, d Deprecation) deprecationWarning 
 		fmt.Fprintf(&msg, "; use %s instead", d.Replacement)
 	}
 	msg.WriteString(".")
+	if d.Guide != "" {
+		fmt.Fprintf(&msg, " See %s.", d.Guide)
+	}
 	return deprecationWarning{
 		Deprecated:  true,
 		Kind:        kind,
 		Name:        name,
 		RemovedIn:   d.RemovedIn,
 		Replacement: d.Replacement,
+		Guide:       d.Guide,
 		Message:     msg.String(),
 	}
 }

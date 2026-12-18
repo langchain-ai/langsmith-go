@@ -35,7 +35,7 @@ func runWithDeprecationsAs(t *testing.T, commandLine, args []string) (string, st
 	run := func(cmd *cobra.Command, _ []string) { cmd.Println("ok") }
 
 	old := &cobra.Command{Use: "old-thing", Run: run}
-	deprecateCommand(old, Deprecation{RemovedIn: "1.0.0", Replacement: "langsmith things list"})
+	deprecateCommand(old, Deprecation{RemovedIn: "1.0.0", Replacement: "langsmith things list", Guide: "https://docs.langchain.com/langsmith/sdk-v1-migration-runs#old-thing"})
 
 	things := &cobra.Command{Use: "things", Aliases: []string{"thing"}}
 	deprecateAlias(things, "thing", Deprecation{RemovedIn: "2.0.0", Replacement: "langsmith things"})
@@ -64,7 +64,7 @@ func TestDeprecatedCommandWarnsOnStderr(t *testing.T) {
 	stdout, stderr := runWithDeprecations(t, "old-thing")
 
 	require.Equal(t, "ok\n", stdout)
-	require.Equal(t, "warning: command langsmith old-thing is deprecated and will be removed in 1.0.0; use langsmith things list instead.\n", stderr)
+	require.Equal(t, "warning: command langsmith old-thing is deprecated and will be removed in 1.0.0; use langsmith things list instead. See https://docs.langchain.com/langsmith/sdk-v1-migration-runs#old-thing.\n", stderr)
 }
 
 func TestDeprecationWarningIsJSONWithFormatJSON(t *testing.T) {
@@ -84,7 +84,8 @@ func TestDeprecationWarningIsJSONWithFormatJSON(t *testing.T) {
 			"name":        "langsmith old-thing",
 			"removed_in":  "1.0.0",
 			"replacement": "langsmith things list",
-			"message":     "command langsmith old-thing is deprecated and will be removed in 1.0.0; use langsmith things list instead.",
+			"guide":       "https://docs.langchain.com/langsmith/sdk-v1-migration-runs#old-thing",
+			"message":     "command langsmith old-thing is deprecated and will be removed in 1.0.0; use langsmith things list instead. See https://docs.langchain.com/langsmith/sdk-v1-migration-runs#old-thing.",
 		}, warning, args)
 	}
 }
