@@ -431,6 +431,40 @@ func TestExpiredTokenWithRejectedRefreshReturnsReauthError(t *testing.T) {
 	}
 }
 
+func TestAuthHeadersSkipsProfileRefreshTokenMarkedRevokedByMDA(t *testing.T) {
+	clearAuthEnv(t)
+	var tokenRequests atomic.Int32
+	ts := tokenServer(t, &tokenRequests, rotateTo("new-access-token", "new-refresh-token"))
+	path := writeOAuthProfileConfig(t, ts.URL, "")
+	marker := path + ".mda-revoked-37a8eec1ce19687d132fe29051dca629d164e2c4958ba141d5f4133a33f0688f"
+	if err := os.WriteFile(marker, []byte("66e4f4e9739a9ef9a9d6e414cfd05780c4ab0eb03e21fbf90ebf87e76d4db8f6"), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	var authErr *ProfileAuthError
+	if _, err := NewClient().AuthHeaders(t.Context()); !errors.As(err, &authErr) {
+		t.Fatalf("expected ProfileAuthError, got %v", err)
+	}
+	if got := tokenRequests.Load(); got != 0 {
+		t.Fatalf("expected no refresh attempts for the marked token, got %d", got)
+	}
+
+	cfg := readConfigMap(t, path)
+	oauth := cfg["profiles"].(map[string]any)["default"].(map[string]any)["oauth"].(map[string]any)
+	oauth["refresh_token"] = "replacement-refresh-token"
+	data, err := json.Marshal(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	headers, err := NewClient().AuthHeaders(t.Context())
+	if err != nil || headers.Get("Authorization") != "Bearer new-access-token" || tokenRequests.Load() != 1 {
+		t.Fatalf("expected one successful refresh for the replacement token, got headers %v, error %v, attempts %d", headers, err, tokenRequests.Load())
+	}
+}
+
 func TestUnexpiredTokenIsUsedWhenRefreshFails(t *testing.T) {
 	clearAuthEnv(t)
 	var tokenRequests atomic.Int32

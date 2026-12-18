@@ -3,6 +3,7 @@ package langsmith
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -588,7 +589,7 @@ func refreshProfileLocked(ctx context.Context, path, profileName, rejected strin
 	if !shouldRefreshProfileToken(p) {
 		return cfg, p, nil
 	}
-	if rejected != "" && p.OAuth.RefreshToken == rejected {
+	if (rejected != "" && p.OAuth.RefreshToken == rejected) || profileRefreshTokenMarkedRevoked(path, profileName, p.OAuth.RefreshToken) {
 		return cfg, p, errRefreshTokenRejected
 	}
 
@@ -606,6 +607,12 @@ func refreshProfileLocked(ctx context.Context, path, profileName, rejected strin
 	}
 	cfg.Profiles[profileName] = p
 	return cfg, p, nil
+}
+
+func profileRefreshTokenMarkedRevoked(path, profileName, refreshToken string) bool {
+	marker := fmt.Sprintf("%s.mda-revoked-%x", path, sha256.Sum256([]byte(profileName)))
+	data, err := os.ReadFile(marker)
+	return err == nil && string(data) == fmt.Sprintf("%x", sha256.Sum256([]byte(refreshToken)))
 }
 
 func loadProfileConfigFromPath(path, profileName string) (configFile, configProfile, error) {
