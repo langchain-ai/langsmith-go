@@ -25,6 +25,8 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/procutil"
 )
 
 // The emit scripts are the Rust crate's, byte for byte. They carry a .txt
@@ -420,9 +422,9 @@ func runTypeScriptEmit(ctx context.Context, outDir string, kind emitKind) error 
 	if err != nil {
 		return err
 	}
-	if !output.success() {
-		return childFailed(output.stderr, fmt.Sprintf(
-			"failed to emit %s via Node/tsx (exit %d). %s", kind.what, output.exitCode, kind.typescriptHint))
+	if !output.Success() {
+		return childFailed(output.Stderr, fmt.Sprintf(
+			"failed to emit %s via Node/tsx (exit %d). %s", kind.what, output.ExitCode, kind.typescriptHint))
 	}
 	return nil
 }
@@ -450,12 +452,12 @@ func installTypeScriptBuildDeps(ctx context.Context, outDir string) error {
 	// manifests the remote builder installs from.
 	args := []string{"install", "--omit=dev", "--ignore-scripts", "--no-save", emitTsxSpec}
 	command := npmProgram() + " " + strings.Join(args, " ")
-	output, err := childOutputOf(ctx, outDir, nil, npmProgram(), args...)
+	output, err := procutil.OutputOf(ctx, outDir, nil, npmProgram(), args...)
 	if err != nil {
 		return childStartError(err, fmt.Sprintf("failed to run %s for connector requirements emit", command))
 	}
-	if !output.success() {
-		return childFailed(output.stderr, command+" failed (needed to resolve connector imports)")
+	if !output.Success() {
+		return childFailed(output.Stderr, command+" failed (needed to resolve connector imports)")
 	}
 	// Fingerprint after the install: npm may normalize the lockfile it read.
 	fingerprint, err := typescriptEmitFingerprint(outDir)
@@ -604,7 +606,7 @@ func ensureVendoredRuntimeNodeLink(outDir string) error {
 	return nil
 }
 
-func runTsx(ctx context.Context, outDir, scriptName string) (childOutput, error) {
+func runTsx(ctx context.Context, outDir, scriptName string) (procutil.Output, error) {
 	// Run tsx via `node` with a path relative to outDir. npm `.bin/tsx` is
 	// often a symlink to `cli.mjs`; execing that shim while the working
 	// directory is outDir breaks when the shim path is absolute or
@@ -612,9 +614,9 @@ func runTsx(ctx context.Context, outDir, scriptName string) (childOutput, error)
 	if tsxCLI := localTsxCLI(outDir); isRegularFile(tsxCLI) {
 		resolved, ok := canonicalize(tsxCLI)
 		if !ok {
-			return childOutput{}, fmt.Errorf("failed to resolve %s", tsxCLI)
+			return procutil.Output{}, fmt.Errorf("failed to resolve %s", tsxCLI)
 		}
-		output, err := childOutputOf(ctx, outDir, nil, nodeProgram(), resolved, scriptName)
+		output, err := procutil.OutputOf(ctx, outDir, nil, nodeProgram(), resolved, scriptName)
 		if err != nil {
 			return output, childStartError(err, fmt.Sprintf("failed to run %s via %s", resolved, nodeProgram()))
 		}
@@ -631,13 +633,13 @@ func runTsx(ctx context.Context, outDir, scriptName string) (childOutput, error)
 			// child's working directory.
 			program = "." + string(filepath.Separator) + shim
 		}
-		output, err := childOutputOf(ctx, outDir, nil, program, scriptName)
+		output, err := procutil.OutputOf(ctx, outDir, nil, program, scriptName)
 		if err != nil {
 			return output, childStartError(err, fmt.Sprintf("failed to run %s", shim))
 		}
 		return output, nil
 	}
-	output, err := childOutputOf(ctx, outDir, nil, npxProgram(), "--yes", "tsx", scriptName)
+	output, err := procutil.OutputOf(ctx, outDir, nil, npxProgram(), "--yes", "tsx", scriptName)
 	if err != nil {
 		return output, childStartError(err, fmt.Sprintf("failed to run %s tsx for connector requirements emit", npxProgram()))
 	}
@@ -662,13 +664,13 @@ func runPythonEmit(ctx context.Context, project *Project, outDir string, kind em
 		return fmt.Errorf("failed to write %s: %w", scriptPath, err)
 	}
 	env := []string{"PYTHONPATH=" + pythonpathWith(outDir, os.Getenv("PYTHONPATH"))}
-	output, err := childOutputOf(ctx, outDir, env, python, scriptName)
+	output, err := procutil.OutputOf(ctx, outDir, env, python, scriptName)
 	if err != nil {
 		return childStartError(err, fmt.Sprintf("failed to run %s for %s", python, kind.pythonRun))
 	}
-	if !output.success() {
-		return childFailed(output.stderr, fmt.Sprintf(
-			"failed to emit %s via %s (exit %d). %s", kind.what, python, output.exitCode, kind.pythonHint))
+	if !output.Success() {
+		return childFailed(output.Stderr, fmt.Sprintf(
+			"failed to emit %s via %s (exit %d). %s", kind.what, python, output.ExitCode, kind.pythonHint))
 	}
 	return nil
 }
@@ -712,12 +714,12 @@ func installPythonEmitDeps(ctx context.Context, outDir, python string) error {
 	useUv := preferUvForPythonEmitInstall(pythonPipAvailableFor(python), uvAvailable())
 	program, args := pythonEmitInstallCommand(site, useUv, python)
 	installer := pythonEmitInstallerLabel(useUv, python)
-	output, err := childOutputOf(ctx, outDir, nil, program, args...)
+	output, err := procutil.OutputOf(ctx, outDir, nil, program, args...)
 	if err != nil {
 		return childStartError(err, fmt.Sprintf("failed to run %s for connector requirements emit", installer))
 	}
-	if !output.success() {
-		return childFailed(output.stderr, fmt.Sprintf(
+	if !output.Success() {
+		return childFailed(output.Stderr, fmt.Sprintf(
 			"%s --target %s ./__runtime__ failed (needed to resolve connector imports)", installer, pythonEmitSiteDir))
 	}
 	return writeStamp(stamp, fingerprint)

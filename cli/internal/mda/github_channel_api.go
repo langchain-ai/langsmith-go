@@ -125,7 +125,7 @@ func (c *Client) GitHubAppReport(ctx context.Context, appID string, repositories
 	}
 	var params []Param
 	if repositories {
-		params = []Param{{"include", "repositories"}}
+		params = []Param{{Key: "include", Value: "repositories"}}
 	}
 	value, err := c.RequestWithTimeout(ctx, base, http.MethodGet, pathAgentAuthApp(appID), params, nil, githubAppReportTimeout)
 	return classifyGitHubSyncResult(value, err)

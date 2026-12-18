@@ -339,7 +339,7 @@ func (c *Client) GetOAuthAuthorizationSession(ctx context.Context, sessionID str
 	if err != nil {
 		return OAuthAuthorizationSession{}, err
 	}
-	params := []Param{{"wait_seconds", strconv.Itoa(int(waitSeconds))}}
+	params := []Param{{Key: "wait_seconds", Value: strconv.Itoa(int(waitSeconds))}}
 	value, err := c.Request(ctx, base, http.MethodGet, pathAgentAuthOAuthAuthorizationSession(sessionID), params, nil)
 	if err != nil {
 		return OAuthAuthorizationSession{}, err
@@ -473,9 +473,9 @@ func (c *Client) oauthProviderIndex(ctx context.Context) (map[string]oauthProvid
 }
 
 func pageParams(cursor *string) []Param {
-	params := []Param{{"page_size", strconv.Itoa(connectionPageSize)}}
+	params := []Param{{Key: "page_size", Value: strconv.Itoa(connectionPageSize)}}
 	if cursor != nil {
-		params = append(params, Param{"cursor", *cursor})
+		params = append(params, Param{Key: "cursor", Value: *cursor})
 	}
 	return params
 }
@@ -758,8 +758,8 @@ func (c *Client) agentCredential(ctx context.Context, connectionID, agentOwnerID
 		return nil, false, err
 	}
 	params := []Param{
-		{"credential_owner_type", string(OwnerAgent)},
-		{"credential_owner_id", agentOwnerID},
+		{Key: "credential_owner_type", Value: string(OwnerAgent)},
+		{Key: "credential_owner_id", Value: agentOwnerID},
 	}
 	connection, found, err := c.RequestOptional(ctx, base, http.MethodGet, pathAgentAuthConnection(connectionID), params, nil)
 	if err != nil || !found {

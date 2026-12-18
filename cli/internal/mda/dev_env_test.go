@@ -17,6 +17,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/projectauth"
 )
 
 const devTestLocalURL = "http://localhost:2024"
@@ -695,7 +697,7 @@ func TestEnsureDevLangsmithEnvWarnsWhenTheShellShadowsTheProjectEnv(t *testing.T
 	devTestWrite(t, filepath.Join(outDir, ".env"), "LANGSMITH_WORKSPACE_ID=ws-from-file\n")
 	t.Setenv(WorkspaceIDEnv, "ws-from-shell")
 	// The warning is given once per key per process.
-	shadowWarned.Delete(WorkspaceIDEnv)
+	projectauth.ForgetWarnings()
 
 	var warn bytes.Buffer
 	if err := ensureDevLangsmithEnv(&warn, devTestDefaultEnv(root), outDir); err != nil {

@@ -14,6 +14,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/procutil"
 )
 
 const devTestAssistantID = "test-agent"
@@ -125,10 +127,8 @@ func devTestProject(root string, language Language, agentFile string, files ...s
 }
 
 // devTestNoStderr is the stderr of a server that wrote none.
-func devTestNoStderr() *stderrTail {
-	tail := &stderrTail{done: make(chan struct{})}
-	close(tail.done)
-	return tail
+func devTestNoStderr() *procutil.StderrTail {
+	return procutil.TeeStderr(io.NopCloser(strings.NewReader("")), io.Discard, 0)
 }
 
 func TestDevLanggraphGraphKeysReadsTheGraphsMap(t *testing.T) {
@@ -145,7 +145,7 @@ func TestDevLanggraphGraphKeysReadsTheGraphsMap(t *testing.T) {
 }
 
 func TestDevAStopWeSentSucceeds(t *testing.T) {
-	if err := classifyLangGraphOutcome(childOutcome{stopped: true}, devTestNoStderr()); err != nil {
+	if err := classifyLangGraphOutcome(procutil.Outcome{Stopped: true}, devTestNoStderr()); err != nil {
 		t.Fatal(err)
 	}
 }

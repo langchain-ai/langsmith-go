@@ -909,6 +909,18 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 
 | Command | Description |
 |---|---|
+| `langsmith agent-server build` | Build the Agent Server Docker image |
+| `langsmith agent-server deploy` | Build and deploy an Agent Server to LangSmith (beta) |
+| `langsmith agent-server deploy delete` | Delete an Agent Server (beta) *(confirms)* |
+| `langsmith agent-server deploy list` | List Agent Servers (beta) |
+| `langsmith agent-server deploy listeners list` | List the listeners available to this workspace (beta) |
+| `langsmith agent-server deploy logs` | Fetch an Agent Server's runtime or build logs (beta) |
+| `langsmith agent-server deploy metrics` | Fetch an Agent Server's monitoring time series as compact JSON (beta) |
+| `langsmith agent-server deploy revisions list` | List an Agent Server's revisions (beta) |
+| `langsmith agent-server dev` | Run the Agent Server in development mode, with hot reloading |
+| `langsmith agent-server dockerfile` | Generate a Dockerfile for the Agent Server |
+| `langsmith agent-server new` | Create a new LangGraph project from a template |
+| `langsmith agent-server validate` | Validate the LangGraph configuration file |
 | `langsmith agents create` | Creates an Agent with a caller-assigned ID. |
 | `langsmith agents delete` | Permanently deletes an Agent, along with its environments, runtime bindings, runtimes, and tracing projects. *(confirms)* |
 | `langsmith agents get` | Returns an Agent with the environments visible to the caller. |

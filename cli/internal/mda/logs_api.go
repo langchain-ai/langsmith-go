@@ -20,6 +20,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/hostbackend"
 )
 
 const logsRequestTimeout = 60 * time.Second
@@ -136,12 +138,12 @@ func (c *Client) DeploymentLogs(ctx context.Context, deploymentID string, query 
 		payload["offset"] = query.Offset
 	}
 
-	status, body, err := c.send(ctx, c.hostBackendURL, http.MethodPost, pathDeployLogs(deploymentID), nil, payload, logsRequestTimeout)
+	status, body, err := c.Send(ctx, c.hostBackendURL, http.MethodPost, pathDeployLogs(deploymentID), nil, payload, logsRequestTimeout)
 	if err != nil {
 		return nil, err
 	}
 	if status < 200 || status > 299 {
-		return nil, newAPIError(status, body)
+		return nil, hostbackend.NewAPIError(status, body)
 	}
 	page := &LogPage{}
 	if len(body) == 0 {

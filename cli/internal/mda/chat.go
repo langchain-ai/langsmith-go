@@ -38,6 +38,7 @@ import (
 	"strings"
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
+	"github.com/langchain-ai/langsmith-go/cli/internal/procutil"
 )
 
 // defaultLocalAPIURL is where `mda dev` listens when nothing staged a local
@@ -116,7 +117,7 @@ func (t chatTarget) resumeURL() (string, bool) {
 }
 
 // chatInstallTermination is installTermination, as the function tests replace.
-var chatInstallTermination = installTermination
+var chatInstallTermination = procutil.InstallTermination
 
 // RunChat runs the chat command end to end. A session the person left with
 // Ctrl-C while a run or a decision was pending ends as a cancellation.
@@ -131,7 +132,7 @@ func RunChat(ctx context.Context, opts ChatOptions) error {
 	interrupt := InstallInterrupt(ctx)
 	defer interrupt.Stop()
 	// Requests and prompts both end when Ctrl-C arrives.
-	ctx = interrupt.ctx
+	ctx = interrupt.Context()
 	term := interruptibleTerminal(opts.Terminal, interrupt.Done())
 
 	// Only for the model-key checks: a project that cannot be read here fails

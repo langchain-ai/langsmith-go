@@ -16,6 +16,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/hostbackend"
+	"github.com/langchain-ai/langsmith-go/cli/internal/projectauth"
 )
 
 // currentOwner resolves the current workspace as the repo owner.
@@ -77,24 +80,24 @@ func localHostBackendPort(hostURL string) (int, bool) {
 // contextHubBaseURL derives the Context Hub API base URL from the host backend
 // API URL.
 func contextHubBaseURL(hostURL string) string {
-	parts := parseHostURL(hostURL)
+	parts := projectauth.ParseHostURL(hostURL)
 	const apiHost = "api.host.langchain.com"
 	// Local langchainplus splits host-backend (:8300) from the LangSmith API /
 	// Context Hub surface (nginx :1980). SaaS maps api.host to api.smith;
 	// mirror that split when targeting a local host-backend.
-	if parts.hostname == "localhost" || parts.hostname == "127.0.0.1" {
-		if port, ok := localHostBackendPort(parts.trimmed); ok && port == 8300 {
-			return parts.scheme + "://" + parts.hostname + ":1980"
+	if parts.Hostname == "localhost" || parts.Hostname == "127.0.0.1" {
+		if port, ok := localHostBackendPort(parts.Trimmed); ok && port == 8300 {
+			return parts.Scheme + "://" + parts.Hostname + ":1980"
 		}
-		return parts.trimmed
+		return parts.Trimmed
 	}
-	if parts.hostname == apiHost {
+	if parts.Hostname == apiHost {
 		return "https://api.smith.langchain.com"
 	}
-	if prefix, ok := strings.CutSuffix(parts.hostname, "."+apiHost); ok {
+	if prefix, ok := strings.CutSuffix(parts.Hostname, "."+apiHost); ok {
 		return "https://" + prefix + ".api.smith.langchain.com"
 	}
-	return parts.trimmed
+	return parts.Trimmed
 }
 
 // resolveContextHubBaseURL resolves Context Hub independently from the
@@ -157,7 +160,7 @@ func newContextHubClient(client *Client, baseURL, hostBackendURL string) (*Conte
 	return &ContextHubClient{
 		client:            client,
 		baseURL:           strings.TrimRight(baseURL, "/"),
-		platformHubPrefix: pathPlatformHub(isSelfHostedHostBackendURL(hostBackendURL)),
+		platformHubPrefix: pathPlatformHub(projectauth.IsSelfHostedHostBackendURL(hostBackendURL)),
 	}, nil
 }
 
@@ -166,7 +169,7 @@ func (h *ContextHubClient) send(ctx context.Context, method, path string, payloa
 }
 
 func (h *ContextHubClient) sendWithParams(ctx context.Context, method, path string, params []Param, payload any) (int, []byte, error) {
-	return h.client.send(ctx, h.baseURL, method, path, params, payload, requestTimeout)
+	return h.client.Send(ctx, h.baseURL, method, path, params, payload, requestTimeout)
 }
 
 // WithExtraRepoTags returns a client that tags the repos it creates with tags
@@ -208,9 +211,9 @@ func (h *ContextHubClient) getRepo(ctx context.Context, repo string) (map[string
 		return nil, err
 	}
 	if status < 200 || status > 299 {
-		return nil, newAPIError(status, body)
+		return nil, hostbackend.NewAPIError(status, body)
 	}
-	decoded, err := decodeJSONBody(body, "Context Hub repo")
+	decoded, err := hostbackend.DecodeJSONBody(body, "Context Hub repo")
 	if err != nil {
 		return nil, err
 	}
@@ -240,7 +243,7 @@ func (h *ContextHubClient) TagRepo(ctx context.Context, repo, tagValueID string)
 		return err
 	}
 	if status < 200 || status > 299 {
-		return newAPIError(status, body)
+		return hostbackend.NewAPIError(status, body)
 	}
 	return nil
 }
@@ -271,7 +274,7 @@ func (h *ContextHubClient) AddTypeTag(ctx context.Context, repo, typeTag string)
 		return err
 	}
 	if status < 200 || status > 299 {
-		return newAPIError(status, body)
+		return hostbackend.NewAPIError(status, body)
 	}
 	return nil
 }
@@ -294,7 +297,7 @@ func (h *ContextHubClient) createRepo(ctx context.Context, repo string) error {
 	if (status >= 200 && status <= 299) || status == http.StatusConflict {
 		return nil
 	}
-	return newAPIError(status, body)
+	return hostbackend.NewAPIError(status, body)
 }
 
 // RepoOwnership classifies the repo named repo. Only a clean 404 is
@@ -311,7 +314,7 @@ func (h *ContextHubClient) RepoOwnership(ctx context.Context, repo string) (Repo
 		return RepoMissing, nil
 	}
 	if status < 200 || status > 299 {
-		return RepoMissing, newAPIError(status, body)
+		return RepoMissing, hostbackend.NewAPIError(status, body)
 	}
 	if repoHasManagedTag(body) {
 		return RepoManagedDeepAgent, nil
@@ -324,7 +327,7 @@ func (h *ContextHubClient) RepoOwnership(ctx context.Context, repo string) (Repo
 // would let a repo that mentions the tag in its description pass as
 // deploy-owned.
 func repoHasManagedTag(body []byte) bool {
-	decoded, err := decodeJSONBody(body, "Context Hub repo")
+	decoded, err := hostbackend.DecodeJSONBody(body, "Context Hub repo")
 	if err != nil {
 		return false
 	}
@@ -361,9 +364,9 @@ func (h *ContextHubClient) GetDirectory(ctx context.Context, repo string) (Direc
 		return DirectorySnapshot{Files: map[string]any{}}, nil
 	}
 	if status < 200 || status > 299 {
-		return DirectorySnapshot{}, newAPIError(status, body)
+		return DirectorySnapshot{}, hostbackend.NewAPIError(status, body)
 	}
-	decoded, err := decodeJSONBody(body, "Context Hub directory")
+	decoded, err := hostbackend.DecodeJSONBody(body, "Context Hub directory")
 	if err != nil {
 		return DirectorySnapshot{}, err
 	}
@@ -415,9 +418,9 @@ func (h *ContextHubClient) CreateDirectoryCommit(ctx context.Context, repo, pare
 		return fmt.Errorf("Context Hub repo '%s' changed during %s; rerun `%s` to retry", repo, during, command)
 	}
 	if status < 200 || status > 299 {
-		return newAPIError(status, body)
+		return hostbackend.NewAPIError(status, body)
 	}
-	_, err = decodeJSONBody(body, "Context Hub commit")
+	_, err = hostbackend.DecodeJSONBody(body, "Context Hub commit")
 	return err
 }
 
@@ -445,7 +448,7 @@ func (h *ContextHubClient) DeleteRepo(ctx context.Context, repo string) (bool, e
 		return false, nil
 	}
 	if status < 200 || status > 299 {
-		return false, newAPIError(status, body)
+		return false, hostbackend.NewAPIError(status, body)
 	}
 	return true, nil
 }
@@ -529,22 +532,22 @@ func (h *ContextHubClient) listAgentReposMatching(ctx context.Context, tagValueI
 	var repos []RepoSummary
 	for offset := 0; ; {
 		params := []Param{
-			{"repo_type", "agent"},
-			{"is_archived", "false"},
-			{"limit", strconv.Itoa(pageSize)},
-			{"offset", strconv.Itoa(offset)},
+			{Key: "repo_type", Value: "agent"},
+			{Key: "is_archived", Value: "false"},
+			{Key: "limit", Value: strconv.Itoa(pageSize)},
+			{Key: "offset", Value: strconv.Itoa(offset)},
 		}
 		if tagValueID != "" {
-			params = append(params, Param{"tag_value_id", tagValueID})
+			params = append(params, Param{Key: "tag_value_id", Value: tagValueID})
 		}
 		status, body, err := h.sendWithParams(ctx, http.MethodGet, pathHubRepos, params, nil)
 		if err != nil {
 			return nil, err
 		}
 		if status < 200 || status > 299 {
-			return nil, newAPIError(status, body)
+			return nil, hostbackend.NewAPIError(status, body)
 		}
-		decoded, err := decodeJSONBody(body, "Context Hub repos")
+		decoded, err := hostbackend.DecodeJSONBody(body, "Context Hub repos")
 		if err != nil {
 			return nil, err
 		}

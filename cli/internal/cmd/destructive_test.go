@@ -55,7 +55,8 @@ func fixedArgs(args ...string) func(*testing.T, bool) []string {
 // confirmsAnnotation. Generated deletes need no entry: they confirm before
 // the generated tree parses any flag.
 var handWrittenDestructiveCases = map[string]destructiveCase{
-	"langsmith apps delete": {args: fixedArgs("apps", "delete", "my-app"), acceptsUnterminated: true},
+	"langsmith agent-server deploy delete": {args: fixedArgs("agent-server", "deploy", "delete", "0190a5c2-7c4f-7e7a-9a3e-0d4f5a6b7c8d")},
+	"langsmith apps delete":                {args: fixedArgs("apps", "delete", "my-app"), acceptsUnterminated: true},
 	"langsmith apps pull": {
 		args: func(t *testing.T, keep bool) []string {
 			dir := t.TempDir()

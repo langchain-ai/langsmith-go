@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/procutil"
 )
 
 // npmLockfileTimeout caps `npm install --package-lock-only` so a hung
@@ -388,15 +390,15 @@ func generateLockfile(ctx context.Context, outDir string, materialize lockfileGe
 func materializeNpmLockfile(ctx context.Context, outDir string, pkg []byte) error {
 	args := []string{"install", "--package-lock-only", "--include=optional"}
 	command := npmProgram() + " " + strings.Join(args, " ")
-	output, err := outputWithTimeout(ctx, npmLockfileTimeout, outDir, npmProgram(), args...)
+	output, err := procutil.OutputWithTimeout(ctx, npmLockfileTimeout, outDir, npmProgram(), args...)
 	if err != nil {
 		if IsCancellation(err) {
 			return err
 		}
 		return fmt.Errorf("failed to run %s: %w", command, err)
 	}
-	if !output.success() {
-		return childFailed(output.stderr, command+" failed")
+	if !output.Success() {
+		return childFailed(output.Stderr, command+" failed")
 	}
 	marker := filepath.Join(outDir, lockInputMarker)
 	if err := os.WriteFile(marker, pkg, 0o644); err != nil {

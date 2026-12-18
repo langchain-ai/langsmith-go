@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
+	"github.com/langchain-ai/langsmith-go/cli/internal/projectauth"
 )
 
 const (
@@ -276,9 +277,9 @@ func forwardable(name string) bool {
 // the mda CLI's deploy rejects. A trial must not quietly accept what the rest
 // of the CLI refuses.
 func retiredEnvName(name string) bool {
-	return slices.Contains(removedAPIKeyEnvs, name) ||
-		slices.Contains(removedWorkspaceIDEnvs, name) ||
-		name == tenantIDEnv
+	return slices.Contains(projectauth.RemovedAPIKeyEnvs, name) ||
+		slices.Contains(projectauth.RemovedWorkspaceIDEnvs, name) ||
+		name == projectauth.TenantIDEnv
 }
 
 // isShellIdentifier reports whether name can be assigned by a POSIX shell

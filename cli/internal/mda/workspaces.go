@@ -16,6 +16,7 @@ import (
 
 	"github.com/langchain-ai/langsmith-go"
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
+	"github.com/langchain-ai/langsmith-go/cli/internal/hostbackend"
 	"github.com/langchain-ai/langsmith-go/option"
 )
 
@@ -152,7 +153,7 @@ func (c *Client) authIdentity(ctx context.Context, timeout time.Duration) (AuthI
 			*target = trimmed
 		}
 	}
-	if c.tenantID != "" && identity.WorkspaceID != c.tenantID {
+	if c.TenantID() != "" && identity.WorkspaceID != c.TenantID() {
 		return AuthIdentity{}, false
 	}
 	return identity, true
@@ -171,8 +172,8 @@ func (c *Client) authIdentity(ctx context.Context, timeout time.Duration) (AuthI
 // platform API, credentials without organization read, or an unexpected body
 // all read as "no link to offer" rather than an error.
 func (c *Client) WorkspaceIDForLinks(ctx context.Context) (string, bool) {
-	if c.tenantID != "" {
-		return c.tenantID, true
+	if c.TenantID() != "" {
+		return c.TenantID(), true
 	}
 	workspaces, err := c.listWorkspaces(ctx)
 	if err != nil || len(workspaces) == 0 {
@@ -197,10 +198,10 @@ func (c *Client) DescribeDeployTarget(ctx context.Context) DeployTarget {
 	workspaces, _ := c.listWorkspaces(ctx)
 	var workspace *WorkspaceSummary
 	switch {
-	case c.tenantID != "":
-		workspace = &WorkspaceSummary{ID: c.tenantID}
+	case c.TenantID() != "":
+		workspace = &WorkspaceSummary{ID: c.TenantID()}
 		for _, listed := range workspaces {
-			if listed.ID == c.tenantID {
+			if listed.ID == c.TenantID() {
 				workspace.DisplayName = listed.DisplayName
 				break
 			}
@@ -229,13 +230,13 @@ func (c *Client) organizationName(ctx context.Context) (string, error) {
 // listWorkspaces is the workspaces the credentials can see, a bounded read
 // through the generated SDK. An entry without an id is not a workspace.
 func (c *Client) listWorkspaces(ctx context.Context) ([]WorkspaceSummary, error) {
-	origin, prefix, err := splitBaseURL(c.platformAPIURL)
+	origin, prefix, err := hostbackend.SplitBaseURL(c.platformAPIURL)
 	if err != nil {
 		return nil, err
 	}
 	// Credentials that cannot list workspaces are expected here.
 	ctx = client.ExpectForbidden(ctx)
-	listed, err := c.origin(origin).SDK.Workspaces.List(ctx, langsmith.WorkspaceListParams{}, //nolint:staticcheck // stays on v1 until the SDK switches callers to ListV2
+	listed, err := c.Origin(origin).SDK.Workspaces.List(ctx, langsmith.WorkspaceListParams{}, //nolint:staticcheck // stays on v1 until the SDK switches callers to ListV2
 		option.WithBaseURL(origin+prefix+"/"),
 		option.WithRequestTimeout(lookupTimeout),
 		option.WithMaxRetries(0),

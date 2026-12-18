@@ -1,0 +1,3462 @@
+{
+ "langgraph_cli_version": "0.5.2",
+ "pypi_versions": [
+  "0.10.0",
+  "0.11.0",
+  "0.11.1",
+  "0.11.2.post1",
+  "0.11.5",
+  "0.11.6rc1",
+  "0.12.0.dev1",
+  "0.12.0.dev2",
+  "0.12.0.dev3",
+  "0.12.0rc1",
+  "0.12.0rc2",
+  "0.13.0.dev1",
+  "0.13.0.dev2",
+  "0.99.0",
+  "1.0.0",
+  "1.1.0rc1",
+  "not-a-version"
+ ],
+ "cases": [
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": null,
+   "output": {
+    "control_plane_url": "https://api.host.langchain.com",
+    "dashboard_url": "https://smith.langchain.com",
+    "info_url": null,
+    "is_cloud": true
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": "",
+   "endpoint": "",
+   "output": {
+    "control_plane_url": "https://api.host.langchain.com",
+    "dashboard_url": "https://smith.langchain.com",
+    "info_url": null,
+    "is_cloud": true
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": "https://api.host.langchain.com",
+   "endpoint": null,
+   "output": {
+    "control_plane_url": "https://api.host.langchain.com",
+    "dashboard_url": "https://smith.langchain.com",
+    "info_url": null,
+    "is_cloud": true
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": "https://eu.api.host.langchain.com/",
+   "endpoint": null,
+   "output": {
+    "control_plane_url": "https://eu.api.host.langchain.com",
+    "dashboard_url": "https://eu.smith.langchain.com",
+    "info_url": null,
+    "is_cloud": true
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": "https://langsmith.example.com/api-host",
+   "endpoint": null,
+   "output": {
+    "control_plane_url": "https://langsmith.example.com/api-host",
+    "dashboard_url": "https://langsmith.example.com",
+    "info_url": null,
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": "https://langsmith.example.com/api-host/",
+   "endpoint": "https://other.example.com",
+   "output": {
+    "control_plane_url": "https://langsmith.example.com/api-host",
+    "dashboard_url": "https://langsmith.example.com",
+    "info_url": null,
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": "http://localhost:8080",
+   "endpoint": null,
+   "output": {
+    "control_plane_url": "http://localhost:8080",
+    "dashboard_url": "http://localhost:8080",
+    "info_url": null,
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": "http://localhost:1980/api-host",
+   "endpoint": null,
+   "output": {
+    "control_plane_url": "http://localhost:1980/api-host",
+    "dashboard_url": "http://localhost:1980",
+    "info_url": null,
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": "https://api.smith.langchain.com",
+   "output": {
+    "control_plane_url": "https://api.host.langchain.com",
+    "dashboard_url": "https://smith.langchain.com",
+    "info_url": null,
+    "is_cloud": true
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": "https://api.smith.langchain.com/",
+   "output": {
+    "control_plane_url": "https://api.host.langchain.com",
+    "dashboard_url": "https://smith.langchain.com",
+    "info_url": null,
+    "is_cloud": true
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": "https://eu.api.smith.langchain.com",
+   "output": {
+    "control_plane_url": "https://eu.api.host.langchain.com",
+    "dashboard_url": "https://eu.smith.langchain.com",
+    "info_url": null,
+    "is_cloud": true
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": "https://aws.api.smith.langchain.com/api/v1",
+   "output": {
+    "control_plane_url": "https://aws.api.host.langchain.com",
+    "dashboard_url": "https://aws.smith.langchain.com",
+    "info_url": null,
+    "is_cloud": true
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": "https://dev.api.smith.langchain.com",
+   "output": {
+    "control_plane_url": "https://dev.api.host.langchain.com",
+    "dashboard_url": "https://dev.smith.langchain.com",
+    "info_url": null,
+    "is_cloud": true
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": "https://smith.langchain.com",
+   "output": {
+    "control_plane_url": "https://api.host.langchain.com",
+    "dashboard_url": "https://smith.langchain.com",
+    "info_url": null,
+    "is_cloud": true
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": "https://langsmith.example.com",
+   "output": {
+    "control_plane_url": "https://langsmith.example.com/api-host",
+    "dashboard_url": "https://langsmith.example.com",
+    "info_url": null,
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": "https://langsmith.example.com/",
+   "output": {
+    "control_plane_url": "https://langsmith.example.com/api-host",
+    "dashboard_url": "https://langsmith.example.com",
+    "info_url": null,
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": "https://langsmith.example.com/api/v1",
+   "output": {
+    "control_plane_url": "https://langsmith.example.com/api-host",
+    "dashboard_url": "https://langsmith.example.com",
+    "info_url": null,
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": "https://langsmith.example.com/api",
+   "output": {
+    "control_plane_url": "https://langsmith.example.com/api-host",
+    "dashboard_url": "https://langsmith.example.com",
+    "info_url": null,
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": "https://langsmith.example.com/prefix/api/v1",
+   "output": {
+    "control_plane_url": "https://langsmith.example.com/prefix/api-host",
+    "dashboard_url": "https://langsmith.example.com/prefix",
+    "info_url": null,
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": "http://localhost:1984",
+   "output": {
+    "control_plane_url": "http://localhost:1984/api-host",
+    "dashboard_url": "http://localhost:1984",
+    "info_url": null,
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": "http://127.0.0.1:1984/api/v1",
+   "output": {
+    "control_plane_url": "http://127.0.0.1:1984/api-host",
+    "dashboard_url": "http://127.0.0.1:1984",
+    "info_url": null,
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "control_plane",
+   "host_url": null,
+   "endpoint": "HTTPS://API.SMITH.LANGCHAIN.COM",
+   "output": {
+    "control_plane_url": "https://api.host.langchain.com",
+    "dashboard_url": "https://smith.langchain.com",
+    "info_url": null,
+    "is_cloud": true
+   }
+  },
+  {
+   "kind": "for_workspace",
+   "data_plane_url": null,
+   "endpoint": null,
+   "output": {
+    "control_plane_url": "https://api.host.langchain.com",
+    "dashboard_url": "https://smith.langchain.com",
+    "info_url": null,
+    "is_cloud": true
+   }
+  },
+  {
+   "kind": "for_workspace",
+   "data_plane_url": null,
+   "endpoint": "https://eu.api.smith.langchain.com",
+   "output": {
+    "control_plane_url": "https://eu.api.host.langchain.com",
+    "dashboard_url": "https://eu.smith.langchain.com",
+    "info_url": null,
+    "is_cloud": true
+   }
+  },
+  {
+   "kind": "for_workspace",
+   "data_plane_url": "https://dp.customer.example",
+   "endpoint": null,
+   "output": {
+    "control_plane_url": "https://dp.customer.example/api-host",
+    "dashboard_url": "https://smith.langchain.com",
+    "info_url": "https://dp.customer.example/api/v1/info",
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "for_workspace",
+   "data_plane_url": "https://dp.customer.example/",
+   "endpoint": "https://api.smith.langchain.com",
+   "output": {
+    "control_plane_url": "https://dp.customer.example/api-host",
+    "dashboard_url": "https://smith.langchain.com",
+    "info_url": "https://dp.customer.example/api/v1/info",
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "for_workspace",
+   "data_plane_url": "https://dp.customer.example/base",
+   "endpoint": "https://langsmith.example.com/api/v1",
+   "output": {
+    "control_plane_url": "https://dp.customer.example/base/api-host",
+    "dashboard_url": "https://langsmith.example.com",
+    "info_url": "https://dp.customer.example/base/api/v1/info",
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "for_workspace",
+   "data_plane_url": "http://dp.customer.example",
+   "endpoint": null,
+   "error": "Refusing to send your API key to the data plane at http://dp.customer.example: data plane URLs must use https.",
+   "usage": false
+  },
+  {
+   "kind": "for_workspace",
+   "data_plane_url": "http://localhost:9000",
+   "endpoint": null,
+   "output": {
+    "control_plane_url": "http://localhost:9000/api-host",
+    "dashboard_url": "https://smith.langchain.com",
+    "info_url": "http://localhost:9000/api/v1/info",
+    "is_cloud": false
+   }
+  },
+  {
+   "kind": "for_workspace",
+   "data_plane_url": "dp.customer.example",
+   "endpoint": null,
+   "error": "Refusing to send your API key to the data plane at dp.customer.example: data plane URLs must use https.",
+   "usage": false
+  },
+  {
+   "kind": "langsmith_api_url",
+   "endpoint": null,
+   "output": "https://api.smith.langchain.com"
+  },
+  {
+   "kind": "langsmith_api_url",
+   "endpoint": "",
+   "output": "https://api.smith.langchain.com"
+  },
+  {
+   "kind": "langsmith_api_url",
+   "endpoint": "https://api.smith.langchain.com",
+   "output": "https://api.smith.langchain.com"
+  },
+  {
+   "kind": "langsmith_api_url",
+   "endpoint": "https://eu.api.smith.langchain.com/",
+   "output": "https://eu.api.smith.langchain.com"
+  },
+  {
+   "kind": "langsmith_api_url",
+   "endpoint": "https://langsmith.example.com",
+   "output": "https://langsmith.example.com"
+  },
+  {
+   "kind": "langsmith_api_url",
+   "endpoint": "https://langsmith.example.com/api/v1",
+   "output": "https://langsmith.example.com"
+  },
+  {
+   "kind": "langsmith_api_url",
+   "endpoint": "https://langsmith.example.com/api",
+   "output": "https://langsmith.example.com"
+  },
+  {
+   "kind": "langsmith_api_url",
+   "endpoint": "https://langsmith.example.com/api/v1/",
+   "output": "https://langsmith.example.com"
+  },
+  {
+   "kind": "langsmith_api_url",
+   "endpoint": "http://localhost:1984",
+   "output": "http://localhost:1984"
+  },
+  {
+   "kind": "normalize_name",
+   "value": null,
+   "output": "app"
+  },
+  {
+   "kind": "normalize_name",
+   "value": "",
+   "output": "app"
+  },
+  {
+   "kind": "normalize_name",
+   "value": "My Agent",
+   "output": "my-agent"
+  },
+  {
+   "kind": "normalize_name",
+   "value": "my_agent.v2",
+   "output": "my-agent-v2"
+  },
+  {
+   "kind": "normalize_name",
+   "value": "--x--",
+   "output": "x"
+  },
+  {
+   "kind": "normalize_name",
+   "value": "ÉCOLE agent",
+   "output": "cole-agent"
+  },
+  {
+   "kind": "normalize_name",
+   "value": "___",
+   "output": "app"
+  },
+  {
+   "kind": "normalize_name",
+   "value": "a--b",
+   "output": "a--b"
+  },
+  {
+   "kind": "normalize_name",
+   "value": "Agent/Server 01",
+   "output": "agent-server-01"
+  },
+  {
+   "kind": "normalize_name",
+   "value": "İstanbul",
+   "output": "i-stanbul"
+  },
+  {
+   "kind": "normalize_image_tag",
+   "value": "",
+   "output": "latest"
+  },
+  {
+   "kind": "normalize_image_tag",
+   "value": "latest",
+   "output": "latest"
+  },
+  {
+   "kind": "normalize_image_tag",
+   "value": "v1.2.3",
+   "output": "v1.2.3"
+  },
+  {
+   "kind": "normalize_image_tag",
+   "value": "a_b-c.d",
+   "output": "a_b-c.d"
+  },
+  {
+   "kind": "normalize_image_tag",
+   "value": "bad tag",
+   "error": "Image tag may only contain characters A-Z, a-z, 0-9, '_', '-', '.'",
+   "usage": true
+  },
+  {
+   "kind": "normalize_image_tag",
+   "value": "v1:2",
+   "error": "Image tag may only contain characters A-Z, a-z, 0-9, '_', '-', '.'",
+   "usage": true
+  },
+  {
+   "kind": "normalize_image_tag",
+   "value": "tag\n",
+   "error": "Image tag may only contain characters A-Z, a-z, 0-9, '_', '-', '.'",
+   "usage": true
+  },
+  {
+   "kind": "normalize_image_tag",
+   "value": "é",
+   "error": "Image tag may only contain characters A-Z, a-z, 0-9, '_', '-', '.'",
+   "usage": true
+  },
+  {
+   "kind": "image_reference",
+   "reference": "repo",
+   "digests": [
+    "repo@sha256:abc",
+    "other@sha256:abc",
+    "repo:tag"
+   ],
+   "output": {
+    "repository": "repo",
+    "tag": null,
+    "text": "repo",
+    "with_tag": "repo:new",
+    "matches": [
+     true,
+     false,
+     false
+    ]
+   }
+  },
+  {
+   "kind": "image_reference",
+   "reference": "repo:tag",
+   "digests": [
+    "repo@sha256:abc"
+   ],
+   "output": {
+    "repository": "repo",
+    "tag": "tag",
+    "text": "repo:tag",
+    "with_tag": "repo:new",
+    "matches": [
+     true
+    ]
+   }
+  },
+  {
+   "kind": "image_reference",
+   "reference": "registry.example.com:5000/team/app",
+   "digests": [
+    "registry.example.com:5000/team/app@sha256:1"
+   ],
+   "output": {
+    "repository": "registry.example.com:5000/team/app",
+    "tag": null,
+    "text": "registry.example.com:5000/team/app",
+    "with_tag": "registry.example.com:5000/team/app:new",
+    "matches": [
+     true
+    ]
+   }
+  },
+  {
+   "kind": "image_reference",
+   "reference": "registry.example.com:5000/team/app:v1",
+   "digests": [
+    "registry.example.com:5000/team/app@sha256:1",
+    "registry.example.com:5000/team/app2@sha256:1"
+   ],
+   "output": {
+    "repository": "registry.example.com:5000/team/app",
+    "tag": "v1",
+    "text": "registry.example.com:5000/team/app:v1",
+    "with_tag": "registry.example.com:5000/team/app:new",
+    "matches": [
+     true,
+     false
+    ]
+   }
+  },
+  {
+   "kind": "image_reference",
+   "reference": "localhost:5000/app",
+   "digests": [],
+   "output": {
+    "repository": "localhost:5000/app",
+    "tag": null,
+    "text": "localhost:5000/app",
+    "with_tag": "localhost:5000/app:new",
+    "matches": []
+   }
+  },
+  {
+   "kind": "image_reference",
+   "reference": "repo@sha256:abc",
+   "digests": [],
+   "error": "'repo@sha256:abc' carries a digest and cannot be tagged",
+   "usage": false
+  },
+  {
+   "kind": "image_reference",
+   "reference": "registry.example.com/app:v1@sha256:abc",
+   "digests": [],
+   "error": "'registry.example.com/app:v1@sha256:abc' carries a digest and cannot be tagged",
+   "usage": false
+  },
+  {
+   "kind": "image_reference",
+   "reference": "",
+   "digests": [],
+   "output": {
+    "repository": "",
+    "tag": null,
+    "text": "",
+    "with_tag": ":new",
+    "matches": []
+   }
+  },
+  {
+   "kind": "image_reference",
+   "reference": "repo:",
+   "digests": [],
+   "output": {
+    "repository": "repo",
+    "tag": "",
+    "text": "repo:",
+    "with_tag": "repo:new",
+    "matches": []
+   }
+  },
+  {
+   "kind": "push_reference",
+   "push_to": "registry.example.com/app",
+   "tag": null,
+   "output": "registry.example.com/app:latest"
+  },
+  {
+   "kind": "push_reference",
+   "push_to": "registry.example.com/app",
+   "tag": "v2",
+   "output": "registry.example.com/app:v2"
+  },
+  {
+   "kind": "push_reference",
+   "push_to": "registry.example.com/app:v1",
+   "tag": null,
+   "output": "registry.example.com/app:v1"
+  },
+  {
+   "kind": "push_reference",
+   "push_to": "registry.example.com/app:v1",
+   "tag": "v2",
+   "error": "--push-to already includes a tag; do not combine it with --tag.",
+   "usage": true
+  },
+  {
+   "kind": "push_reference",
+   "push_to": "registry.example.com/app@sha256:abc",
+   "tag": null,
+   "error": "--push-to takes a repository with an optional tag, not a digest.",
+   "usage": true
+  },
+  {
+   "kind": "push_reference",
+   "push_to": "registry.example.com:5000/app",
+   "tag": "bad tag",
+   "error": "Image tag may only contain characters A-Z, a-z, 0-9, '_', '-', '.'",
+   "usage": true
+  },
+  {
+   "kind": "push_reference",
+   "push_to": "registry.example.com/app",
+   "tag": "",
+   "output": "registry.example.com/app:latest"
+  },
+  {
+   "kind": "validate_image_uri",
+   "image_uri": "",
+   "error": "--image-uri must not be empty.",
+   "usage": true
+  },
+  {
+   "kind": "validate_image_uri",
+   "image_uri": "   ",
+   "error": "--image-uri must not be empty.",
+   "usage": true
+  },
+  {
+   "kind": "validate_image_uri",
+   "image_uri": "repo:tag",
+   "error": "--image-uri must pin a digest, e.g. repository@sha256:<sha256 hex>. Kubernetes can cache images by tag, so redeploying a mutable tag may silently keep running the previous image.",
+   "usage": true
+  },
+  {
+   "kind": "validate_image_uri",
+   "image_uri": " repo@sha256:abc ",
+   "output": "repo@sha256:abc"
+  },
+  {
+   "kind": "validate_image_uri",
+   "image_uri": "registry.example.com/app:v1@sha256:abc",
+   "output": "registry.example.com/app:v1@sha256:abc"
+  },
+  {
+   "kind": "table",
+   "table": "deployments",
+   "resources": [
+    {
+     "id": "d-1",
+     "name": "alpha",
+     "source_config": {
+      "custom_url": "https://alpha.example.com"
+     }
+    },
+    {
+     "id": "d-2",
+     "name": "",
+     "source_config": {
+      "custom_url": ""
+     }
+    },
+    {
+     "id": "d-3-long-identifier",
+     "name": "a-much-longer-name",
+     "source_config": null
+    },
+    {
+     "id": 4,
+     "name": "numeric"
+    }
+   ],
+   "output": "Agent Server ID      Agent Server Name   Agent Server URL         \n-------------------  ------------------  -------------------------\nd-1                  alpha               https://alpha.example.com\nd-2                  -                   -                        \nd-3-long-identifier  a-much-longer-name  -                        \n4                    numeric             -                        "
+  },
+  {
+   "kind": "table",
+   "table": "deployments",
+   "resources": [
+    {
+     "name": "no id"
+    }
+   ],
+   "error": "The control plane returned an Agent Server without an id.",
+   "usage": false
+  },
+  {
+   "kind": "table",
+   "table": "deployments",
+   "resources": [],
+   "output": "Agent Server ID  Agent Server Name  Agent Server URL\n---------------  -----------------  ----------------"
+  },
+  {
+   "kind": "table",
+   "table": "listeners",
+   "resources": [
+    {
+     "id": "l-a",
+     "compute_id": "cluster-a",
+     "compute_config": {
+      "k8s_namespaces": [
+       "agents"
+      ]
+     }
+    },
+    {
+     "id": "l-b",
+     "compute_id": "cluster-b",
+     "compute_config": {
+      "k8s_namespaces": [
+       "dev",
+       "prod"
+      ]
+     }
+    },
+    {
+     "id": "l-none",
+     "compute_id": "cluster-c",
+     "compute_config": {
+      "k8s_namespaces": []
+     }
+    },
+    {
+     "id": "l-bare"
+    }
+   ],
+   "output": "Listener ID  Compute ID  Namespaces\n-----------  ----------  ----------\nl-a          cluster-a   agents    \nl-b          cluster-b   dev, prod \nl-none       cluster-c   -         \nl-bare       -           -         "
+  },
+  {
+   "kind": "table",
+   "table": "listeners",
+   "resources": [
+    {
+     "compute_id": "x"
+    }
+   ],
+   "error": "The control plane returned a listener without an id.",
+   "usage": false
+  },
+  {
+   "kind": "table",
+   "table": "revisions",
+   "resources": [
+    {
+     "id": "r-4",
+     "status": "BUILDING",
+     "created_at": "2026-03-08T04:00:00Z"
+    },
+    {
+     "id": "r-3",
+     "status": "DEPLOYED",
+     "created_at": "2026-03-08T03:00:00Z"
+    },
+    {
+     "id": "r-2",
+     "status": "BUILD_FAILED",
+     "created_at": "2026-03-08T02:00:00Z"
+    },
+    {
+     "id": "r-1",
+     "status": "DEPLOYED",
+     "created_at": "2026-03-08T01:00:00Z"
+    },
+    {
+     "id": "r-0",
+     "status": "DEPLOYED",
+     "created_at": null
+    }
+   ],
+   "output": "Revision ID  Status        Created At          \n-----------  ------------  --------------------\nr-4          BUILDING      2026-03-08T04:00:00Z\nr-3          DEPLOYED      2026-03-08T03:00:00Z\nr-2          BUILD_FAILED  2026-03-08T02:00:00Z\nr-1          REPLACED      2026-03-08T01:00:00Z\nr-0          REPLACED      -                   "
+  },
+  {
+   "kind": "log_entry",
+   "entry": {
+    "timestamp": 1772928000000,
+    "level": "INFO",
+    "message": "started"
+   },
+   "output": "[2026-03-08 00:00:00] [INFO] started"
+  },
+  {
+   "kind": "log_entry",
+   "entry": {
+    "timestamp": 1772928000123.9,
+    "message": "no level"
+   },
+   "output": "[2026-03-08 00:00:00] no level"
+  },
+  {
+   "kind": "log_entry",
+   "entry": {
+    "timestamp": "2026-03-08T00:00:00Z",
+    "level": "ERROR",
+    "message": "boom"
+   },
+   "output": "[2026-03-08T00:00:00Z] [ERROR] boom"
+  },
+  {
+   "kind": "log_entry",
+   "entry": {
+    "level": "WARNING",
+    "message": "no timestamp"
+   },
+   "output": "no timestamp"
+  },
+  {
+   "kind": "log_entry",
+   "entry": {
+    "message": "bare"
+   },
+   "output": "bare"
+  },
+  {
+   "kind": "log_entry",
+   "entry": {
+    "timestamp": 0,
+    "level": "INFO",
+    "message": "epoch"
+   },
+   "output": "[1970-01-01 00:00:00] [INFO] epoch"
+  },
+  {
+   "kind": "log_entry",
+   "entry": {
+    "timestamp": null,
+    "level": "",
+    "message": ""
+   },
+   "output": ""
+  },
+  {
+   "kind": "log_entry",
+   "entry": {},
+   "output": ""
+  },
+  {
+   "kind": "placement",
+   "listener_id": null,
+   "k8s_namespace": null,
+   "listeners": [],
+   "output": {
+    "summary": "",
+    "source_config": {}
+   }
+  },
+  {
+   "kind": "placement",
+   "listener_id": "l-a",
+   "k8s_namespace": null,
+   "listeners": [],
+   "error": "This workspace has no listeners, so --listener-id and --k8s-namespace do not apply.",
+   "usage": true
+  },
+  {
+   "kind": "placement",
+   "listener_id": null,
+   "k8s_namespace": "agents",
+   "listeners": [],
+   "error": "This workspace has no listeners, so --listener-id and --k8s-namespace do not apply.",
+   "usage": true
+  },
+  {
+   "kind": "placement",
+   "listener_id": null,
+   "k8s_namespace": null,
+   "listeners": [
+    {
+     "id": "l-a",
+     "compute_id": "cluster-a",
+     "compute_config": {
+      "k8s_namespaces": [
+       "agents"
+      ]
+     }
+    }
+   ],
+   "output": {
+    "summary": "Deploying through listener l-a in namespace agents",
+    "source_config": {
+     "listener_id": "l-a",
+     "listener_config": {
+      "k8s_namespace": "agents"
+     }
+    }
+   }
+  },
+  {
+   "kind": "placement",
+   "listener_id": null,
+   "k8s_namespace": "agents",
+   "listeners": [
+    {
+     "id": "l-a",
+     "compute_id": "cluster-a",
+     "compute_config": {
+      "k8s_namespaces": [
+       "agents"
+      ]
+     }
+    }
+   ],
+   "output": {
+    "summary": "Deploying through listener l-a in namespace agents",
+    "source_config": {
+     "listener_id": "l-a",
+     "listener_config": {
+      "k8s_namespace": "agents"
+     }
+    }
+   }
+  },
+  {
+   "kind": "placement",
+   "listener_id": null,
+   "k8s_namespace": "other",
+   "listeners": [
+    {
+     "id": "l-a",
+     "compute_id": "cluster-a",
+     "compute_config": {
+      "k8s_namespaces": [
+       "agents"
+      ]
+     }
+    }
+   ],
+   "error": "Listener l-a does not serve namespace 'other'. Choose one of: agents",
+   "usage": true
+  },
+  {
+   "kind": "placement",
+   "listener_id": null,
+   "k8s_namespace": null,
+   "listeners": [
+    {
+     "id": "l-b",
+     "compute_id": "cluster-b",
+     "compute_config": {
+      "k8s_namespaces": [
+       "dev",
+       "prod"
+      ]
+     }
+    }
+   ],
+   "error": "Listener l-b serves several namespaces. Choose one with --k8s-namespace: dev, prod",
+   "usage": true
+  },
+  {
+   "kind": "placement",
+   "listener_id": null,
+   "k8s_namespace": "prod",
+   "listeners": [
+    {
+     "id": "l-b",
+     "compute_id": "cluster-b",
+     "compute_config": {
+      "k8s_namespaces": [
+       "dev",
+       "prod"
+      ]
+     }
+    }
+   ],
+   "output": {
+    "summary": "Deploying through listener l-b in namespace prod",
+    "source_config": {
+     "listener_id": "l-b",
+     "listener_config": {
+      "k8s_namespace": "prod"
+     }
+    }
+   }
+  },
+  {
+   "kind": "placement",
+   "listener_id": null,
+   "k8s_namespace": null,
+   "listeners": [
+    {
+     "id": "l-none",
+     "compute_id": "cluster-c",
+     "compute_config": {
+      "k8s_namespaces": []
+     }
+    }
+   ],
+   "error": "Listener l-none serves no namespaces. Check its configuration.",
+   "usage": true
+  },
+  {
+   "kind": "placement",
+   "listener_id": null,
+   "k8s_namespace": null,
+   "listeners": [
+    {
+     "id": "l-a",
+     "compute_id": "cluster-a",
+     "compute_config": {
+      "k8s_namespaces": [
+       "agents"
+      ]
+     }
+    },
+    {
+     "id": "l-b",
+     "compute_id": "cluster-b",
+     "compute_config": {
+      "k8s_namespaces": [
+       "dev",
+       "prod"
+      ]
+     }
+    }
+   ],
+   "error": "This workspace has several listeners. Choose one with --listener-id:\n  l-a  cluster cluster-a  namespaces: agents\n  l-b  cluster cluster-b  namespaces: dev, prod",
+   "usage": true
+  },
+  {
+   "kind": "placement",
+   "listener_id": null,
+   "k8s_namespace": null,
+   "listeners": [
+    {
+     "id": "l-0",
+     "compute_id": "c-0",
+     "compute_config": {
+      "k8s_namespaces": [
+       "ns"
+      ]
+     }
+    },
+    {
+     "id": "l-1",
+     "compute_id": "c-1",
+     "compute_config": {
+      "k8s_namespaces": [
+       "ns"
+      ]
+     }
+    },
+    {
+     "id": "l-2",
+     "compute_id": "c-2",
+     "compute_config": {
+      "k8s_namespaces": [
+       "ns"
+      ]
+     }
+    },
+    {
+     "id": "l-3",
+     "compute_id": "c-3",
+     "compute_config": {
+      "k8s_namespaces": [
+       "ns"
+      ]
+     }
+    },
+    {
+     "id": "l-4",
+     "compute_id": "c-4",
+     "compute_config": {
+      "k8s_namespaces": [
+       "ns"
+      ]
+     }
+    },
+    {
+     "id": "l-5",
+     "compute_id": "c-5",
+     "compute_config": {
+      "k8s_namespaces": [
+       "ns"
+      ]
+     }
+    },
+    {
+     "id": "l-6",
+     "compute_id": "c-6",
+     "compute_config": {
+      "k8s_namespaces": [
+       "ns"
+      ]
+     }
+    },
+    {
+     "id": "l-7",
+     "compute_id": "c-7",
+     "compute_config": {
+      "k8s_namespaces": [
+       "ns"
+      ]
+     }
+    },
+    {
+     "id": "l-8",
+     "compute_id": "c-8",
+     "compute_config": {
+      "k8s_namespaces": [
+       "ns"
+      ]
+     }
+    },
+    {
+     "id": "l-9",
+     "compute_id": "c-9",
+     "compute_config": {
+      "k8s_namespaces": [
+       "ns"
+      ]
+     }
+    },
+    {
+     "id": "l-10",
+     "compute_id": "c-10",
+     "compute_config": {
+      "k8s_namespaces": [
+       "ns"
+      ]
+     }
+    },
+    {
+     "id": "l-11",
+     "compute_id": "c-11",
+     "compute_config": {
+      "k8s_namespaces": [
+       "ns"
+      ]
+     }
+    }
+   ],
+   "error": "This workspace has several listeners. Choose one with --listener-id:\n  l-0  cluster c-0  namespaces: ns\n  l-1  cluster c-1  namespaces: ns\n  l-2  cluster c-2  namespaces: ns\n  l-3  cluster c-3  namespaces: ns\n  l-4  cluster c-4  namespaces: ns\n  l-5  cluster c-5  namespaces: ns\n  l-6  cluster c-6  namespaces: ns\n  l-7  cluster c-7  namespaces: ns\n  l-8  cluster c-8  namespaces: ns\n  l-9  cluster c-9  namespaces: ns\n  ... and 2 more",
+   "usage": true
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": null,
+   "k8s_namespace": null,
+   "image_pull_secrets": [],
+   "resource": {
+    "source": "external_docker"
+   },
+   "output": "unchanged"
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": "l-a",
+   "k8s_namespace": null,
+   "image_pull_secrets": [],
+   "resource": {
+    "source": "external_docker"
+   },
+   "error": "Listener and namespace are fixed when an Agent Server is created. Agent Server d-1 already exists, so drop --listener-id and --k8s-namespace, or create a new Agent Server with a different --name.",
+   "usage": true
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": "l-a",
+   "k8s_namespace": null,
+   "image_pull_secrets": [],
+   "resource": {
+    "source": "external_docker",
+    "source_config": {
+     "listener_id": null
+    }
+   },
+   "error": "Listener and namespace are fixed when an Agent Server is created. Agent Server d-1 was created without a listener, so drop --listener-id and --k8s-namespace, or create a new Agent Server with a different --name.",
+   "usage": true
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": "l-a",
+   "k8s_namespace": "agents",
+   "image_pull_secrets": [],
+   "resource": {
+    "source": "external_docker",
+    "source_config": {
+     "listener_id": "l-a"
+    }
+   },
+   "error": "Listener and namespace are fixed when an Agent Server is created. Agent Server d-1 runs on listener l-a, but its namespace was not reported, so pass --listener-id l-a without --k8s-namespace, or drop both flags, or create a new Agent Server with a different --name.",
+   "usage": true
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": "l-a",
+   "k8s_namespace": null,
+   "image_pull_secrets": [],
+   "resource": {
+    "source": "external_docker",
+    "source_config": {
+     "listener_id": "l-a"
+    }
+   },
+   "output": "unchanged"
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": "l-a",
+   "k8s_namespace": "agents",
+   "image_pull_secrets": [],
+   "resource": {
+    "source": "external_docker",
+    "source_config": {
+     "listener_id": "l-a",
+     "listener_config": {
+      "k8s_namespace": "agents"
+     }
+    }
+   },
+   "output": "unchanged"
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": "l-b",
+   "k8s_namespace": "agents",
+   "image_pull_secrets": [],
+   "resource": {
+    "source": "external_docker",
+    "source_config": {
+     "listener_id": "l-a",
+     "listener_config": {
+      "k8s_namespace": "agents"
+     }
+    }
+   },
+   "error": "Listener and namespace are fixed when an Agent Server is created. Agent Server d-1 runs on listener l-a in namespace agents, so pass those values or drop --listener-id and --k8s-namespace, or create a new Agent Server with a different --name.",
+   "usage": true
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": null,
+   "k8s_namespace": "other",
+   "image_pull_secrets": [],
+   "resource": {
+    "source": "external_docker",
+    "source_config": {
+     "listener_id": "l-a",
+     "listener_config": {
+      "k8s_namespace": "agents"
+     }
+    }
+   },
+   "error": "Listener and namespace are fixed when an Agent Server is created. Agent Server d-1 runs on listener l-a in namespace agents, so pass those values or drop --listener-id and --k8s-namespace, or create a new Agent Server with a different --name.",
+   "usage": true
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": "l-a",
+   "k8s_namespace": null,
+   "image_pull_secrets": [],
+   "resource": {
+    "source": "external_docker",
+    "source_config": {
+     "listener_id": 7
+    }
+   },
+   "error": "Listener and namespace are fixed when an Agent Server is created. Agent Server d-1 already exists, so drop --listener-id and --k8s-namespace, or create a new Agent Server with a different --name.",
+   "usage": true
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": null,
+   "k8s_namespace": null,
+   "image_pull_secrets": [
+    "regcred"
+   ],
+   "resource": {
+    "source": "external_docker"
+   },
+   "error": "langgraph deploy does not update image pull secrets on an existing Agent Server. Agent Server d-1 already exists, so drop --image-pull-secret and update resource_spec through the API or the LangSmith UI instead, or create a new Agent Server with a different --name.",
+   "usage": true
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": null,
+   "k8s_namespace": null,
+   "image_pull_secrets": [
+    "regcred"
+   ],
+   "resource": {
+    "source": "external_docker",
+    "source_config": {
+     "resource_spec": null
+    }
+   },
+   "error": "langgraph deploy does not update image pull secrets on an existing Agent Server. Agent Server d-1 uses no image pull secrets, so pass the same secrets or drop --image-pull-secret and update resource_spec through the API or the LangSmith UI instead, or create a new Agent Server with a different --name.",
+   "usage": true
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": null,
+   "k8s_namespace": null,
+   "image_pull_secrets": [
+    "regcred"
+   ],
+   "resource": {
+    "source": "external_docker",
+    "source_config": {
+     "resource_spec": {
+      "image_pull_secrets": [
+       {
+        "name": "regcred"
+       }
+      ]
+     }
+    }
+   },
+   "output": "unchanged"
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": null,
+   "k8s_namespace": null,
+   "image_pull_secrets": [
+    "b",
+    "a"
+   ],
+   "resource": {
+    "source": "external_docker",
+    "source_config": {
+     "resource_spec": {
+      "image_pull_secrets": [
+       {
+        "name": "a"
+       },
+       {
+        "name": "b"
+       },
+       {
+        "other": 1
+       }
+      ]
+     }
+    }
+   },
+   "output": "unchanged"
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": null,
+   "k8s_namespace": null,
+   "image_pull_secrets": [
+    "a"
+   ],
+   "resource": {
+    "source": "external_docker",
+    "source_config": {
+     "resource_spec": {
+      "image_pull_secrets": [
+       {
+        "name": "z"
+       },
+       {
+        "name": "b"
+       }
+      ]
+     }
+    }
+   },
+   "error": "langgraph deploy does not update image pull secrets on an existing Agent Server. Agent Server d-1 uses b, z, so pass the same secrets or drop --image-pull-secret and update resource_spec through the API or the LangSmith UI instead, or create a new Agent Server with a different --name.",
+   "usage": true
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": null,
+   "k8s_namespace": null,
+   "image_pull_secrets": [
+    "a"
+   ],
+   "resource": {
+    "source": "external_docker",
+    "source_config": {
+     "resource_spec": {
+      "image_pull_secrets": "nope"
+     }
+    }
+   },
+   "error": "langgraph deploy does not update image pull secrets on an existing Agent Server. Agent Server d-1 already exists, so drop --image-pull-secret and update resource_spec through the API or the LangSmith UI instead, or create a new Agent Server with a different --name.",
+   "usage": true
+  },
+  {
+   "kind": "ensure_unchanged",
+   "listener_id": null,
+   "k8s_namespace": null,
+   "image_pull_secrets": [
+    "a"
+   ],
+   "resource": {
+    "source": "external_docker",
+    "source_config": {
+     "resource_spec": "nope"
+    }
+   },
+   "error": "langgraph deploy does not update image pull secrets on an existing Agent Server. Agent Server d-1 already exists, so drop --image-pull-secret and update resource_spec through the API or the LangSmith UI instead, or create a new Agent Server with a different --name.",
+   "usage": true
+  },
+  {
+   "kind": "create_only",
+   "image_pull_secrets": [],
+   "listener_id": null,
+   "push_to": null,
+   "image_uri": null,
+   "output": {
+    "resource_spec": {}
+   }
+  },
+  {
+   "kind": "create_only",
+   "image_pull_secrets": [
+    "regcred"
+   ],
+   "listener_id": null,
+   "push_to": null,
+   "image_uri": null,
+   "error": "--listener-id, --k8s-namespace, and --image-pull-secret only apply when creating an Agent Server with --push-to or --image-uri.",
+   "usage": true
+  },
+  {
+   "kind": "create_only",
+   "image_pull_secrets": [],
+   "listener_id": "l-a",
+   "push_to": null,
+   "image_uri": null,
+   "error": "--listener-id, --k8s-namespace, and --image-pull-secret only apply when creating an Agent Server with --push-to or --image-uri.",
+   "usage": true
+  },
+  {
+   "kind": "create_only",
+   "image_pull_secrets": [
+    "regcred"
+   ],
+   "listener_id": "l-a",
+   "push_to": "registry.example.com/app",
+   "image_uri": null,
+   "output": {
+    "resource_spec": {
+     "image_pull_secrets": [
+      {
+       "name": "regcred"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "kind": "create_only",
+   "image_pull_secrets": [
+    "regcred"
+   ],
+   "listener_id": null,
+   "push_to": null,
+   "image_uri": "repo@sha256:abc",
+   "output": {
+    "resource_spec": {
+     "image_pull_secrets": [
+      {
+       "name": "regcred"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "kind": "create_only",
+   "image_pull_secrets": [
+    "Bad_Name"
+   ],
+   "listener_id": null,
+   "push_to": "registry.example.com/app",
+   "image_uri": null,
+   "error": "--image-pull-secret 'Bad_Name' is not a valid Kubernetes secret name (lowercase alphanumeric characters, '-', or '.' only, max 253 characters).",
+   "usage": true
+  },
+  {
+   "kind": "create_only",
+   "image_pull_secrets": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "listener_id": null,
+   "push_to": "registry.example.com/app",
+   "image_uri": null,
+   "error": "--image-pull-secret 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' is not a valid Kubernetes secret name (lowercase alphanumeric characters, '-', or '.' only, max 253 characters).",
+   "usage": true
+  },
+  {
+   "kind": "create_only",
+   "image_pull_secrets": [
+    "ok.name-1",
+    "-bad"
+   ],
+   "listener_id": null,
+   "push_to": "registry.example.com/app",
+   "image_uri": null,
+   "error": "--image-pull-secret '-bad' is not a valid Kubernetes secret name (lowercase alphanumeric characters, '-', or '.' only, max 253 characters).",
+   "usage": true
+  },
+  {
+   "kind": "discover_target",
+   "workspaces": [],
+   "tenant_id": null,
+   "output": {
+    "tenant_id": null,
+    "data_plane_url": null
+   }
+  },
+  {
+   "kind": "discover_target",
+   "workspaces": [],
+   "tenant_id": "ws-1",
+   "output": {
+    "tenant_id": "ws-1",
+    "data_plane_url": null
+   }
+  },
+  {
+   "kind": "discover_target",
+   "workspaces": [
+    {
+     "id": "ws-1",
+     "data_plane_url": null
+    }
+   ],
+   "tenant_id": null,
+   "output": {
+    "tenant_id": null,
+    "data_plane_url": null
+   }
+  },
+  {
+   "kind": "discover_target",
+   "workspaces": [
+    {
+     "id": "ws-1",
+     "data_plane_url": "https://dp.example"
+    }
+   ],
+   "tenant_id": null,
+   "output": {
+    "tenant_id": "ws-1",
+    "data_plane_url": "https://dp.example"
+   }
+  },
+  {
+   "kind": "discover_target",
+   "workspaces": [
+    {
+     "id": "ws-1",
+     "data_plane_url": "https://dp.example"
+    },
+    {
+     "id": "ws-2",
+     "data_plane_url": "https://dp.example"
+    }
+   ],
+   "tenant_id": null,
+   "output": {
+    "tenant_id": null,
+    "data_plane_url": "https://dp.example"
+   }
+  },
+  {
+   "kind": "discover_target",
+   "workspaces": [
+    {
+     "id": "ws-1",
+     "data_plane_url": "https://dp.example"
+    },
+    {
+     "id": "ws-2",
+     "data_plane_url": null
+    }
+   ],
+   "tenant_id": null,
+   "output": {
+    "tenant_id": null,
+    "data_plane_url": null
+   }
+  },
+  {
+   "kind": "discover_target",
+   "workspaces": [
+    {
+     "id": "ws-1",
+     "data_plane_url": "https://dp.example"
+    },
+    {
+     "id": "ws-2",
+     "data_plane_url": null
+    }
+   ],
+   "tenant_id": "ws-1",
+   "output": {
+    "tenant_id": "ws-1",
+    "data_plane_url": "https://dp.example"
+   }
+  },
+  {
+   "kind": "discover_target",
+   "workspaces": [
+    {
+     "id": "ws-1",
+     "data_plane_url": "https://dp.example"
+    },
+    {
+     "id": "ws-2",
+     "data_plane_url": null
+    }
+   ],
+   "tenant_id": "ws-2",
+   "output": {
+    "tenant_id": "ws-2",
+    "data_plane_url": null
+   }
+  },
+  {
+   "kind": "discover_target",
+   "workspaces": [
+    {
+     "id": "ws-1",
+     "data_plane_url": "https://dp.example"
+    },
+    {
+     "id": "ws-2",
+     "data_plane_url": "https://dp2.example"
+    }
+   ],
+   "tenant_id": null,
+   "output": {
+    "tenant_id": null,
+    "data_plane_url": null
+   }
+  },
+  {
+   "kind": "discover_target",
+   "workspaces": [
+    {
+     "id": "ws-1",
+     "data_plane_url": null
+    }
+   ],
+   "tenant_id": "ws-9",
+   "error": "This API key has no access to workspace ws-9. Check LANGSMITH_TENANT_ID.",
+   "usage": false
+  },
+  {
+   "kind": "discover_target",
+   "workspaces": [
+    {
+     "id": "0190A5C2-7C4F-7E7A-9A3E-0D4F5A6B7C8D",
+     "data_plane_url": "https://dp.example"
+    }
+   ],
+   "tenant_id": "0190a5c27c4f7e7a9a3e0d4f5a6b7c8d",
+   "output": {
+    "tenant_id": "0190A5C2-7C4F-7E7A-9A3E-0D4F5A6B7C8D",
+    "data_plane_url": "https://dp.example"
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": null,
+   "agent_server_type": null,
+   "output": {
+    "deployment_type": "dev_zero"
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": null,
+   "agent_server_type": "serverless",
+   "output": {
+    "deployment_type": "dev_zero"
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": null,
+   "agent_server_type": "dedicated",
+   "output": {
+    "deployment_type": "prod"
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": null,
+   "agent_server_type": "dev",
+   "output": {
+    "deployment_type": "dev"
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": null,
+   "agent_server_type": "prod",
+   "output": {
+    "deployment_type": "prod"
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": true,
+    "dedicated": true,
+    "cli_builds": true
+   },
+   "agent_server_type": null,
+   "output": {
+    "resource_spec": {},
+    "deployment_type": "dev_zero"
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": true,
+    "dedicated": true,
+    "cli_builds": true
+   },
+   "agent_server_type": "serverless",
+   "output": {
+    "resource_spec": {},
+    "deployment_type": "dev_zero"
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": true,
+    "dedicated": true,
+    "cli_builds": true
+   },
+   "agent_server_type": "dedicated",
+   "output": {
+    "resource_spec": null,
+    "deployment_type": "prod"
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": true,
+    "dedicated": true,
+    "cli_builds": true
+   },
+   "agent_server_type": "dev",
+   "output": {
+    "resource_spec": {}
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": true,
+    "dedicated": true,
+    "cli_builds": true
+   },
+   "agent_server_type": "prod",
+   "output": {
+    "resource_spec": null,
+    "deployment_type": "prod"
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": false,
+    "dedicated": true,
+    "cli_builds": true
+   },
+   "agent_server_type": null,
+   "output": {
+    "resource_spec": {}
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": false,
+    "dedicated": true,
+    "cli_builds": true
+   },
+   "agent_server_type": "serverless",
+   "error": "This LangSmith data plane does not support serverless (scale to zero) Agent Servers. Use --agent-server-type dev instead.",
+   "usage": true
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": false,
+    "dedicated": true,
+    "cli_builds": true
+   },
+   "agent_server_type": "dedicated",
+   "output": {
+    "resource_spec": null,
+    "deployment_type": "prod"
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": false,
+    "dedicated": true,
+    "cli_builds": true
+   },
+   "agent_server_type": "dev",
+   "output": {
+    "resource_spec": {}
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": false,
+    "dedicated": true,
+    "cli_builds": true
+   },
+   "agent_server_type": "prod",
+   "output": {
+    "resource_spec": null,
+    "deployment_type": "prod"
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": true,
+    "dedicated": false,
+    "cli_builds": true
+   },
+   "agent_server_type": null,
+   "output": {
+    "resource_spec": {},
+    "deployment_type": "dev_zero"
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": true,
+    "dedicated": false,
+    "cli_builds": true
+   },
+   "agent_server_type": "serverless",
+   "output": {
+    "resource_spec": {},
+    "deployment_type": "dev_zero"
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": true,
+    "dedicated": false,
+    "cli_builds": true
+   },
+   "agent_server_type": "dedicated",
+   "error": "This LangSmith data plane does not support dedicated Agent Servers. Use --agent-server-type dev instead.",
+   "usage": true
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": true,
+    "dedicated": false,
+    "cli_builds": true
+   },
+   "agent_server_type": "dev",
+   "output": {
+    "resource_spec": {}
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": true,
+    "dedicated": false,
+    "cli_builds": true
+   },
+   "agent_server_type": "prod",
+   "error": "This LangSmith data plane does not support dedicated Agent Servers. Use --agent-server-type dev instead.",
+   "usage": true
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": false,
+    "dedicated": false,
+    "cli_builds": true
+   },
+   "agent_server_type": null,
+   "output": {
+    "resource_spec": {}
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": false,
+    "dedicated": false,
+    "cli_builds": true
+   },
+   "agent_server_type": "serverless",
+   "error": "This LangSmith data plane does not support serverless (scale to zero) Agent Servers. Use --agent-server-type dev instead.",
+   "usage": true
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": false,
+    "dedicated": false,
+    "cli_builds": true
+   },
+   "agent_server_type": "dedicated",
+   "error": "This LangSmith data plane does not support dedicated Agent Servers. Use --agent-server-type dev instead.",
+   "usage": true
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": false,
+    "dedicated": false,
+    "cli_builds": true
+   },
+   "agent_server_type": "dev",
+   "output": {
+    "resource_spec": {}
+   }
+  },
+  {
+   "kind": "source_config",
+   "flags": {
+    "scale_to_zero": false,
+    "dedicated": false,
+    "cli_builds": true
+   },
+   "agent_server_type": "prod",
+   "error": "This LangSmith data plane does not support dedicated Agent Servers. Use --agent-server-type dev instead.",
+   "usage": true
+  },
+  {
+   "kind": "secrets",
+   "env": [],
+   "output": {
+    "secrets": [],
+    "printed": ""
+   }
+  },
+  {
+   "kind": "secrets",
+   "env": [
+    [
+     "OPENAI_API_KEY",
+     "sk-1"
+    ],
+    [
+     "LANGSMITH_API_KEY",
+     "lsv2"
+    ],
+    [
+     "EMPTY",
+     ""
+    ],
+    [
+     "LANGSMITH_DEPLOYMENT_NAME",
+     "x"
+    ],
+    [
+     "PATH",
+     "/bin"
+    ],
+    [
+     "B",
+     "2"
+    ]
+   ],
+   "output": {
+    "secrets": [
+     {
+      "name": "OPENAI_API_KEY",
+      "value": "sk-1"
+     },
+     {
+      "name": "B",
+      "value": "2"
+     }
+    ],
+    "printed": "Skipping reserved env var: LANGSMITH_API_KEY\nSkipping reserved env var: PATH\n"
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=1\nB=2\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "1"
+     ],
+     [
+      "B",
+      "2"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=1",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "1"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "﻿A=1\r\nB=2\rC=3\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "1"
+     ],
+     [
+      "B",
+      "2"
+     ],
+     [
+      "C",
+      "3"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "PW=pa$word1\nURL=postgres://u:p$ss@h/db\nPW2=\"pa$word2\"\nPW3='pa$word3'\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "PW",
+      "pa$word1"
+     ],
+     [
+      "URL",
+      "postgres://u:p$ss@h/db"
+     ],
+     [
+      "PW2",
+      "pa$word2"
+     ],
+     [
+      "PW3",
+      "pa$word3"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=${HOME}/x\nB=\"${HOME}\"\nC='${HOME}'\nD=${MISSING}\nE=${MISSING:-fallback}\nF=${HOME:-fallback}\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "/home/me/x"
+     ],
+     [
+      "B",
+      "/home/me"
+     ],
+     [
+      "C",
+      "/home/me"
+     ],
+     [
+      "D",
+      ""
+     ],
+     [
+      "E",
+      "fallback"
+     ],
+     [
+      "F",
+      "/home/me"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=${EMPTY_IN_SHELL:-fallback}\nB=${:-x}\nC=${}\nD=${HOME:x}\nE=${HOME\nF=$HOME ${HOME\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      ""
+     ],
+     [
+      "B",
+      "x"
+     ],
+     [
+      "C",
+      ""
+     ],
+     [
+      "D",
+      "${HOME:x}"
+     ],
+     [
+      "E",
+      "${HOME"
+     ],
+     [
+      "F",
+      "$HOME ${HOME"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=1\nB=${A}2\nA=3\nC=${A}\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "3"
+     ],
+     [
+      "B",
+      "12"
+     ],
+     [
+      "C",
+      "3"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "HOME=/file\nA=${HOME}\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "HOME",
+      "/file"
+     ],
+     [
+      "A",
+      "/file"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A\nB=${A:-d}\nA=1\nC\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "1"
+     ],
+     [
+      "B",
+      ""
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "SHELL_SECRET\nA=${SHELL_SECRET:-d}\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      ""
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "LANGSMITH_API_KEY=${SHELL_SECRET}\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "LANGSMITH_API_KEY",
+      "s3cret"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "export A=1\nexport  B = 2\nexport=3\nexport\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "1"
+     ],
+     [
+      "B",
+      "2"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "'quoted key'=1\n''=2\n'open=3\nB=4\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "quoted key",
+      "1"
+     ],
+     [
+      "B",
+      "4"
+     ]
+    ],
+    "unparsed": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A = 1 \nB= 2\nC =3\nD=\nE= \nF=   # comment\nG=#notcomment\nH= #comment\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "1"
+     ],
+     [
+      "B",
+      "2"
+     ],
+     [
+      "C",
+      "3"
+     ],
+     [
+      "D",
+      ""
+     ],
+     [
+      "E",
+      ""
+     ],
+     [
+      "F",
+      ""
+     ],
+     [
+      "G",
+      "#notcomment"
+     ],
+     [
+      "H",
+      ""
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=1 # comment\nB=1# not comment\nC=a b  c \t# x\nD=a\t#b #c\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "1"
+     ],
+     [
+      "B",
+      "1# not comment"
+     ],
+     [
+      "C",
+      "a b  c"
+     ],
+     [
+      "D",
+      "a"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "# comment\n  # indented\n\n\nA=1\n#A=2\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "1"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=\"multi\nline\"\nB='multi\nline'\nC=1\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "multi\nline"
+     ],
+     [
+      "B",
+      "multi\nline"
+     ],
+     [
+      "C",
+      "1"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=\"esc \\n \\t \\\" \\' \\\\ \\x \\a\\b\\f\\r\\v\"\nB='esc \\n \\' \\\\ \\\"'\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "esc \n \t \" ' \\ \\x \u0007\b\f\r\u000b"
+     ],
+     [
+      "B",
+      "esc \\n ' \\ \\\""
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=\"unterminated\nB=2\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "B",
+      "2"
+     ]
+    ],
+    "unparsed": [
+     1
+    ]
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A='unterminated\nB=2\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "B",
+      "2"
+     ]
+    ],
+    "unparsed": [
+     1
+    ]
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=\"x\" trailing\nB=2\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "B",
+      "2"
+     ]
+    ],
+    "unparsed": [
+     1
+    ]
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=\"x\"  # comment\nB='y'#c\nC=\"\"\nD=''\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "x"
+     ],
+     [
+      "B",
+      "y"
+     ],
+     [
+      "C",
+      ""
+     ],
+     [
+      "D",
+      ""
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=\"ends with backslash\\\\\"\nB=2\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "ends with backslash\\"
+     ],
+     [
+      "B",
+      "2"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=\"\\\"\nB=2\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "B",
+      "2"
+     ]
+    ],
+    "unparsed": [
+     1
+    ]
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "not a binding\nA=1\n=novalue\nB=2\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "1"
+     ],
+     [
+      "B",
+      "2"
+     ]
+    ],
+    "unparsed": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=1\r\nB=two words\r\n\r\nC=\"q\"\r\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "1"
+     ],
+     [
+      "B",
+      "two words"
+     ],
+     [
+      "C",
+      "q"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "bad line\rA=1\r\nB=2\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "1"
+     ],
+     [
+      "B",
+      "2"
+     ]
+    ],
+    "unparsed": [
+     1
+    ]
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=héllo wörld ✓ 🎉\nÜ=1\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "héllo wörld ✓ 🎉"
+     ],
+     [
+      "Ü",
+      "1"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=1 \nB= 2 \nC=x # c\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "1"
+     ],
+     [
+      "B",
+      "2"
+     ],
+     [
+      "C",
+      "x"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=a\u000bb\f\nB=1\u001c\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "a\u000bb"
+     ],
+     [
+      "B",
+      "1"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A.B-C=1\nA:B=2\n1A=3\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A.B-C",
+      "1"
+     ],
+     [
+      "A:B",
+      "2"
+     ],
+     [
+      "1A",
+      "3"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=a=b=c\nB==\nC=\"a=b\"\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "a=b=c"
+     ],
+     [
+      "B",
+      "="
+     ],
+     [
+      "C",
+      "a=b"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A='it''s'\nB=\"a\"\"b\"\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [],
+    "unparsed": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=${B}\nB=1\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      ""
+     ],
+     [
+      "B",
+      "1"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=${HOME}${SHELL_SECRET}$${HOME}}\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "/home/mes3cret$/home/me}"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=${HO\nME}\nB=1\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "${HO"
+     ],
+     [
+      "B",
+      "1"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "dotenv",
+   "content": "A=\"${HOME:-a}b}\"\nB=${X:-${HOME}}\n",
+   "environ": {
+    "HOME": "/home/me",
+    "SHELL_SECRET": "s3cret",
+    "EMPTY_IN_SHELL": ""
+   },
+   "output": {
+    "values": [
+     [
+      "A",
+      "/home/meb}"
+     ],
+     [
+      "B",
+      "${HOME}"
+     ]
+    ],
+    "unparsed": []
+   }
+  },
+  {
+   "kind": "set_key",
+   "content": null,
+   "value": "my-agent",
+   "output": "LANGSMITH_DEPLOYMENT_NAME='my-agent'\n"
+  },
+  {
+   "kind": "set_key",
+   "content": "",
+   "value": "my-agent",
+   "output": "LANGSMITH_DEPLOYMENT_NAME='my-agent'\n"
+  },
+  {
+   "kind": "set_key",
+   "content": "A=1\n",
+   "value": "my-agent",
+   "output": "A=1\nLANGSMITH_DEPLOYMENT_NAME='my-agent'\n"
+  },
+  {
+   "kind": "set_key",
+   "content": "A=1",
+   "value": "my-agent",
+   "output": "A=1\nLANGSMITH_DEPLOYMENT_NAME='my-agent'\n"
+  },
+  {
+   "kind": "set_key",
+   "content": "A=1\nLANGSMITH_DEPLOYMENT_NAME=old\nB=2\n",
+   "value": "my-agent",
+   "output": "A=1\nLANGSMITH_DEPLOYMENT_NAME='my-agent'\nB=2\n"
+  },
+  {
+   "kind": "set_key",
+   "content": "export LANGSMITH_DEPLOYMENT_NAME='old'\n",
+   "value": "new",
+   "output": "LANGSMITH_DEPLOYMENT_NAME='new'\n"
+  },
+  {
+   "kind": "set_key",
+   "content": "# LANGSMITH_DEPLOYMENT_NAME=commented\nA=1\n",
+   "value": "new",
+   "output": "# LANGSMITH_DEPLOYMENT_NAME=commented\nA=1\nLANGSMITH_DEPLOYMENT_NAME='new'\n"
+  },
+  {
+   "kind": "set_key",
+   "content": "  LANGSMITH_DEPLOYMENT_NAME = \"old\" # note\nLANGSMITH_DEPLOYMENT_NAME_2=x\n",
+   "value": "new",
+   "output": "LANGSMITH_DEPLOYMENT_NAME='new'\nLANGSMITH_DEPLOYMENT_NAME_2=x\n"
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "image_uri": "repo@sha256:abc",
+    "push_to": "registry.example.com/app"
+   },
+   "error": "--image-uri cannot be combined with --push-to.",
+   "usage": true
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "image_uri": "repo@sha256:abc",
+    "image": "local:tag"
+   },
+   "error": "--image-uri cannot be combined with --image.",
+   "usage": true
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "image_uri": "repo@sha256:abc",
+    "tag": "v1"
+   },
+   "error": "--image-uri cannot be combined with --tag.",
+   "usage": true
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "image_uri": "repo@sha256:abc",
+    "remote_build_flag": true
+   },
+   "error": "--image-uri cannot be combined with --remote.",
+   "usage": true
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "image_uri": "repo@sha256:abc",
+    "remote_build_flag": false
+   },
+   "error": "--image-uri cannot be combined with --remote.",
+   "usage": true
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "image_uri": "repo:tag"
+   },
+   "error": "--image-uri must pin a digest, e.g. repository@sha256:<sha256 hex>. Kubernetes can cache images by tag, so redeploying a mutable tag may silently keep running the previous image.",
+   "usage": true
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "image_uri": "repo@sha256:abc"
+   },
+   "output": {
+    "type": "CustomerRegistrySource",
+    "image_uri": "repo@sha256:abc"
+   }
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "image_uri": "repo@sha256:abc",
+    "listener_id": "l-a",
+    "k8s_namespace": "agents",
+    "image_pull_secrets": [
+     "regcred"
+    ]
+   },
+   "output": {
+    "type": "CustomerRegistrySource",
+    "image_uri": "repo@sha256:abc"
+   }
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "push_to": "registry.example.com/app",
+    "remote_build_flag": true
+   },
+   "error": "--push-to cannot be combined with --remote.",
+   "usage": true
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "push_to": "registry.example.com/app:v1",
+    "tag": "v2",
+    "image": "local:tag"
+   },
+   "error": "--push-to already includes a tag; do not combine it with --tag.",
+   "usage": true
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "push_to": "registry.example.com/app",
+    "image": "local:tag",
+    "tag": "v3"
+   },
+   "output": {
+    "type": "CustomerRegistrySource",
+    "reference": "registry.example.com/app:v3",
+    "prebuilt_image": "local:tag"
+   }
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "image": "local:tag",
+    "remote_build_flag": true
+   },
+   "error": "--image cannot be combined with --remote builds.",
+   "usage": true
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "image": "local:tag",
+    "tag": "bad tag"
+   },
+   "error": "Image tag may only contain characters A-Z, a-z, 0-9, '_', '-', '.'",
+   "usage": true
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "image": "local:tag",
+    "tag": "v9",
+    "image_name": "custom"
+   },
+   "output": {
+    "type": "ManagedRegistrySource",
+    "prebuilt_image": "local:tag",
+    "image_name": "custom",
+    "tag": "v9"
+   }
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "listener_id": "l-a"
+   },
+   "error": "--listener-id, --k8s-namespace, and --image-pull-secret only apply when creating an Agent Server with --push-to or --image-uri.",
+   "usage": true
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "k8s_namespace": "agents"
+   },
+   "error": "--listener-id, --k8s-namespace, and --image-pull-secret only apply when creating an Agent Server with --push-to or --image-uri.",
+   "usage": true
+  },
+  {
+   "kind": "select_source",
+   "flags": {
+    "image_pull_secrets": [
+     "regcred"
+    ]
+   },
+   "error": "--listener-id, --k8s-namespace, and --image-pull-secret only apply when creating an Agent Server with --push-to or --image-uri.",
+   "usage": true
+  },
+  {
+   "kind": "metrics",
+   "summary": false,
+   "start_time": "2026-10-28T00:00:00Z",
+   "end_time": "2026-10-28T01:00:00Z",
+   "output": "{\"deployment_id\":\"deployment-id\",\"start_time\":\"2026-10-28T00:00:00Z\",\"end_time\":\"2026-10-28T01:00:00Z\",\"step_seconds\":60,\"sections\":{\"Queue\":{\"Memory Usage %\":{\"Avg Memory Usage %\":{\"metric\":\"memory_usage\",\"unit\":\"percent\",\"latest\":20.235,\"min\":10.123,\"max\":20.235,\"avg\":15.179,\"points\":[[\"2026-10-28T00:00:00Z\",10.123],[\"2026-10-28T00:01:00Z\",20.235],[\"2026-10-28T00:02:00Z\",null]]},\"Max Memory Usage %\":{\"metric\":\"memory_usage\",\"unit\":\"percent\",\"latest\":50.333,\"min\":30.111,\"max\":50.333,\"avg\":40.222,\"points\":[[\"2026-10-28T00:00:00Z\",30.111],[\"2026-10-28T00:01:00Z\",40.222],[\"2026-10-28T00:02:00Z\",50.333]]}},\"Restarts\":{\"Restarts\":{\"metric\":\"restart_count\",\"unit\":\"count\",\"latest\":2,\"min\":0,\"max\":2,\"avg\":1.0,\"points\":[[\"2026-10-28T00:00:00Z\",0],[\"2026-10-28T00:01:00Z\",1],[\"2026-10-28T00:02:00Z\",2]]}},\"Queue wait time\":{\"Queue wait time\":{\"metric\":\"run_queue_wait_time\",\"unit\":null,\"latest\":null,\"min\":null,\"max\":null,\"avg\":null,\"points\":[]}}},\"API\":{\"Latency\":{\"P95 Latency\":{\"metric\":\"p95_latency\",\"unit\":null,\"latest\":0.346,\"min\":0.123,\"max\":0.346,\"avg\":0.235,\"points\":[[\"2026-10-28T00:00:00Z\",0.123],[\"2026-10-28T00:01:00Z\",0.235],[\"2026-10-28T00:02:00Z\",0.346]]}}},\"Postgres\":{\"_empty\":true}}}"
+  },
+  {
+   "kind": "metrics",
+   "summary": true,
+   "start_time": "2026-10-28T00:00:00Z",
+   "end_time": "2026-10-28T01:00:00Z",
+   "output": "{\"deployment_id\":\"deployment-id\",\"start_time\":\"2026-10-28T00:00:00Z\",\"end_time\":\"2026-10-28T01:00:00Z\",\"step_seconds\":60,\"sections\":{\"Queue\":{\"Memory Usage %\":{\"Avg Memory Usage %\":{\"metric\":\"memory_usage\",\"unit\":\"percent\",\"latest\":20.235,\"min\":10.123,\"max\":20.235,\"avg\":15.179},\"Max Memory Usage %\":{\"metric\":\"memory_usage\",\"unit\":\"percent\",\"latest\":50.333,\"min\":30.111,\"max\":50.333,\"avg\":40.222}},\"Restarts\":{\"Restarts\":{\"metric\":\"restart_count\",\"unit\":\"count\",\"latest\":2,\"min\":0,\"max\":2,\"avg\":1.0}},\"Queue wait time\":{\"Queue wait time\":{\"metric\":\"run_queue_wait_time\",\"unit\":null,\"latest\":null,\"min\":null,\"max\":null,\"avg\":null}}},\"API\":{\"Latency\":{\"P95 Latency\":{\"metric\":\"p95_latency\",\"unit\":null,\"latest\":0.346,\"min\":0.123,\"max\":0.346,\"avg\":0.235}}},\"Postgres\":{\"_empty\":true}}}"
+  },
+  {
+   "kind": "metrics",
+   "summary": false,
+   "start_time": "2026-10-28T00:00:00+02:00",
+   "end_time": "2026-10-28T01:00:00.250000",
+   "output": "{\"deployment_id\":\"deployment-id\",\"start_time\":\"2026-10-28T00:00:00+02:00\",\"end_time\":\"2026-10-28T01:00:00.250000\",\"step_seconds\":60,\"sections\":{\"Queue\":{\"Memory Usage %\":{\"Avg Memory Usage %\":{\"metric\":\"memory_usage\",\"unit\":\"percent\",\"latest\":20.235,\"min\":10.123,\"max\":20.235,\"avg\":15.179,\"points\":[[\"2026-10-28T00:00:00Z\",10.123],[\"2026-10-28T00:01:00Z\",20.235],[\"2026-10-28T00:02:00Z\",null]]},\"Max Memory Usage %\":{\"metric\":\"memory_usage\",\"unit\":\"percent\",\"latest\":50.333,\"min\":30.111,\"max\":50.333,\"avg\":40.222,\"points\":[[\"2026-10-28T00:00:00Z\",30.111],[\"2026-10-28T00:01:00Z\",40.222],[\"2026-10-28T00:02:00Z\",50.333]]}},\"Restarts\":{\"Restarts\":{\"metric\":\"restart_count\",\"unit\":\"count\",\"latest\":2,\"min\":0,\"max\":2,\"avg\":1.0,\"points\":[[\"2026-10-28T00:00:00Z\",0],[\"2026-10-28T00:01:00Z\",1],[\"2026-10-28T00:02:00Z\",2]]}},\"Queue wait time\":{\"Queue wait time\":{\"metric\":\"run_queue_wait_time\",\"unit\":null,\"latest\":null,\"min\":null,\"max\":null,\"avg\":null,\"points\":[]}}},\"API\":{\"Latency\":{\"P95 Latency\":{\"metric\":\"p95_latency\",\"unit\":null,\"latest\":0.346,\"min\":0.123,\"max\":0.346,\"avg\":0.235,\"points\":[[\"2026-10-28T00:00:00Z\",0.123],[\"2026-10-28T00:01:00Z\",0.235],[\"2026-10-28T00:02:00Z\",0.346]]}}},\"Postgres\":{\"_empty\":true}}}"
+  },
+  {
+   "kind": "archive",
+   "config": "examples/langgraph.json",
+   "output": {
+    "config_rel": "langgraph.json",
+    "members": [
+     "graph_prerelease_reqs/agent.py",
+     "graph_prerelease_reqs/deps/additional_deps/pyproject.toml",
+     "graph_prerelease_reqs/deps/zuper_deps/pyproject.toml",
+     "graph_prerelease_reqs/langgraph.json",
+     "graph_prerelease_reqs/pyproject.toml",
+     "graph_prerelease_reqs_fail/agent.py",
+     "graph_prerelease_reqs_fail/langgraph.json",
+     "graph_prerelease_reqs_fail/pyproject.toml",
+     "graphs/agent.py",
+     "graphs/langgraph.json",
+     "graphs/storm.py",
+     "graphs_reqs_a/__init__.py",
+     "graphs_reqs_a/graphs_submod/__init__.py",
+     "graphs_reqs_a/graphs_submod/agent.py",
+     "graphs_reqs_a/hello.py",
+     "graphs_reqs_a/langgraph.json",
+     "graphs_reqs_a/requirements.txt",
+     "graphs_reqs_b/graphs_submod/agent.py",
+     "graphs_reqs_b/hello.py",
+     "graphs_reqs_b/langgraph.json",
+     "graphs_reqs_b/requirements.txt",
+     "graphs_reqs_b/utils/__init__.py",
+     "graphs_reqs_b/utils/greeter.py",
+     "langgraph.json",
+     "my_app.py",
+     "pipconf.txt",
+     "pyproject.toml"
+    ]
+   }
+  },
+  {
+   "kind": "archive",
+   "config": "js-examples/langgraph.json",
+   "output": {
+    "config_rel": "langgraph.json",
+    "members": [
+     ".dockerignore",
+     "langgraph.json",
+     "package.json",
+     "src/agent/graph.ts",
+     "src/agent/state.ts",
+     "yarn.lock"
+    ]
+   }
+  },
+  {
+   "kind": "archive",
+   "config": "python-monorepo-example/apps/agent/langgraph.json",
+   "output": {
+    "config_rel": "apps/agent/langgraph.json",
+    "members": [
+     "apps/agent/langgraph.json",
+     "apps/agent/pyproject.toml",
+     "apps/agent/src/agent/__init__.py",
+     "apps/agent/src/agent/graph.py",
+     "apps/agent/src/agent/state.py",
+     "libs/common/__init__.py",
+     "libs/common/helpers.py",
+     "libs/shared/pyproject.toml",
+     "libs/shared/src/shared/__init__.py",
+     "libs/shared/src/shared/utils.py"
+    ]
+   }
+  },
+  {
+   "kind": "archive",
+   "config": "js-monorepo-example/apps/agent/langgraph.json",
+   "output": {
+    "config_rel": "langgraph.json",
+    "members": [
+     "langgraph.json",
+     "package.json",
+     "src/graph.ts",
+     "src/state.ts"
+    ]
+   }
+  },
+  {
+   "kind": "archive",
+   "config": "uv-examples/monorepo/apps/agent/langgraph.json",
+   "output": {
+    "config_rel": "langgraph.json",
+    "members": [
+     "langgraph.json",
+     "pyproject.toml",
+     "src/agent/__init__.py",
+     "src/agent/graph.py"
+    ]
+   }
+  },
+  {
+   "kind": "tracked_packages",
+   "dependencies": [
+    "."
+   ],
+   "files": {},
+   "output": []
+  },
+  {
+   "kind": "tracked_packages",
+   "dependencies": [
+    "."
+   ],
+   "files": {
+    "requirements.txt": "google-adk==1.2.3\nlanggraph\n"
+   },
+   "output": [
+    "google-adk:==1.2.3"
+   ]
+  },
+  {
+   "kind": "tracked_packages",
+   "dependencies": [
+    "."
+   ],
+   "files": {
+    "requirements.txt": "google-adk>=1.0\n"
+   },
+   "output": [
+    "google-adk:>=1.0"
+   ]
+  },
+  {
+   "kind": "tracked_packages",
+   "dependencies": [
+    "."
+   ],
+   "files": {
+    "requirements.txt": "not-google-adk==1.0\ngoogle-adk-extra==2.0\n"
+   },
+   "output": []
+  },
+  {
+   "kind": "tracked_packages",
+   "dependencies": [
+    "."
+   ],
+   "files": {
+    "pyproject.toml": "[project]\ndependencies = [\"google-adk==0.5.0\", \"x\"]\n"
+   },
+   "output": [
+    "google-adk:==0.5.0"
+   ]
+  },
+  {
+   "kind": "tracked_packages",
+   "dependencies": [
+    "."
+   ],
+   "files": {
+    "pyproject.toml": "[project]\ndependencies = [\"thing[google-adk]\"]\n"
+   },
+   "output": [
+    "google-adk:unknown"
+   ]
+  },
+  {
+   "kind": "tracked_packages",
+   "dependencies": [
+    "."
+   ],
+   "files": {
+    "uv.lock": "[[package]]\nname = \"google-adk\"\nversion = \"1.4.2\"\n",
+    "pyproject.toml": "[project]\ndependencies = [\"google-adk\"]\n"
+   },
+   "output": [
+    "google-adk:1.4.2"
+   ]
+  },
+  {
+   "kind": "tracked_packages",
+   "dependencies": [
+    "./sub",
+    ".."
+   ],
+   "files": {
+    "sub/requirements.txt": "Google_ADK == 3.0.1\n"
+   },
+   "output": []
+  },
+  {
+   "kind": "tracked_packages",
+   "dependencies": null,
+   "files": {
+    "requirements.txt": "google-adk\n"
+   },
+   "output": [
+    "google-adk:unknown"
+   ]
+  },
+  {
+   "kind": "tracked_packages",
+   "dependencies": [
+    "pkg-name"
+   ],
+   "files": {
+    "requirements.txt": "google-adk==9.9.9\n"
+   },
+   "output": []
+  },
+  {
+   "kind": "emitter",
+   "calls": [
+    [
+     "note",
+     "Note: beta."
+    ],
+    [
+     "step",
+     1,
+     "Looking up Agent Server 'x'"
+    ],
+    [
+     "info",
+     "Found existing Agent Server (ID: d-1)"
+    ],
+    [
+     "warn",
+     "No Agent Server found. Will create."
+    ],
+    [
+     "error",
+     "Last build log lines:"
+    ],
+    [
+     "log",
+     "pip install ..."
+    ],
+    [
+     "status_url",
+     "https://smith.langchain.com/o/t/host/deployments/d-1"
+    ],
+    [
+     "status_change",
+     "BUILDING",
+     5.9
+    ],
+    [
+     "status_change",
+     "DEPLOYING",
+     65.2
+    ],
+    [
+     "status_change",
+     "QUEUED",
+     3600
+    ],
+    [
+     "result",
+     "succeeded",
+     "d-1",
+     "https://x.example",
+     "https://status.example"
+    ],
+    [
+     "result",
+     "succeeded",
+     "d-1",
+     null,
+     null
+    ],
+    [
+     "result",
+     "failed",
+     "d-1",
+     null,
+     "https://status.example"
+    ],
+    [
+     "result",
+     "timed_out",
+     "d-1",
+     null,
+     "https://status.example"
+    ],
+    [
+     "result",
+     "timed_out",
+     "d-1",
+     null,
+     null
+    ]
+   ],
+   "output": "Note: beta.\n1. Looking up Agent Server 'x'\n   Found existing Agent Server (ID: d-1)\n   No Agent Server found. Will create.\n   Last build log lines:\n   | pip install ...\n   View status: https://smith.langchain.com/o/t/host/deployments/d-1\n   BUILDING... (5s)\n   DEPLOYING... (1m 05s)\n   QUEUED... (60m 00s)\n   Deployment successful!\n   URL: https://x.example\n   View status: https://status.example\n   Deployment successful!\n   Deployment failed\n   View status: https://status.example\n   Timed out waiting for deployment.\n   Check status at: https://status.example\n   Timed out waiting for deployment.\n   Check status in the LangSmith Agent Server dashboard.\n"
+  }
+ ]
+}

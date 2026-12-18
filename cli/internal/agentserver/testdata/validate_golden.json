@@ -1,0 +1,1014 @@
+{
+ "langgraph_cli_version": "0.5.2",
+ "pypi_versions": [
+  "0.10.0",
+  "0.11.0",
+  "0.11.1",
+  "0.11.2.post1",
+  "0.11.5",
+  "0.11.6rc1",
+  "0.12.0.dev1",
+  "0.12.0.dev2",
+  "0.12.0.dev3",
+  "0.12.0rc1",
+  "0.12.0rc2",
+  "0.13.0.dev1",
+  "0.13.0.dev2",
+  "0.99.0",
+  "1.0.0",
+  "1.1.0rc1",
+  "not-a-version"
+ ],
+ "cases": [
+  {
+   "name": "python minimal",
+   "text": "{\"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "python every key",
+   "text": "{\"python_version\": \"3.12\", \"pip_config_file\": \"pip.conf\", \"pip_installer\": \"uv\", \"image_distro\": \"wolfi\", \"base_image\": \"langchain/langgraph-api\", \"dependencies\": [\".\", \"langchain_openai\"], \"dockerfile_lines\": [\"ARG meow=woof\"], \"graphs\": {\"agent\": {\"path\": \"./agent.py:graph\", \"description\": \"An agent\"}}, \"env\": {\"A\": \"b\"}, \"store\": {\"index\": {\"dims\": 1536, \"embed\": \"openai:text-embedding-3-small\"}, \"ttl\": {\"default_ttl\": 1.5}}, \"auth\": {\"path\": \"./auth.py:auth\"}, \"encryption\": {\"path\": \"./enc.py:enc\"}, \"priority\": {\"path\": \"./priority.py:priority\"}, \"http\": {\"app\": \"./app.py:app\"}, \"webhooks\": {\"env_prefix\": \"LG_\"}, \"checkpointer\": {\"ttl\": {\"default_ttl\": 60}}, \"ui\": {\"agent\": \"./ui.tsx\"}, \"ui_config\": {\"shared\": [\"react\"]}, \"keep_pkg_tools\": [\"pip\", \"wheel\"], \"api_version\": \"0.8\"}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.12\", \"pip_config_file\": \"pip.conf\", \"pip_installer\": \"uv\", \"source\": null, \"base_image\": \"langchain/langgraph-api\", \"image_distro\": \"wolfi\", \"dependencies\": [\".\", \"langchain_openai\"], \"dockerfile_lines\": [\"ARG meow=woof\"], \"graphs\": {\"agent\": {\"path\": \"./agent.py:graph\", \"description\": \"An agent\"}}, \"env\": {\"A\": \"b\"}, \"store\": {\"index\": {\"dims\": 1536, \"embed\": \"openai:text-embedding-3-small\"}, \"ttl\": {\"default_ttl\": 1.5}}, \"auth\": {\"path\": \"./auth.py:auth\"}, \"encryption\": {\"path\": \"./enc.py:enc\"}, \"priority\": {\"path\": \"./priority.py:priority\"}, \"http\": {\"app\": \"./app.py:app\"}, \"webhooks\": {\"env_prefix\": \"LG_\"}, \"checkpointer\": {\"ttl\": {\"default_ttl\": 60}}, \"ui\": {\"agent\": \"./ui.tsx\"}, \"ui_config\": {\"shared\": [\"react\"]}, \"keep_pkg_tools\": [\"pip\", \"wheel\"], \"api_version\": \"0.8\"}"
+  },
+  {
+   "name": "node minimal",
+   "text": "{\"graphs\": {\"agent\": \"./src/agent.ts:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": \"20\", \"python_version\": null, \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./src/agent.ts:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "node and python",
+   "text": "{\"dependencies\": [\".\"], \"graphs\": {\"py\": \"./agent.py:graph\", \"js\": \"./agent.mts:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (2 graphs found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": \"20\", \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"py\": \"./agent.py:graph\", \"js\": \"./agent.mts:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "node graph as object",
+   "text": "{\"graphs\": {\"agent\": {\"path\": \"./src/agent.cjs:graph\"}}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": \"20\", \"python_version\": null, \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [], \"dockerfile_lines\": [], \"graphs\": {\"agent\": {\"path\": \"./src/agent.cjs:graph\"}}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "dotfile is not a node graph",
+   "text": "{\"graphs\": {\"agent\": \".ts:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: No dependencies found in config. Consider using uv-based source management:\n\n  \"source\": {\"kind\": \"uv\", \"root\": \"..\"}\n",
+   "validated": null
+  },
+  {
+   "name": "non-ascii values",
+   "text": "{\"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {\"GREETING\": \"h\\u00e9llo w\\u00f6rld \\u2713 \\ud83c\\udf89\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {\"GREETING\": \"h\\u00e9llo w\\u00f6rld \\u2713 \\ud83c\\udf89\"}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "python_version dash before the dot",
+   "text": "{\"python_version\": \"3-11.1\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid version format: 3-11.1\n",
+   "validated": null
+  },
+  {
+   "name": "python_version distro before the dot",
+   "text": "{\"python_version\": \"3-bookworm.x\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid version format: 3-bookworm.x\n",
+   "validated": null
+  },
+  {
+   "name": "explicit null versions",
+   "text": "{\"python_version\": null, \"node_version\": null, \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": null, \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "internal docker tag",
+   "text": "{\"_INTERNAL_docker_tag\": \"abc\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null, \"_INTERNAL_docker_tag\": \"abc\"}"
+  },
+  {
+   "name": "internal docker tag with api_version",
+   "text": "{\"_INTERNAL_docker_tag\": \"abc\", \"api_version\": \"0.8\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Cannot specify both _INTERNAL_docker_tag and api_version.\n",
+   "validated": null
+  },
+  {
+   "name": "api_version major",
+   "text": "{\"api_version\": \"1\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null, \"api_version\": \"1\"}"
+  },
+  {
+   "name": "api_version patch",
+   "text": "{\"api_version\": \"0.8.1\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null, \"api_version\": \"0.8.1\"}"
+  },
+  {
+   "name": "api_version prerelease",
+   "text": "{\"api_version\": \"0.9.0rc1\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null, \"api_version\": \"0.9.0rc1\"}"
+  },
+  {
+   "name": "api_version dotted prerelease",
+   "text": "{\"api_version\": \"0.11.0.dev5\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null, \"api_version\": \"0.11.0.dev5\"}"
+  },
+  {
+   "name": "api_version with distro suffix",
+   "text": "{\"api_version\": \"0.8-wolfi\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null, \"api_version\": \"0.8-wolfi\"}"
+  },
+  {
+   "name": "api_version compatible range",
+   "text": "{\"api_version\": \"~=0.11.0.dev5\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null, \"api_version\": \"~=0.11.0.dev5\"}"
+  },
+  {
+   "name": "api_version stable floating range",
+   "text": "{\"api_version\": \">~= 0.11.0\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null, \"api_version\": \">~= 0.11.0\"}"
+  },
+  {
+   "name": "api_version unknown operator",
+   "text": "{\"api_version\": \">=0.11.0\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid version format: >=0.11.0.\n\nPin to a minor version, e.g.:\n  \"api_version\": \"0.8\"\n",
+   "validated": null
+  },
+  {
+   "name": "api_version four parts",
+   "text": "{\"api_version\": \"0.8.1.2\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid version format: 0.8.1.2.\n\nPin to a minor version, e.g.:\n  \"api_version\": \"0.8\"\n",
+   "validated": null
+  },
+  {
+   "name": "api_version words",
+   "text": "{\"api_version\": \"latest\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid version format: latest.\n\nPin to a minor version, e.g.:\n  \"api_version\": \"0.8\"\n",
+   "validated": null
+  },
+  {
+   "name": "api_version number",
+   "text": "{\"api_version\": 0.8, \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid version format: 0.8.\n\nPin to a minor version, e.g.:\n  \"api_version\": \"0.8\"\n",
+   "validated": null
+  },
+  {
+   "name": "node_version too old",
+   "text": "{\"node_version\": \"18\", \"graphs\": {\"agent\": \"./agent.ts:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Node.js version 18 is not supported. Minimum required version is 20.\n\nSet node_version to 20 or higher:\n  \"node_version\": \"20\"\n",
+   "validated": null
+  },
+  {
+   "name": "node_version with minor",
+   "text": "{\"node_version\": \"20.1\", \"graphs\": {\"agent\": \"./agent.ts:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid Node.js version format: 20.1. Use major version only (e.g., '20').\n",
+   "validated": null
+  },
+  {
+   "name": "node_version words",
+   "text": "{\"node_version\": \"lts\", \"graphs\": {\"agent\": \"./agent.ts:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid Node.js version format: lts. Use major version only (e.g., '20').\n",
+   "validated": null
+  },
+  {
+   "name": "node_version newer",
+   "text": "{\"node_version\": \"22\", \"graphs\": {\"agent\": \"./agent.ts:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": \"22\", \"python_version\": null, \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.ts:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "node_version padded",
+   "text": "{\"node_version\": \" 2_2 \", \"graphs\": {\"agent\": \"./agent.ts:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": \" 2_2 \", \"python_version\": null, \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.ts:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "node_version negative",
+   "text": "{\"node_version\": \"-5\", \"graphs\": {\"agent\": \"./agent.ts:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Node.js version -5 is not supported. Minimum required version is 20.\n\nSet node_version to 20 or higher:\n  \"node_version\": \"20\"\n",
+   "validated": null
+  },
+  {
+   "name": "pip_installer invalid",
+   "text": "{\"pip_installer\": \"poetry\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid pip_installer: 'poetry'. Consider using uv-based source management instead:\n\n  \"source\": {\"kind\": \"uv\", \"root\": \"..\"}\n",
+   "validated": null
+  },
+  {
+   "name": "pip_installer pip",
+   "text": "{\"pip_installer\": \"pip\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"pip\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "git url with credentials",
+   "text": "{\"dependencies\": [\"pkg @ git+https://user:token@github.com/org/repo.git\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Git dependency URLs must not contain credentials or other URL userinfo because generated Dockerfiles and image layers can retain them. Use a credential-free Git URL and provide short-lived credentials through your build environment's secret-backed Git credential helper. Found in: <DIR>/langgraph.json\n",
+   "validated": null
+  },
+  {
+   "name": "git url with credentials uppercase",
+   "text": "{\"dependencies\": [\"GIT+HTTP://token@example.com/repo\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Git dependency URLs must not contain credentials or other URL userinfo because generated Dockerfiles and image layers can retain them. Use a credential-free Git URL and provide short-lived credentials through your build environment's secret-backed Git credential helper. Found in: <DIR>/langgraph.json\n",
+   "validated": null
+  },
+  {
+   "name": "git url without credentials",
+   "text": "{\"dependencies\": [\"pkg @ git+https://github.com/org/repo.git@main\", \"git+ssh://git@github.com/org/repo.git\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\"pkg @ git+https://github.com/org/repo.git@main\", \"git+ssh://git@github.com/org/repo.git\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "source not an object",
+   "text": "{\"source\": \"uv\", \"python_version\": \"3.12\", \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: `source` must be an object, e.g.:\n  \"source\": {\"kind\": \"uv\", \"root\": \"..\"}\n",
+   "validated": null
+  },
+  {
+   "name": "source kind unknown",
+   "text": "{\"source\": {\"kind\": \"poetry\"}, \"python_version\": \"3.12\", \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid source.kind. The only supported value is 'uv':\n  \"source\": {\"kind\": \"uv\", \"root\": \"..\"}\n",
+   "validated": null
+  },
+  {
+   "name": "source kind missing",
+   "text": "{\"source\": {\"root\": \".\"}, \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid source.kind. The only supported value is 'uv':\n  \"source\": {\"kind\": \"uv\", \"root\": \"..\"}\n",
+   "validated": null
+  },
+  {
+   "name": "source uv",
+   "text": "{\"source\": {\"kind\": \"uv\", \"root\": \"..\", \"package\": \"agent\"}, \"python_version\": \"3.12\", \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.12\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": {\"kind\": \"uv\", \"root\": \"..\", \"package\": \"agent\"}, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "source uv default python",
+   "text": "{\"source\": {\"kind\": \"uv\"}, \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": {\"kind\": \"uv\"}, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "source uv every problem",
+   "text": "{\"source\": {\"kind\": \"uv\", \"root\": 3, \"package\": \" \"}, \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.ts:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: source.kind 'uv' requires a different config shape than dependency-based installs:\n  - source.kind 'uv' requires `python_version` — it is a Python-only deployment mode. Node.js-only graphs are not supported.\n  - Remove `dependencies` from your config. With `source.kind = \"uv\"`, all dependencies are read from your pyproject.toml and uv.lock instead.\n  - `source.root` must be a string, got int.\n  - `source.package` must be a non-empty string.\n",
+   "validated": null
+  },
+  {
+   "name": "source uv empty root",
+   "text": "{\"source\": {\"kind\": \"uv\", \"root\": \"  \", \"package\": 4}, \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: source.kind 'uv' requires a different config shape than dependency-based installs:\n  - `source.root` must be a non-empty string. Use `\".\"`.\n  - `source.package` must be a non-empty string.\n",
+   "validated": null
+  },
+  {
+   "name": "python_version with patch",
+   "text": "{\"python_version\": \"3.12.1\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid Python version format: 3.12.1. Use 'major.minor' format — patch version cannot be specified.\n\n  \"python_version\": \"3.12\"\n",
+   "validated": null
+  },
+  {
+   "name": "python_version major only",
+   "text": "{\"python_version\": \"3\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid Python version format: 3. Use 'major.minor' format — patch version cannot be specified.\n\n  \"python_version\": \"3.11\"\n",
+   "validated": null
+  },
+  {
+   "name": "python_version words",
+   "text": "{\"python_version\": \"three.twelve\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid Python version format: three.twelve. Use 'major.minor' format — patch version cannot be specified.\n\n  \"python_version\": \"three.twelve\"\n",
+   "validated": null
+  },
+  {
+   "name": "python_version too old",
+   "text": "{\"python_version\": \"3.10\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Python version 3.10 is not supported. Minimum required version is 3.11.\n\n  \"python_version\": \"3.11\"\n",
+   "validated": null
+  },
+  {
+   "name": "python_version old major",
+   "text": "{\"python_version\": \"2.12\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Python version 2.12 is not supported. Minimum required version is 3.11.\n\n  \"python_version\": \"3.11\"\n",
+   "validated": null
+  },
+  {
+   "name": "python_version bullseye",
+   "text": "{\"python_version\": \"3.12-bullseye\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Bullseye images were deprecated in version 0.4.13. Please use 'bookworm' or 'debian' instead.\n",
+   "validated": null
+  },
+  {
+   "name": "python_version slim",
+   "text": "{\"python_version\": \"3.13-slim\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.13-slim\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "python_version suffix with dot",
+   "text": "{\"python_version\": \"3.12-slim.1\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid Python version format: 3.12-slim.1. Use 'major.minor' format — patch version cannot be specified.\n\n  \"python_version\": \"3.12\"\n",
+   "validated": null
+  },
+  {
+   "name": "no dependencies",
+   "text": "{\"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: No dependencies found in config. Consider using uv-based source management:\n\n  \"source\": {\"kind\": \"uv\", \"root\": \"..\"}\n",
+   "validated": null
+  },
+  {
+   "name": "no graphs",
+   "text": "{\"dependencies\": [\".\"]}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: No graphs found in config. Add at least one graph, e.g.:\n  \"graphs\": {\n    \"agent\": \"./my_agent/graph.py:graph\"\n  }\n",
+   "validated": null
+  },
+  {
+   "name": "empty graphs",
+   "text": "{\"dependencies\": [\".\"], \"graphs\": {}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: No graphs found in config. Add at least one graph, e.g.:\n  \"graphs\": {\n    \"agent\": \"./my_agent/graph.py:graph\"\n  }\n",
+   "validated": null
+  },
+  {
+   "name": "empty config",
+   "text": "{}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: No graphs found in config. Add at least one graph, e.g.:\n  \"graphs\": {\n    \"agent\": \"./my_agent/graph.py:graph\"\n  }\n",
+   "validated": null
+  },
+  {
+   "name": "image_distro bullseye",
+   "text": "{\"image_distro\": \"bullseye\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Bullseye images were deprecated in version 0.4.13. Please use 'bookworm' or 'debian' instead.\n",
+   "validated": null
+  },
+  {
+   "name": "image_distro unknown",
+   "text": "{\"image_distro\": \"alpine\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid image_distro: 'alpine'. Must be one of: 'debian', 'wolfi', 'bookworm'.\n\n  \"image_distro\": \"wolfi\"  (recommended)\n",
+   "validated": null
+  },
+  {
+   "name": "image_distro bookworm",
+   "text": "{\"image_distro\": \"bookworm\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"bookworm\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "image_distro null",
+   "text": "{\"image_distro\": null, \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": null, \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "legacy project_root",
+   "text": "{\"project_root\": \"..\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Top-level `project_root` and `package` are no longer supported. Use `source.root` and `source.package` instead.\n",
+   "validated": null
+  },
+  {
+   "name": "legacy package",
+   "text": "{\"package\": \"agent\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Top-level `project_root` and `package` are no longer supported. Use `source.root` and `source.package` instead.\n",
+   "validated": null
+  },
+  {
+   "name": "auth path without attribute",
+   "text": "{\"auth\": {\"path\": \"./auth.py\"}, \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid auth.path format: './auth.py'. Must be in format './path/to/file.py:attribute_name'\n",
+   "validated": null
+  },
+  {
+   "name": "auth without path",
+   "text": "{\"auth\": {\"disable_studio_auth\": true}, \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": {\"disable_studio_auth\": true}, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "encryption path without attribute",
+   "text": "{\"encryption\": {\"path\": \"./enc.py\"}, \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid encryption.path format: './enc.py'. Must be in format './path/to/file.py:attribute_name'\n",
+   "validated": null
+  },
+  {
+   "name": "priority path without attribute",
+   "text": "{\"priority\": {\"path\": \"./priority.py\"}, \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid priority.path format: './priority.py'. Must be in format './path/to/file.py:attribute_name'\n",
+   "validated": null
+  },
+  {
+   "name": "priority javascript",
+   "text": "{\"priority\": {\"path\": \"./priority.ts:priority\"}, \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: JavaScript priority callbacks are not supported: './priority.ts:priority'. Use a Python file or module instead.\n",
+   "validated": null
+  },
+  {
+   "name": "http app without attribute",
+   "text": "{\"http\": {\"app\": \"it's an app\"}, \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid http.app format: 'it's an app'. Must be in format './path/to/file.py:attribute_name'\n",
+   "validated": null
+  },
+  {
+   "name": "keep_pkg_tools true",
+   "text": "{\"keep_pkg_tools\": true, \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": true}"
+  },
+  {
+   "name": "keep_pkg_tools false",
+   "text": "{\"keep_pkg_tools\": false, \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": false}"
+  },
+  {
+   "name": "keep_pkg_tools unknown tool",
+   "text": "{\"keep_pkg_tools\": [\"pip\", \"poetry\"], \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid keep_pkg_tools: 'poetry'. Must be one of 'pip', 'setuptools', 'wheel'.\n",
+   "validated": null
+  },
+  {
+   "name": "keep_pkg_tools string",
+   "text": "{\"keep_pkg_tools\": \"pip\", \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid keep_pkg_tools: 'pip'. Must be bool or list[str] (with values 'pip', 'setuptools', and/or 'wheel').\n",
+   "validated": null
+  },
+  {
+   "name": "keep_pkg_tools number",
+   "text": "{\"keep_pkg_tools\": 1.5, \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid keep_pkg_tools: '1.5'. Must be bool or list[str] (with values 'pip', 'setuptools', and/or 'wheel').\n",
+   "validated": null
+  },
+  {
+   "name": "unknown keys with suggestions",
+   "text": "{\"dependancies\": [\".\"], \"graph\": {}, \"python-version\": \"3.12\", \"nodeVersion\": \"20\", \"zzz\": 1, \"Env\": {}, \"dockerfile_line\": [], \"ui_confg\": {}, \"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n\n  warning: Unknown key 'Env' — did you mean 'env'?\n  warning: Unknown key 'dependancies' — did you mean 'dependencies'?\n  warning: Unknown key 'dockerfile_line' — did you mean 'dockerfile_lines'?\n  warning: Unknown key 'graph' — did you mean 'graphs'?\n  warning: Unknown key 'nodeVersion' — did you mean 'node_version'?\n  warning: Unknown key 'python-version' — did you mean 'python_version'?\n  warning: Unknown key 'ui_confg' — did you mean 'ui_config'?\n  warning: Unknown key 'zzz' is not a recognized config field.\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "unknown keys with an error",
+   "text": "{\"dependancies\": [\".\"], \"telemetry\": false, \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: No dependencies found in config. Consider using uv-based source management:\n\n  \"source\": {\"kind\": \"uv\", \"root\": \"..\"}\n\n  warning: Unknown key 'dependancies' — did you mean 'dependencies'?\n  warning: Unknown key 'telemetry' is not a recognized config field.\n",
+   "validated": null
+  },
+  {
+   "name": "package.json engines ok",
+   "text": "{\"graphs\": {\"agent\": \"./agent.ts:graph\"}}",
+   "package_json": "{\"name\": \"x\", \"engines\": {\"node\": \"22\"}}",
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": \"20\", \"python_version\": null, \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.ts:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "package.json engines old node",
+   "text": "{\"graphs\": {\"agent\": \"./agent.ts:graph\"}}",
+   "package_json": "{\"engines\": {\"node\": \"18\"}}",
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Node.js version in package.json engines must be >= 20 (major version only), got '18'. Minor/patch versions (like '20.x.y') are not supported to prevent deployment issues when new Node.js versions are released.\n",
+   "validated": null
+  },
+  {
+   "name": "package.json engines range",
+   "text": "{\"graphs\": {\"agent\": \"./agent.ts:graph\"}}",
+   "package_json": "{\"engines\": {\"node\": \">=20.0.0\"}}",
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid Node.js version format: >=20.0.0. Use major version only (e.g., '20').\n",
+   "validated": null
+  },
+  {
+   "name": "package.json other engines",
+   "text": "{\"graphs\": {\"agent\": \"./agent.ts:graph\"}}",
+   "package_json": "{\"engines\": {\"node\": \"20\", \"npm\": \"10\", \"it's\": \"1\"}}",
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Only 'node' engine is supported in package.json engines. Got engines: ['node', 'npm', \"it's\"]\n",
+   "validated": null
+  },
+  {
+   "name": "package.json empty engines",
+   "text": "{\"graphs\": {\"agent\": \"./agent.ts:graph\"}}",
+   "package_json": "{\"engines\": {}}",
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": \"20\", \"python_version\": null, \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.ts:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "package.json not json",
+   "text": "{\"graphs\": {\"agent\": \"./agent.ts:graph\"}}",
+   "package_json": "{not json",
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Invalid package.json found in langgraph config directory <DIR>/package.json: file is not valid JSON\n",
+   "validated": null
+  },
+  {
+   "name": "package.json ignored for python",
+   "text": "{\"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}}",
+   "package_json": "{not json",
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "git url with credentials in file",
+   "text": "{\"dependencies\": [\".\", \"x @ git+https://tok@github.com/o/r\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"extra\": 1}",
+   "package_json": null,
+   "exit_code": 1,
+   "stdout": "",
+   "stderr": "Error: Git dependency URLs must not contain credentials or other URL userinfo because generated Dockerfiles and image layers can retain them. Use a credential-free Git URL and provide short-lived credentials through your build environment's secret-backed Git credential helper. Found in: <DIR>/langgraph.json\n\n  warning: Unknown key 'extra' is not a recognized config field.\n",
+   "validated": null
+  },
+  {
+   "name": "json empty file",
+   "text": "",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Expecting value: line 1 column 1 (char 0)\n",
+   "validated": null
+  },
+  {
+   "name": "json trailing comma object",
+   "text": "{\n  \"graphs\": {\"agent\": \"./agent.py:graph\"},\n}",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Illegal trailing comma before end of object: line 2 column 42 (char 43)\n",
+   "validated": null
+  },
+  {
+   "name": "json trailing comma array",
+   "text": "{\"dependencies\": [\".\",]}",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Illegal trailing comma before end of array: line 1 column 22 (char 21)\n",
+   "validated": null
+  },
+  {
+   "name": "json single quotes",
+   "text": "{'graphs': {}}",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\n",
+   "validated": null
+  },
+  {
+   "name": "json missing colon",
+   "text": "{\"graphs\" {}}",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Expecting ':' delimiter: line 1 column 11 (char 10)\n",
+   "validated": null
+  },
+  {
+   "name": "json missing comma",
+   "text": "{\"a\": 1 \"b\": 2}",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Expecting ',' delimiter: line 1 column 9 (char 8)\n",
+   "validated": null
+  },
+  {
+   "name": "json extra data",
+   "text": "{\"a\": 1}\n{\"b\": 2}",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Extra data: line 2 column 1 (char 9)\n",
+   "validated": null
+  },
+  {
+   "name": "json unterminated string",
+   "text": "{\"a\": \"héllo",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Unterminated string starting at: line 1 column 7 (char 6)\n",
+   "validated": null
+  },
+  {
+   "name": "json control character",
+   "text": "{\"a\": \"line\nbreak\"}",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Invalid control character at: line 1 column 12 (char 11)\n",
+   "validated": null
+  },
+  {
+   "name": "json bad escape",
+   "text": "{\"a\": \"\\x\"}",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Invalid \\escape: line 1 column 8 (char 7)\n",
+   "validated": null
+  },
+  {
+   "name": "json bad unicode escape",
+   "text": "{\"a\": \"\\u12G4\"}",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Invalid \\uXXXX escape: line 1 column 9 (char 8)\n",
+   "validated": null
+  },
+  {
+   "name": "json comment",
+   "text": "{\n  // graphs\n  \"graphs\": {}\n}",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Expecting property name enclosed in double quotes: line 2 column 3 (char 4)\n",
+   "validated": null
+  },
+  {
+   "name": "json unclosed",
+   "text": "{\"graphs\": {\"agent\": \"./agent.py:graph\"}",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Expecting ',' delimiter: line 1 column 41 (char 40)\n",
+   "validated": null
+  },
+  {
+   "name": "json bad number",
+   "text": "{\"a\": 01}",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Expecting ',' delimiter: line 1 column 8 (char 7)\n",
+   "validated": null
+  },
+  {
+   "name": "json after wide characters",
+   "text": "{\"a\": \"🎉🎉\", \"b\": }",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Expecting value: line 1 column 18 (char 17)\n",
+   "validated": null
+  },
+  {
+   "name": "json duplicate keys",
+   "text": "{\"dependencies\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"dependencies\": [\".\"]}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {}, \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "json escapes and numbers",
+   "text": "{\"dependencies\": [\".\"], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {\"A\": \"\\u00e9\\ud83c\\udf89\\n\\t\\\"\\\\\\/\"}, \"store\": {\"n\": [1, -0, 1.0, 1e3, 1.5e-7, 12345678901234567890123, 1E16, 0.0001, 123456789.125, true, false, null]}}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": {\"A\": \"\\u00e9\\ud83c\\udf89\\n\\t\\\"\\\\/\"}, \"store\": {\"n\": [1, 0, 1.0, 1000.0, 1.5e-07, 12345678901234567890123, 1e+16, 0.0001, 123456789.125, true, false, null]}, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "examples/langgraph.json",
+   "text": "{\n  \"pip_config_file\": \"./pipconf.txt\",\n  \"dependencies\": [\n    \"langchain_community\",\n    \"langchain_anthropic\",\n    \"langchain_openai\",\n    \"wikipedia\",\n    \"scikit-learn\",\n    \"./graphs\"\n  ],\n  \"keep_pkg_tools\": false, \n  \"graphs\": {\n    \"agent\": \"./graphs/agent.py:graph\",\n    \"storm\": \"./graphs/storm.py:graph\"\n  },\n  \"env\": \".env\"\n}\n",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (2 graphs found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": \"./pipconf.txt\", \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\"langchain_community\", \"langchain_anthropic\", \"langchain_openai\", \"wikipedia\", \"scikit-learn\", \"./graphs\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./graphs/agent.py:graph\", \"storm\": \"./graphs/storm.py:graph\"}, \"env\": \".env\", \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": false}"
+  },
+  {
+   "name": "examples/graphs/langgraph.json",
+   "text": "{\n  \"$schema\": \"https://langgra.ph/schema.json\",\n  \"python_version\": \"3.12\",\n  \"dependencies\": [\n    \"langchain_community\",\n    \"langchain_anthropic\",\n    \"langchain_openai\",\n    \"wikipedia\",\n    \"scikit-learn\",\n    \".\"\n  ],\n  \"graphs\": {\n    \"agent\": \"./agent.py:graph\",\n    \"storm\": \"./storm.py:graph\"\n  },\n  \"env\": \"../.env\"\n}\n",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (2 graphs found)\n\n  warning: Unknown key '$schema' is not a recognized config field.\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.12\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\"langchain_community\", \"langchain_anthropic\", \"langchain_openai\", \"wikipedia\", \"scikit-learn\", \".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\", \"storm\": \"./storm.py:graph\"}, \"env\": \"../.env\", \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "examples/graphs_reqs_a/langgraph.json",
+   "text": "{\n  \"$schema\": \"https://langgra.ph/schema.json\",\n  \"dependencies\": [\n    \".\"\n  ],\n  \"env\": \"../.env\",\n  \"graphs\": {\n    \"graph\": \"./hello.py:graph\"\n  }\n}\n",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n\n  warning: Unknown key '$schema' is not a recognized config field.\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"graph\": \"./hello.py:graph\"}, \"env\": \"../.env\", \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "examples/graphs_reqs_b/langgraph.json",
+   "text": "{\n  \"$schema\": \"https://langgra.ph/schema.json\",\n  \"dependencies\": [\n    \".\"\n  ],\n  \"env\": \"../.env\",\n  \"graphs\": {\n    \"graph\": \"./hello.py:graph\"\n  }\n}\n",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n\n  warning: Unknown key '$schema' is not a recognized config field.\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"graph\": \"./hello.py:graph\"}, \"env\": \"../.env\", \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "examples/graph_prerelease_reqs/langgraph.json",
+   "text": "{\n    \"python_version\": \"3.12\",\n    \"dependencies\": [\n      \".\",\n      \"./deps/additional_deps\",\n      \"./deps/zuper_deps\"\n    ],\n    \"graphs\": {\n      \"agent\": \"./agent.py:graph\"\n    },\n    \"env\": \"../.env\"\n  }\n  ",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.12\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\", \"./deps/additional_deps\", \"./deps/zuper_deps\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": \"../.env\", \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "examples/graph_prerelease_reqs_fail/langgraph.json",
+   "text": "{\n    \"python_version\": \"3.12\",\n    \"dependencies\": [\n      \".\"\n    ],\n    \"graphs\": {\n      \"agent\": \"./agent.py:graph\"\n    },\n    \"env\": \"../.env\"\n  }\n  ",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.12\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./agent.py:graph\"}, \"env\": \"../.env\", \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "js-examples/langgraph.json",
+   "text": "{\n  \"$schema\": \"https://langgra.ph/schema.json\",\n  \"node_version\": \"20\",\n  \"graphs\": {\n    \"agent\": \"./src/agent/graph.ts:graph\"\n  },\n  \"env\": \".env\",\n  \"dependencies\": [\".\"]\n}\n",
+   "package_json": "{\n  \"name\": \"example-graph\",\n  \"version\": \"0.0.1\",\n  \"description\": \"A starter template for creating a LangGraph workflow.\",\n  \"packageManager\": \"yarn@1.22.22\",\n  \"main\": \"my_app/graph.ts\",\n  \"author\": \"Your Name\",\n  \"license\": \"MIT\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": {\n    \"build\": \"tsc\",\n    \"clean\": \"rm -rf dist\",\n    \"test\": \"node --experimental-vm-modules node_modules/jest/bin/jest.js --testPathPattern=\\\\.test\\\\.ts$ --testPathIgnorePatterns=\\\\.int\\\\.test\\\\.ts$\",\n    \"test:int\": \"node --experimental-vm-modules node_modules/jest/bin/jest.js --testPathPattern=\\\\.int\\\\.test\\\\.ts$\",\n    \"format\": \"prettier --write .\",\n    \"lint\": \"eslint src\",\n    \"format:check\": \"prettier --check .\",\n    \"lint:langgraph-json\": \"node scripts/checkLanggraphPaths.js\",\n    \"lint:all\": \"yarn lint & yarn lint:langgraph-json & yarn format:check\",\n    \"test:all\": \"yarn test && yarn test:int && yarn lint:langgraph\"\n  },\n  \"dependencies\": {\n    \"@langchain/core\": \"^1.5.2\",\n    \"@langchain/langgraph\": \"^1.7.7\"\n  },\n  \"resolutions\": {\n    \"@langchain/langgraph-checkpoint\": \"1.0.4\",\n    \"jest/**/js-yaml\": \"3.15.2\",\n    \"@eslint/eslintrc/js-yaml\": \"4.3.2\",\n    \"**/babel-plugin-istanbul/test-exclude\": \"8.0.0\",\n    \"**/glob/minimatch\": \"11.0.10\",\n    \"**/test-exclude/minimatch\": \"11.0.10\"\n  },\n  \"devDependencies\": {\n    \"@eslint/eslintrc\": \"^3.3.7\",\n    \"@eslint/js\": \"^10.0.1\",\n    \"@tsconfig/recommended\": \"^1.0.14\",\n    \"@types/jest\": \"^30.0.0\",\n    \"@typescript-eslint/eslint-plugin\": \"^8.74.0\",\n    \"@typescript-eslint/parser\": \"^8.74.0\",\n    \"dotenv\": \"^18.0.10\",\n    \"eslint\": \"^10.16.0\",\n    \"eslint-config-prettier\": \"^10.1.9\",\n    \"eslint-plugin-import\": \"^2.32.0\",\n    \"eslint-plugin-no-instanceof\": \"^1.0.1\",\n    \"eslint-plugin-prettier\": \"^5.5.7\",\n    \"jest\": \"^30.5.2\",\n    \"prettier\": \"^3.10.2\",\n    \"ts-jest\": \"^29.4.15\",\n    \"typescript\": \"^7.0.2\"\n  }\n}\n",
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n\n  warning: Unknown key '$schema' is not a recognized config field.\n",
+   "stderr": "",
+   "validated": "{\"node_version\": \"20\", \"python_version\": null, \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./src/agent/graph.ts:graph\"}, \"env\": \".env\", \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "js-monorepo-example/apps/agent/langgraph.json",
+   "text": "{\n  \"node_version\": \"20\",\n  \"graphs\": {\n    \"agent\": \"./src/graph.ts:graph\"\n  },\n  \"env\": \"../../.env\"\n}\n",
+   "package_json": "{\n  \"name\": \"@js-monorepo-example/agent\",\n  \"version\": \"0.0.1\",\n  \"type\": \"module\",\n  \"main\": \"src/graph.ts\",\n  \"scripts\": {\n    \"build\": \"tsc\",\n    \"clean\": \"rm -rf dist\"\n  },\n  \"dependencies\": {\n    \"@js-monorepo-example/shared\": \"*\",\n    \"@langchain/core\": \"^1.5.2\",\n    \"@langchain/langgraph\": \"^1.7.7\"\n  },\n  \"devDependencies\": {\n    \"typescript\": \"^7.0.2\"\n  }\n}\n",
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": \"20\", \"python_version\": null, \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./src/graph.ts:graph\"}, \"env\": \"../../.env\", \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "python-monorepo-example/apps/agent/langgraph.json",
+   "text": "{\n  \"$schema\": \"https://langgra.ph/schema.json\",\n  \"dependencies\": [\".\", \"../../libs/shared\", \"../../libs/common\"],\n  \"graphs\": {\n    \"agent\": \"./src/agent/graph.py:graph\"\n  },\n  \"env\": \".env\"\n}",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n\n  warning: Unknown key '$schema' is not a recognized config field.\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.11\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\".\", \"../../libs/shared\", \"../../libs/common\"], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./src/agent/graph.py:graph\"}, \"env\": \".env\", \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "uv-examples/simple/langgraph.json",
+   "text": "{\n  \"python_version\": \"3.12\",\n  \"graphs\": {\n    \"agent\": \"./src/agent/graph.py:graph\"\n  },\n  \"source\": {\n    \"kind\": \"uv\",\n    \"root\": \".\"\n  },\n  \"env\": \".env\"\n}\n",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.12\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": {\"kind\": \"uv\", \"root\": \".\"}, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./src/agent/graph.py:graph\"}, \"env\": \".env\", \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "uv-examples/monorepo/apps/agent/langgraph.json",
+   "text": "{\n  \"python_version\": \"3.12\",\n  \"graphs\": {\n    \"agent\": \"./src/agent/graph.py:graph\"\n  },\n  \"source\": {\n    \"kind\": \"uv\",\n    \"root\": \"../..\",\n    \"package\": \"agent\"\n  },\n  \"env\": \".env\"\n}\n",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.12\", \"pip_config_file\": null, \"pip_installer\": \"auto\", \"source\": {\"kind\": \"uv\", \"root\": \"../..\", \"package\": \"agent\"}, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [], \"dockerfile_lines\": [], \"graphs\": {\"agent\": \"./src/agent/graph.py:graph\"}, \"env\": \".env\", \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": null, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "tests/unit_tests/test_config.json",
+   "text": "{\n    \"python_version\": \"3.12\",\n    \"pip_config_file\": \"pipconfig.txt\",\n    \"dockerfile_lines\": [\n        \"ARG meow=woof\"\n    ],\n    \"dependencies\": [\n        \"langchain_openai\",\n        \"starlette\",\n        \".\"\n    ],\n    \"graphs\": {\n        \"agent\": \"graphs/agent.py:graph\"\n    },\n    \"env\": \".env\",\n    \"http\": {\n        \"app\": \"../../examples/my_app.py:app\" \n    }\n}\n",
+   "package_json": null,
+   "exit_code": 0,
+   "stdout": "Configuration file <DIR>/langgraph.json is valid. (1 graph found)\n",
+   "stderr": "",
+   "validated": "{\"node_version\": null, \"python_version\": \"3.12\", \"pip_config_file\": \"pipconfig.txt\", \"pip_installer\": \"auto\", \"source\": null, \"base_image\": null, \"image_distro\": \"debian\", \"dependencies\": [\"langchain_openai\", \"starlette\", \".\"], \"dockerfile_lines\": [\"ARG meow=woof\"], \"graphs\": {\"agent\": \"graphs/agent.py:graph\"}, \"env\": \".env\", \"store\": null, \"auth\": null, \"encryption\": null, \"priority\": null, \"http\": {\"app\": \"../../examples/my_app.py:app\"}, \"webhooks\": null, \"checkpointer\": null, \"ui\": null, \"ui_config\": null, \"keep_pkg_tools\": null}"
+  },
+  {
+   "name": "tests/unit_tests/cli/langgraph.json",
+   "text": "",
+   "package_json": null,
+   "exit_code": 2,
+   "stdout": "",
+   "stderr": "Usage: cli validate [OPTIONS]\nTry 'cli validate --help' for help.\n\nError: Invalid JSON in <DIR>/langgraph.json: Expecting value: line 1 column 1 (char 0)\n",
+   "validated": null
+  }
+ ]
+}

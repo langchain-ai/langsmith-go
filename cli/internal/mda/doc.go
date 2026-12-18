@@ -25,11 +25,11 @@
 // A key the person supplied themselves (LANGSMITH_API_KEY in the shell, or
 // --api-key) does go where the env file's LANGSMITH_ENDPOINT says, as it does
 // under the Rust CLI: that is how a self-hosted project is set up. The command
-// names that host on stderr once (warnOwnKeyToFileEndpoint).
+// names that host on stderr once (projectauth.ResolveContext).
 //
 // The profile's workspace_id goes with the profile's credentials or to the
 // profile's installation, and is left out when both the key and the
-// installation are someone else's (profileWorkspaceID).
+// installation are someone else's (projectauth.ProfileWorkspaceID).
 //
 // # dev and prepare
 //
@@ -43,7 +43,7 @@
 // resolved into the staged file and into the project's .env; this package
 // writes it to neither. A profile signed in with `langsmith auth login` has
 // no API key, and its short-lived access token is not handed to the child.
-// The child is given the profile instead (resolveDevProfileHandoff):
+// The child is given the profile instead (projectauth.ResolveProfileHandoff):
 // LANGSMITH_PROFILE, LANGSMITH_CONFIG_FILE when the CLI reads a non-default
 // config file, and the endpoint and workspace by the ResolveHandoff rules, so
 // a managed-deepagents runtime that supports it signs in from the profile

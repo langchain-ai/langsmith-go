@@ -48,6 +48,8 @@ import (
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
+	"github.com/langchain-ai/langsmith-go/cli/internal/hostbackend"
+	"github.com/langchain-ai/langsmith-go/cli/internal/projectauth"
 )
 
 // githubSourcedRepoTag is the Context Hub repo tag marking a deployment whose
@@ -598,14 +600,14 @@ func runPrepareProvision(ctx context.Context, opts PrepareOptions, project *Proj
 // unattended, as the runner, and a profile on the machine is not its identity.
 func resolvePrepareContext(env Env, hostOverride string) (*Context, error) {
 	endpoints := ResolveEndpoints(env, CLIAuth{}, hostOverride)
-	key, ok, err := env.ResolvePreferred(APIKeyEnv, removedAPIKeyEnvs, "", " instead (same value, renamed)")
+	key, ok, err := env.ResolvePreferred(APIKeyEnv, projectauth.RemovedAPIKeyEnvs, "", " instead (same value, renamed)")
 	if err != nil {
 		return nil, err
 	}
 	if !ok {
 		return nil, exitcode.WithCode(fmt.Errorf("%s is required; `mda prepare` never prompts", APIKeyEnv), exitcode.Auth)
 	}
-	workspaceID, err := resolveWorkspaceID(env, CLIAuth{}, "", false, "", "")
+	workspaceID, err := projectauth.ResolveWorkspaceID(env, CLIAuth{}, "", false, "", "")
 	if err != nil {
 		return nil, err
 	}
@@ -732,7 +734,7 @@ func (c *Client) PutManagedDeepAgentArtifacts(ctx context.Context, deploymentID,
 	}
 	path := pathMdaBuildArtifacts(deploymentID, revisionID)
 	ctx = client.WithoutRedirects(ctx)
-	status, body, err := c.sendBody(ctx, c.hostBackendURL, http.MethodPut, path, nil, bytes.NewReader(encoded), requestTimeout, http.Header{buildTokenHeader: {buildToken}})
+	status, body, err := c.SendBody(ctx, c.hostBackendURL, http.MethodPut, path, nil, bytes.NewReader(encoded), requestTimeout, http.Header{buildTokenHeader: {buildToken}})
 	if err != nil {
 		// sendBody names the request; the cause is what went wrong with it.
 		if cause := errors.Unwrap(err); cause != nil {
@@ -741,9 +743,9 @@ func (c *Client) PutManagedDeepAgentArtifacts(ctx context.Context, deploymentID,
 		return nil, fmt.Errorf("build artifact report request failed: %s", redactBuildToken(err.Error(), buildToken))
 	}
 	if status < 200 || status > 299 {
-		return nil, newAPIError(status, body)
+		return nil, hostbackend.NewAPIError(status, body)
 	}
-	return decodeJSONBody(body, path)
+	return hostbackend.DecodeJSONBody(body, path)
 }
 
 // redactBuildToken keeps the build credential out of a transport error, which

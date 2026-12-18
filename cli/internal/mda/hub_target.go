@@ -97,8 +97,8 @@ func agentTarget(name string, environment AgentEnvironment, agentMode bool) (str
 // ListAgentDeployments lists the deployments of one agent environment.
 func (c *Client) ListAgentDeployments(ctx context.Context, agent DeploymentAgent) (any, error) {
 	return c.Request(ctx, c.hostBackendURL, http.MethodGet, pathDeployments, []Param{
-		{"agent_id", agent.AgentID},
-		{"agent_environment", string(agent.Environment)},
+		{Key: "agent_id", Value: agent.AgentID},
+		{Key: "agent_environment", Value: string(agent.Environment)},
 	}, nil)
 }
 

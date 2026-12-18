@@ -16,6 +16,7 @@ import (
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
+	"github.com/langchain-ai/langsmith-go/cli/internal/hostbackend"
 )
 
 // isolateLangSmith keeps the SDK away from the developer's own profile and
@@ -163,7 +164,7 @@ func TestRequestErrors(t *testing.T) {
 	if _, err := c.Request(ctx, stub.URL, http.MethodGet, "/garbage", nil, nil); err == nil || !strings.HasPrefix(err.Error(), "failed to decode response from /garbage") {
 		t.Errorf("garbage body error = %v", err)
 	}
-	if IsRefusal(errors.New("connection reset")) || IsRefusal(newAPIError(502, nil)) {
+	if IsRefusal(errors.New("connection reset")) || IsRefusal(hostbackend.NewAPIError(502, nil)) {
 		t.Error("only a 401 or 403 is a refusal")
 	}
 
@@ -220,23 +221,23 @@ func TestHumanizeErrorBody(t *testing.T) {
 		{`{"detail":42}`, "42"},
 	}
 	for _, tc := range cases {
-		if got, ok := humanizeErrorBody(tc.body); !ok || got != tc.want {
-			t.Errorf("humanizeErrorBody(%s) = %q, %v; want %q", tc.body, got, ok, tc.want)
+		if got, ok := hostbackend.HumanizeErrorBody(tc.body); !ok || got != tc.want {
+			t.Errorf("hostbackend.HumanizeErrorBody(%s) = %q, %v; want %q", tc.body, got, ok, tc.want)
 		}
 	}
 	for _, body := range []string{"not json", "{}"} {
-		if got, ok := humanizeErrorBody(body); ok {
-			t.Errorf("humanizeErrorBody(%q) = %q, want no detail", body, got)
+		if got, ok := hostbackend.HumanizeErrorBody(body); ok {
+			t.Errorf("hostbackend.HumanizeErrorBody(%q) = %q, want no detail", body, got)
 		}
 	}
 }
 
 func TestAPIErrorMessages(t *testing.T) {
-	if got := newAPIError(502, []byte("upstream exploded")).Error(); got != "upstream exploded (HTTP 502)" {
+	if got := hostbackend.NewAPIError(502, []byte("upstream exploded")).Error(); got != "upstream exploded (HTTP 502)" {
 		t.Errorf("unrecognized body = %q", got)
 	}
 	// The status is stated once when there is no detail.
-	if got := newAPIError(403, nil).Error(); got != "the server sent no detail (HTTP 403)" {
+	if got := hostbackend.NewAPIError(403, nil).Error(); got != "the server sent no detail (HTTP 403)" {
 		t.Errorf("empty body = %q", got)
 	}
 }

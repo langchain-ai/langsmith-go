@@ -28,7 +28,7 @@ import (
 // out of the page with FindDeploymentByName rather than assuming a single
 // resource comes back.
 func (c *Client) ListDeployments(ctx context.Context, name string) (any, error) {
-	return c.Request(ctx, c.hostBackendURL, http.MethodGet, pathDeployments, []Param{{"name_contains", name}, {"name", name}}, nil)
+	return c.Request(ctx, c.hostBackendURL, http.MethodGet, pathDeployments, []Param{{Key: "name_contains", Value: name}, {Key: "name", Value: name}}, nil)
 }
 
 // GetDeployment reads one deployment in full.
@@ -111,7 +111,7 @@ func ResolveDeploymentID(ctx context.Context, c *Client, name string) (string, e
 // next deploy of the same name fail with a conflict, so callers tearing a
 // deployment down should pass deleteTracingProject.
 func (c *Client) DeleteDeployment(ctx context.Context, deploymentID string, deleteTracingProject bool) (bool, error) {
-	params := []Param{{"delete_tracing_project", strconv.FormatBool(deleteTracingProject)}}
+	params := []Param{{Key: "delete_tracing_project", Value: strconv.FormatBool(deleteTracingProject)}}
 	_, found, err := c.RequestOptional(ctx, c.hostBackendURL, http.MethodDelete, pathDeployment(deploymentID), params, nil)
 	return found, err
 }
@@ -354,7 +354,7 @@ func (c *Client) UpdateDeploymentExternalImage(ctx context.Context, deploymentID
 
 // ListRevisions lists a deployment's revisions, newest first.
 func (c *Client) ListRevisions(ctx context.Context, deploymentID string, limit uint32) (any, error) {
-	params := []Param{{"limit", strconv.FormatUint(uint64(limit), 10)}}
+	params := []Param{{Key: "limit", Value: strconv.FormatUint(uint64(limit), 10)}}
 	return c.Request(ctx, c.hostBackendURL, http.MethodGet, pathDeploymentRevisions(deploymentID), params, nil)
 }
 

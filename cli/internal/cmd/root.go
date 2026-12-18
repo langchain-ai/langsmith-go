@@ -164,6 +164,7 @@ to use these now):
 	rootCmd.AddCommand(authCommand.Cobra())
 	rootCmd.AddCommand(gatewayCommand.Cobra())
 	rootCmd.AddCommand(newMDACmd())
+	rootCmd.AddCommand(newAgentServerCmd())
 	rootCmd.AddCommand(newProfileCmd())
 	rootCmd.AddCommand(newWorkspaceCmd())
 	rootCmd.AddCommand(newUpdateCmd(rawVersion))

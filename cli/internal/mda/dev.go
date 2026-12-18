@@ -52,6 +52,9 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/procutil"
+	"github.com/langchain-ai/langsmith-go/cli/internal/projectauth"
 )
 
 // depsStamp records the last successful managed-deps install fingerprint
@@ -88,7 +91,7 @@ type DevOptions struct {
 	Terminal *Terminal
 	// profileCredentials is set by applyDevCredentials when the credentials
 	// it exported are a langsmith profile's.
-	profileCredentials *profileCredentialsScope
+	profileCredentials *projectauth.ProfileCredentialsScope
 }
 
 // projectEnv is the env file this run stages.
@@ -131,64 +134,14 @@ const devEnvReloadPickup = "and `mda dev` reloads it on save. Runs fail until th
 // profileEnv and configFileEnv select the langsmith profile, and the config
 // file it is read from, for every LangSmith SDK and for the CLI itself.
 const (
-	profileEnv    = "LANGSMITH_PROFILE"
-	configFileEnv = "LANGSMITH_CONFIG_FILE"
+	profileEnv    = projectauth.ProfileEnv
+	configFileEnv = projectauth.ConfigFileEnv
 )
 
 // devProfileHandoff is what the dev server is given to sign in as an OAuth
-// profile: the profile's name and where it lives, never its tokens. A
-// managed-deepagents runtime that supports it reads the profile under
-// MDA_LOCAL_DEV=1 when it has no API key and refreshes the token itself.
-type devProfileHandoff struct {
-	// Profile is LANGSMITH_PROFILE: the profile the CLI resolved.
-	Profile string
-	// ConfigFile is LANGSMITH_CONFIG_FILE as an absolute path, "" when the CLI
-	// reads the default config file. The server runs in `.mda/dev`, where a
-	// relative path would name another file.
-	ConfigFile string
-	// Endpoint is LANGSMITH_ENDPOINT to set; "" leaves it to the shell, the
-	// env file or the runtime's default.
-	Endpoint string
-	// WorkspaceID is LANGSMITH_WORKSPACE_ID to set; "" leaves it to the shell
-	// or the env file.
-	WorkspaceID string
-}
-
-// resolveDevProfileHandoff is the OAuth profile to hand the dev server, when
-// that profile is the only credential the CLI resolved. skipped names the
-// installation the server would talk to when the profile is withheld because
-// it belongs to another one: an OAuth session is only good for, and only sent
-// to, the installation that issued it, whoever named the other (the env file,
-// the shell or --api-url).
-//
-// The endpoint and workspace follow ResolveHandoff: a value the shell or the
-// env file already supplies is left where the server finds it, and the
-// default endpoint is not exported for a profile without an api_url.
-func resolveDevProfileHandoff(env Env, auth CLIAuth) (handoff devProfileHandoff, skipped string, ok bool) {
-	name := strings.TrimSpace(auth.Profile.ProfileName)
-	if name == "" || strings.TrimSpace(auth.Profile.APIKey) != "" || strings.TrimSpace(auth.APIKeyFlag) != "" {
-		return devProfileHandoff{}, "", false
-	}
-	if _, hasKey := env.Lookup(APIKeyEnv); hasKey {
-		return devProfileHandoff{}, "", false
-	}
-	endpoint, source := resolvePlatformEndpoint(env, auth)
-	chosen, own := endpointsFor(endpoint, ""), endpointsFor(auth.ProfileAPIURL, "")
-	if !sameBaseURL(chosen.HostURL, own.HostURL) || !sameBaseURL(chosen.PlatformAPIURL, own.PlatformAPIURL) {
-		return devProfileHandoff{}, chosen.PlatformAPIURL, false
-	}
-	handoff = devProfileHandoff{Profile: name, WorkspaceID: handoffWorkspaceID(env, auth, "", true, "")}
-	if source != endpointEnvFile && source != endpointDefault {
-		handoff.Endpoint = normalizePlatformAPIURL(endpoint)
-	}
-	if path := env.process(configFileEnv); path != "" {
-		if abs, err := filepath.Abs(path); err == nil {
-			path = abs
-		}
-		handoff.ConfigFile = path
-	}
-	return handoff, "", true
-}
+// profile. A managed-deepagents runtime that supports it reads the profile
+// under MDA_LOCAL_DEV=1 when it has no API key and refreshes the token itself.
+type devProfileHandoff = projectauth.ProfileHandoff
 
 // applyDevCredentials exports the LangSmith settings the langsmith CLI
 // resolved into this process, where the staging below and the dev server read
@@ -200,7 +153,7 @@ func resolveDevProfileHandoff(env Env, auth CLIAuth) (handoff devProfileHandoff,
 // profile's (its stored API key, or the profile itself): once exported they
 // look like the shell's own, so ensureDevSandboxRecipe is given the scope to
 // keep them from a LANGSMITH_SANDBOX_ENDPOINT only the env file chose.
-func applyDevCredentials(out io.Writer, projectEnv string, auth CLIAuth) (*profileCredentialsScope, error) {
+func applyDevCredentials(out io.Writer, projectEnv string, auth CLIAuth) (*projectauth.ProfileCredentialsScope, error) {
 	env := Env{File: ParseEnvFile(projectEnv), Warn: out}
 	handoff, err := ResolveHandoff(env, projectEnv, auth, "", "")
 	if err != nil {
@@ -210,7 +163,7 @@ func applyDevCredentials(out io.Writer, projectEnv string, auth CLIAuth) (*profi
 		fmt.Fprintln(out, handoff.Warning)
 	}
 	// Resolved before anything is exported, from the shell as it was.
-	scope := newProfileCredentialsScope(env, projectEnv, auth, "")
+	scope := projectauth.NewProfileCredentialsScope(env, projectEnv, auth, "")
 	if !handoff.Untouched {
 		if handoff.APIKey == "" || strings.TrimSpace(auth.APIKeyFlag) != "" {
 			// The shell's, the env file's or --api-key's key, not the profile's.
@@ -219,7 +172,7 @@ func applyDevCredentials(out io.Writer, projectEnv string, auth CLIAuth) (*profi
 		return scope, setProcessEnv([][2]string{{APIKeyEnv, handoff.APIKey}, {EndpointEnv, handoff.Endpoint}, {WorkspaceIDEnv, handoff.WorkspaceID}})
 	}
 	needsKey := fmt.Sprintf("tracing, sandboxes, connections and user memory need %s in %s", APIKeyEnv, projectEnv)
-	profile, skipped, ok := resolveDevProfileHandoff(env, auth)
+	profile, skipped, ok := projectauth.ResolveProfileHandoff(env, auth)
 	switch {
 	case ok:
 		if err := setProcessEnv([][2]string{
@@ -370,7 +323,7 @@ func prepareDev(ctx context.Context, installation *Installation, project *Projec
 // RunDev runs the dev command end to end: compile, then launch the dev
 // server. Ctrl-C stops the server and ends the command successfully.
 func RunDev(ctx context.Context, opts DevOptions) error {
-	stopTermination := installTermination()
+	stopTermination := procutil.InstallTermination()
 	defer stopTermination()
 	installation, err := InstallationFromEnv()
 	if err != nil {
@@ -394,7 +347,7 @@ func RunDev(ctx context.Context, opts DevOptions) error {
 
 	interrupt := InstallInterrupt(ctx)
 	defer interrupt.Stop()
-	ctx = interrupt.ctx
+	ctx = interrupt.Context()
 
 	prepared, err := prepareDev(ctx, installation, project, outDir, opts, true, true)
 	if err != nil {
@@ -432,22 +385,22 @@ func RunDev(ctx context.Context, opts DevOptions) error {
 		return err
 	}
 	// Whatever ends the command, the server does not outlive it.
-	defer func() { _, _ = server.child.stop() }()
+	defer func() { _, _ = server.child.Stop() }()
 	var schedules *scheduleSync
 	if !opts.NoSchedules {
 		schedules = newScheduleSync(out, command.LocalAPIURL, outDir, summary.ScheduleCrons)
 	}
 	// Probes of the local server end with the command, not with Ctrl-C alone:
 	// the loop below sees the interrupt through the child.
-	finish := func(outcome childOutcome) error {
-		handOverIfTerminating()
+	finish := func(outcome procutil.Outcome) error {
+		procutil.HandOverIfTerminating()
 		return classifyLangGraphOutcome(outcome, server.stderr)
 	}
 
 	if opts.NoReload {
 		// Nothing rebuilds, so schedules only need provisioning once.
 		for schedules != nil && schedules.isPending() {
-			outcome, err := server.child.poll(interrupt)
+			outcome, err := server.child.Poll(interrupt)
 			if err != nil {
 				return fmt.Errorf("failed to poll langgraph dev process: %w", err)
 			}
@@ -459,7 +412,7 @@ func RunDev(ctx context.Context, opts DevOptions) error {
 			}
 			interrupt.Sleep(devProbeInterval)
 		}
-		outcome, err := server.child.wait(interrupt)
+		outcome, err := server.child.Wait(interrupt)
 		if err != nil {
 			return fmt.Errorf("failed while waiting for langgraph dev: %w", err)
 		}
@@ -491,7 +444,7 @@ func RunDev(ctx context.Context, opts DevOptions) error {
 	session.hubFingerprint = hubInputsFingerprint(project.Root, session.classify)
 
 	for {
-		outcome, err := server.child.poll(interrupt)
+		outcome, err := server.child.Poll(interrupt)
 		if err != nil {
 			return fmt.Errorf("failed to poll langgraph dev process: %w", err)
 		}
@@ -562,7 +515,7 @@ func RunDev(ctx context.Context, opts DevOptions) error {
 			logInfo(out, reason)
 			// The respawn is the response either way, so its parting status is
 			// moot.
-			if _, err := server.child.stop(); err != nil {
+			if _, err := server.child.Stop(); err != nil {
 				return fmt.Errorf("failed to stop langgraph dev: %w", err)
 			}
 			if server, err = spawnLangGraphDev(command, project, outDir, opts); err != nil {
@@ -574,22 +527,22 @@ func RunDev(ctx context.Context, opts DevOptions) error {
 		}
 	}
 	// Watcher disconnect: stop the child tree if it is still running.
-	_, _ = server.child.stop()
+	_, _ = server.child.Stop()
 	return nil
 }
 
 // classifyLangGraphOutcome reads how the server ended. A stop we sent is the
 // user's Ctrl-C. Any status that arrives instead is the server's own verdict,
 // reported as it stands, caused by the end of its stderr.
-func classifyLangGraphOutcome(outcome childOutcome, stderr *stderrTail) error {
-	if outcome.stopped || outcome.state == nil || outcome.state.Success() {
+func classifyLangGraphOutcome(outcome procutil.Outcome, stderr *procutil.StderrTail) error {
+	if outcome.Stopped || outcome.State == nil || outcome.State.Success() {
 		return nil
 	}
 	reason := "langgraph dev was terminated by a signal"
-	if code := outcome.state.ExitCode(); code >= 0 {
+	if code := outcome.State.ExitCode(); code >= 0 {
 		reason = fmt.Sprintf("langgraph dev exited with status %d", code)
 	}
-	return childFailed(stderr.finish(), reason)
+	return childFailed(stderr.Finish(), reason)
 }
 
 // devWatchFeatures is what the last successful build produced that decides
@@ -1103,8 +1056,8 @@ func installDevTypeScriptDeps(ctx context.Context, out io.Writer, outDir string)
 	}
 	const installed = "Installed managed dependencies into .mda/dev"
 	failed := func() { logStepFailed(out, "Could not install managed dependencies") }
-	install := func() (childOutput, error) {
-		output, err := childOutputOf(ctx, outDir, nil, npmProgram(), "install", "--omit=dev")
+	install := func() (procutil.Output, error) {
+		output, err := procutil.OutputOf(ctx, outDir, nil, npmProgram(), "install", "--omit=dev")
 		if err != nil {
 			return output, fmt.Errorf("failed to run npm install in .mda/dev: %w", err)
 		}
@@ -1117,18 +1070,18 @@ func installDevTypeScriptDeps(ctx context.Context, out io.Writer, outDir string)
 		if err != nil {
 			return depsSkippedNoPackage, err
 		}
-		if output.success() {
+		if output.Success() {
 			return stampInstalledDeps(out, outDir, installed, typeScriptDepsFingerprint)
 		}
 		failed()
-		return depsSkippedNoPackage, fmt.Errorf("failed to install managed dependencies in .mda/dev\nnpm install:\n%s", lossyUTF8(output.stderr))
+		return depsSkippedNoPackage, fmt.Errorf("failed to install managed dependencies in .mda/dev\nnpm install:\n%s", lossyUTF8(output.Stderr))
 	}
 
-	ci, err := childOutputOf(ctx, outDir, nil, npmProgram(), "ci", "--omit=dev")
+	ci, err := procutil.OutputOf(ctx, outDir, nil, npmProgram(), "ci", "--omit=dev")
 	if err != nil {
 		return depsSkippedNoPackage, fmt.Errorf("failed to run npm ci in .mda/dev: %w", err)
 	}
-	if ci.success() {
+	if ci.Success() {
 		return stampInstalledDeps(out, outDir, installed, func(string) (string, error) { return fingerprint, nil })
 	}
 	// Fall back when the lockfile is unusable (rare locally after a partial
@@ -1137,13 +1090,13 @@ func installDevTypeScriptDeps(ctx context.Context, out io.Writer, outDir string)
 	if err != nil {
 		return depsSkippedNoPackage, err
 	}
-	if fallback.success() {
+	if fallback.Success() {
 		// Regenerated lockfile — stamp the post-install fingerprint.
 		return stampInstalledDeps(out, outDir, installed, typeScriptDepsFingerprint)
 	}
 	failed()
 	return depsSkippedNoPackage, fmt.Errorf("failed to install managed dependencies in .mda/dev\nnpm ci:\n%s\nnpm install:\n%s",
-		lossyUTF8(ci.stderr), lossyUTF8(fallback.stderr))
+		lossyUTF8(ci.Stderr), lossyUTF8(fallback.Stderr))
 }
 
 // installDevPythonDeps syncs the compiled Python build's dependency stack
@@ -1165,17 +1118,17 @@ func installDevPythonDeps(ctx context.Context, out io.Writer, outDir string) (de
 	if isDirectory(filepath.Join(outDir, ".venv")) && depsStampMatches(outDir, fingerprint) {
 		return depsUpToDate, nil
 	}
-	output, err := childOutputOf(ctx, outDir, nil, "uv", "sync")
+	output, err := procutil.OutputOf(ctx, outDir, nil, "uv", "sync")
 	if err != nil {
 		return depsSkippedNoPackage, fmt.Errorf("failed to run uv sync in .mda/dev: %w", err)
 	}
-	if output.success() {
+	if output.Success() {
 		// The lockfile may be created or updated by the sync — stamp the
 		// post-sync state.
 		return stampInstalledDeps(out, outDir, "Synced Python dependencies into .mda/dev", pythonDepsFingerprint)
 	}
 	logStepFailed(out, "Could not sync Python dependencies")
-	return depsSkippedNoPackage, fmt.Errorf("failed to sync Python dependencies in .mda/dev\n%s", lossyUTF8(output.stderr))
+	return depsSkippedNoPackage, fmt.Errorf("failed to sync Python dependencies in .mda/dev\n%s", lossyUTF8(output.Stderr))
 }
 
 func lossyUTF8(raw []byte) string {

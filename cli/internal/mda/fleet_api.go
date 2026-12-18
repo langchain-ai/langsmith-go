@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
+	"github.com/langchain-ai/langsmith-go/cli/internal/hostbackend"
 )
 
 // mcpProtocolVersion is the MCP revision of the `initialize` request for
@@ -50,7 +51,7 @@ func pathFleetAccessProfile(profileID string) string {
 // whatever its status. Unlike send it keeps the response headers and writes
 // the query in the order given.
 func (c *Client) fleetSend(ctx context.Context, baseURL, method, path string, params []Param, body []byte, headers http.Header) (int, http.Header, []byte, error) {
-	origin, prefix, err := splitBaseURL(baseURL)
+	origin, prefix, err := hostbackend.SplitBaseURL(baseURL)
 	if err != nil {
 		return 0, nil, nil, fmt.Errorf("%s %s request failed: %w", method, path, err)
 	}
@@ -67,9 +68,9 @@ func (c *Client) fleetSend(ctx context.Context, baseURL, method, path string, pa
 	var responseHeaders http.Header
 	var responseBody []byte
 	if body == nil {
-		status, _, responseHeaders, responseBody, err = c.origin(origin).RawDo(ctx, method, target, nil, headers)
+		status, _, responseHeaders, responseBody, err = c.Origin(origin).RawDo(ctx, method, target, nil, headers)
 	} else {
-		status, _, responseHeaders, responseBody, err = c.origin(origin).RawDo(ctx, method, target, bytes.NewReader(body), headers)
+		status, _, responseHeaders, responseBody, err = c.Origin(origin).RawDo(ctx, method, target, bytes.NewReader(body), headers)
 	}
 	if err != nil {
 		return 0, nil, nil, fmt.Errorf("%s %s request failed: %w", method, path, err)
@@ -89,7 +90,7 @@ func (c *Client) fleetGet(ctx context.Context, path string, params []Param) (any
 		return nil, err
 	}
 	if status < 200 || status > 299 {
-		return nil, newAPIError(status, body)
+		return nil, hostbackend.NewAPIError(status, body)
 	}
 	return decodeOrderedJSONBody(body, path)
 }
@@ -115,7 +116,7 @@ func (c *Client) FleetAgent(ctx context.Context, agentID string) (any, bool, err
 	if err != nil {
 		return nil, false, err
 	}
-	status, headers, body, err := c.fleetSend(ctx, base, http.MethodGet, path, []Param{{"include", "files"}}, nil,
+	status, headers, body, err := c.fleetSend(ctx, base, http.MethodGet, path, []Param{{Key: "include", Value: "files"}}, nil,
 		http.Header{"Accept": {"application/json"}, fleetBetaHeader: {fleetBetaValue}})
 	if err != nil {
 		return nil, false, err
@@ -129,7 +130,7 @@ func (c *Client) FleetAgent(ctx context.Context, agentID string) (any, bool, err
 		}
 	}
 	if status < 200 || status > 299 {
-		return nil, false, newAPIError(status, body)
+		return nil, false, hostbackend.NewAPIError(status, body)
 	}
 	agent, err := decodeOrderedJSONBody(body, path)
 	return agent, betaConfirmed, err
@@ -310,7 +311,7 @@ func (c *Client) mcpCall(ctx context.Context, serverURL, session string, body []
 	}
 	assigned := responseHeaders.Get(mcpSessionHeader)
 	if status < 200 || status > 299 {
-		return nil, "", newAPIError(status, responseBody)
+		return nil, "", hostbackend.NewAPIError(status, responseBody)
 	}
 	text := string(responseBody)
 	if strings.TrimSpace(text) == "" {
@@ -349,9 +350,9 @@ func (c *Client) FleetAgentSchedules(ctx context.Context, agentID string) ([]any
 	schedules := []any{}
 	cursor := ""
 	for {
-		params := []Param{{"page_size", fleetSchedulesPageSize}}
+		params := []Param{{Key: "page_size", Value: fleetSchedulesPageSize}}
 		if cursor != "" {
-			params = append(params, Param{"cursor", cursor})
+			params = append(params, Param{Key: "cursor", Value: cursor})
 		}
 		page, err := c.fleetGet(ctx, path, params)
 		if err != nil {

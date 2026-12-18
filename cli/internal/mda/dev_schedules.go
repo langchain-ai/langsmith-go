@@ -36,6 +36,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/hostbackend"
 )
 
 // localDevUser is the principal the managed runtime lets provision schedules
@@ -204,9 +206,9 @@ func (c *localCronClient) send(ctx context.Context, method, serverURL, path stri
 		return nil, fmt.Errorf("failed to read the %s response: %w", label, err)
 	}
 	if response.StatusCode < 200 || response.StatusCode > 299 {
-		return nil, newAPIError(response.StatusCode, text)
+		return nil, hostbackend.NewAPIError(response.StatusCode, text)
 	}
-	return decodeJSONBody(text, path)
+	return hostbackend.DecodeJSONBody(text, path)
 }
 
 // SearchManagedCrons returns every cron on the local server, all pages

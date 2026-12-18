@@ -24,6 +24,7 @@ import (
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
+	"github.com/langchain-ai/langsmith-go/cli/internal/projectauth"
 )
 
 const (
@@ -231,7 +232,7 @@ func ensureDevLangsmithEnv(warn io.Writer, projectEnv, outDir string) error {
 		// setEnvKey no-ops on an unchanged value, so restages do not wake
 		// LangGraph's `.env` watcher.
 		if value, ok := processEnvValue(key); ok {
-			env.warnIfShellShadowsFile(key, value)
+			env.WarnIfShellShadowsFile(key, value)
 			if err := setEnvKey(staged, key, value); err != nil {
 				return err
 			}
@@ -286,7 +287,7 @@ func verifyStagedLangsmithAPIKey(ctx context.Context, projectEnv, outDir string)
 	if fileKey, inFile := envFileValue(envVars, APIKeyEnv); inFile && fileKey == key {
 		source = CredentialSource{Kind: SourceEnvFile, EnvPath: projectEnv}
 	}
-	workspaceID, err := resolveWorkspaceID(Env{File: envVars, Warn: io.Discard}, CLIAuth{}, "", false, "", "")
+	workspaceID, err := projectauth.ResolveWorkspaceID(Env{File: envVars, Warn: io.Discard}, CLIAuth{}, "", false, "", "")
 	if err != nil {
 		return err
 	}
@@ -305,7 +306,7 @@ func ensureDevWorkspaceConnections(ctx context.Context, term *Terminal, outDir s
 		return nil
 	}
 	env := ParseEnvFile(filepath.Join(outDir, ".env"))
-	workspaceID, err := resolveWorkspaceID(Env{File: env, Warn: io.Discard}, CLIAuth{}, "", false, "",
+	workspaceID, err := projectauth.ResolveWorkspaceID(Env{File: env, Warn: io.Discard}, CLIAuth{}, "", false, "",
 		". Set LANGSMITH_WORKSPACE_ID in .env (or export it)")
 	if err != nil {
 		return err
@@ -648,7 +649,7 @@ func resolveSandboxLangSmith(env map[string]string) sandboxLangSmith {
 	}
 	resolved := sandboxLangSmith{apiKey: get(sandboxAPIKeyEnv), workspaceID: get(sandboxWorkspaceIDEnv)}
 	if url := get(sandboxEndpointEnv); url != "" {
-		resolved.platformAPIURL = sandboxPlatformAPIURL(url)
+		resolved.platformAPIURL = projectauth.SandboxPlatformAPIURL(url)
 	}
 	return resolved
 }
@@ -677,7 +678,7 @@ func (s sandboxLangSmith) workspace(env map[string]string) string {
 // profile's credentials (applyDevCredentials). Those are not sent to a
 // LANGSMITH_SANDBOX_ENDPOINT only the env file chose, here or by the server,
 // so that fails before the endpoint is staged or asked anything.
-func ensureDevSandboxRecipe(ctx context.Context, out io.Writer, project *Project, outDir, assistantID string, profile *profileCredentialsScope) error {
+func ensureDevSandboxRecipe(ctx context.Context, out io.Writer, project *Project, outDir, assistantID string, profile *projectauth.ProfileCredentialsScope) error {
 	staged := filepath.Join(outDir, ".env")
 	spec, err := recipeSpecFromProject(project, outDir)
 	if err != nil {
@@ -700,7 +701,7 @@ func ensureDevSandboxRecipe(ctx context.Context, out io.Writer, project *Project
 	sandbox := resolveSandboxLangSmith(env)
 	if fileEndpoint, inFile := envFileValue(env, sandboxEndpointEnv); inFile {
 		_, inShell := processEnvValue(sandboxEndpointEnv)
-		if err := profile.checkSandboxEndpoint(fileEndpoint, !inShell, sandbox.apiKey != ""); err != nil {
+		if err := profile.CheckSandboxEndpoint(fileEndpoint, !inShell, sandbox.apiKey != ""); err != nil {
 			return err
 		}
 	}

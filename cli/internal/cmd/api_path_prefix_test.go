@@ -23,11 +23,14 @@ const connectionsAPIPath = "/v1/connections"
 // the LangSmith API.
 var gatewayPaths = map[string]bool{"/v1/models": true}
 
-// mdaPackage is exempt: internal/mda resolves its own bases the way the mda CLI
-// does, and those already carry the self-hosted prefix (<origin>/api for the
-// platform API, <origin>/api-host for the Deployments API), so its paths are
-// relative to them. internal/mda's urls and client tests cover that layout.
-const mdaPackage = "mda"
+// ownBasePackages are exempt: internal/mda, internal/agentserver and the
+// packages they share resolve their own bases the way the mda and LangGraph
+// CLIs do, and those already carry the self-hosted prefix (<origin>/api for
+// the platform API, <origin>/api-host for the Deployments API), so their
+// paths are relative to them. The urls and client tests in internal/mda, the
+// endpoint tests in internal/projectauth and the control plane tests in
+// internal/agentserver cover that layout.
+var ownBasePackages = map[string]bool{"mda": true, "projectauth": true, "hostbackend": true, "agentserver": true}
 
 // The generated SDK emits paths under /api, but the CLI also builds paths itself
 // for endpoints the SDK does not cover yet and passes them to the Raw* helpers.
@@ -43,7 +46,7 @@ func TestHandWrittenPathsCarryAPIPrefix(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() && d.Name() == mdaPackage && filepath.Dir(path) == root {
+		if d.IsDir() && ownBasePackages[d.Name()] && filepath.Dir(path) == root {
 			return filepath.SkipDir
 		}
 		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {

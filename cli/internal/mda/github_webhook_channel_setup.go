@@ -414,8 +414,8 @@ func (c *Client) ConnectionHasAgentCredential(ctx context.Context, connectionID,
 		return false, err
 	}
 	params := []Param{
-		{"credential_owner_type", string(OwnerAgent)},
-		{"credential_owner_id", agentOwnerID},
+		{Key: "credential_owner_type", Value: string(OwnerAgent)},
+		{Key: "credential_owner_id", Value: agentOwnerID},
 	}
 	connection, found, err := c.RequestOptional(ctx, base, http.MethodGet, pathAgentAuthConnection(connectionID), params, nil)
 	if err != nil || !found {

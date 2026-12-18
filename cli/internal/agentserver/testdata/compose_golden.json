@@ -1,0 +1,204 @@
+{
+ "langgraph_cli_version": "0.5.2",
+ "pypi_versions": [
+  "0.10.0",
+  "0.11.0",
+  "0.11.1",
+  "0.11.2.post1",
+  "0.11.5",
+  "0.11.6rc1",
+  "0.12.0.dev1",
+  "0.12.0.dev2",
+  "0.12.0.dev3",
+  "0.12.0rc1",
+  "0.12.0rc2",
+  "0.13.0.dev1",
+  "0.13.0.dev2",
+  "0.99.0",
+  "1.0.0",
+  "1.1.0rc1",
+  "not-a-version"
+ ],
+ "cases": [
+  {
+   "name": "[false, {\"port\": 8123}]",
+   "healthcheck_start_interval": false,
+   "options": {
+    "port": 8123
+   },
+   "output": "volumes:\n    langgraph-data:\n        driver: local\n\nservices:\n    langgraph-redis:\n        image: redis:6\n        healthcheck:\n            test: redis-cli ping\n            interval: 5s\n            timeout: 1s\n            retries: 5\n\n    langgraph-postgres:\n        image: pgvector/pgvector:pg16\n        ports:\n            - \"5433:5432\"\n        environment:\n            POSTGRES_DB: postgres\n            POSTGRES_USER: postgres\n            POSTGRES_PASSWORD: postgres\n        command:\n            - postgres\n            - -c\n            - shared_preload_libraries=vector\n        volumes:\n            - langgraph-data:/var/lib/postgresql/data\n        healthcheck:\n            test: pg_isready -U postgres\n            start_period: 10s\n            timeout: 1s\n            retries: 5\n            interval: 5s\n\n    langgraph-api:\n        ports:\n            - \"8123:8000\"\n        depends_on:\n            langgraph-redis:\n                condition: service_healthy\n            langgraph-postgres:\n                condition: service_healthy\n        environment:\n            REDIS_URI: redis://langgraph-redis:6379\n            POSTGRES_URI: postgres://postgres:postgres@langgraph-postgres:5432/postgres?sslmode=disable\n"
+  },
+  {
+   "name": "[true, {\"port\": 8123}]",
+   "healthcheck_start_interval": true,
+   "options": {
+    "port": 8123
+   },
+   "output": "volumes:\n    langgraph-data:\n        driver: local\n\nservices:\n    langgraph-redis:\n        image: redis:6\n        healthcheck:\n            test: redis-cli ping\n            interval: 5s\n            timeout: 1s\n            retries: 5\n\n    langgraph-postgres:\n        image: pgvector/pgvector:pg16\n        ports:\n            - \"5433:5432\"\n        environment:\n            POSTGRES_DB: postgres\n            POSTGRES_USER: postgres\n            POSTGRES_PASSWORD: postgres\n        command:\n            - postgres\n            - -c\n            - shared_preload_libraries=vector\n        volumes:\n            - langgraph-data:/var/lib/postgresql/data\n        healthcheck:\n            test: pg_isready -U postgres\n            start_period: 10s\n            timeout: 1s\n            retries: 5\n            interval: 60s\n            start_interval: 1s\n\n    langgraph-api:\n        ports:\n            - \"8123:8000\"\n        depends_on:\n            langgraph-redis:\n                condition: service_healthy\n            langgraph-postgres:\n                condition: service_healthy\n        environment:\n            REDIS_URI: redis://langgraph-redis:6379\n            POSTGRES_URI: postgres://postgres:postgres@langgraph-postgres:5432/postgres?sslmode=disable\n        healthcheck:\n            test: python /api/healthcheck.py\n            interval: 60s\n            start_interval: 1s\n            start_period: 60s\n"
+  },
+  {
+   "name": "[false, {\"port\": 8123, \"postgres_uri\": \"custom_postgres_uri\"}]",
+   "healthcheck_start_interval": false,
+   "options": {
+    "port": 8123,
+    "postgres_uri": "custom_postgres_uri"
+   },
+   "output": "services:\n    langgraph-redis:\n        image: redis:6\n        healthcheck:\n            test: redis-cli ping\n            interval: 5s\n            timeout: 1s\n            retries: 5\n\n    langgraph-api:\n        ports:\n            - \"8123:8000\"\n        depends_on:\n            langgraph-redis:\n                condition: service_healthy\n        environment:\n            REDIS_URI: redis://langgraph-redis:6379\n            POSTGRES_URI: custom_postgres_uri\n"
+  },
+  {
+   "name": "[true, {\"port\": 2024, \"postgres_uri\": \"custom_postgres_uri\"}]",
+   "healthcheck_start_interval": true,
+   "options": {
+    "port": 2024,
+    "postgres_uri": "custom_postgres_uri"
+   },
+   "output": "services:\n    langgraph-redis:\n        image: redis:6\n        healthcheck:\n            test: redis-cli ping\n            interval: 5s\n            timeout: 1s\n            retries: 5\n\n    langgraph-api:\n        ports:\n            - \"2024:8000\"\n        depends_on:\n            langgraph-redis:\n                condition: service_healthy\n        environment:\n            REDIS_URI: redis://langgraph-redis:6379\n            POSTGRES_URI: custom_postgres_uri\n        healthcheck:\n            test: python /api/healthcheck.py\n            interval: 60s\n            start_interval: 1s\n            start_period: 60s\n"
+  },
+  {
+   "name": "[true, {\"port\": 8123, \"image\": \"my-image:latest\"}]",
+   "healthcheck_start_interval": true,
+   "options": {
+    "port": 8123,
+    "image": "my-image:latest"
+   },
+   "output": "volumes:\n    langgraph-data:\n        driver: local\n\nservices:\n    langgraph-redis:\n        image: redis:6\n        healthcheck:\n            test: redis-cli ping\n            interval: 5s\n            timeout: 1s\n            retries: 5\n\n    langgraph-postgres:\n        image: pgvector/pgvector:pg16\n        ports:\n            - \"5433:5432\"\n        environment:\n            POSTGRES_DB: postgres\n            POSTGRES_USER: postgres\n            POSTGRES_PASSWORD: postgres\n        command:\n            - postgres\n            - -c\n            - shared_preload_libraries=vector\n        volumes:\n            - langgraph-data:/var/lib/postgresql/data\n        healthcheck:\n            test: pg_isready -U postgres\n            start_period: 10s\n            timeout: 1s\n            retries: 5\n            interval: 60s\n            start_interval: 1s\n\n    langgraph-api:\n        ports:\n            - \"8123:8000\"\n        depends_on:\n            langgraph-redis:\n                condition: service_healthy\n            langgraph-postgres:\n                condition: service_healthy\n        environment:\n            REDIS_URI: redis://langgraph-redis:6379\n            POSTGRES_URI: postgres://postgres:postgres@langgraph-postgres:5432/postgres?sslmode=disable\n        image: my-image:latest\n        healthcheck:\n            test: python /api/healthcheck.py\n            interval: 60s\n            start_interval: 1s\n            start_period: 60s\n"
+  },
+  {
+   "name": "[false, {\"port\": 8123, \"engine_runtime_mode\": \"distributed\"}]",
+   "healthcheck_start_interval": false,
+   "options": {
+    "port": 8123,
+    "engine_runtime_mode": "distributed"
+   },
+   "output": "volumes:\n    langgraph-data:\n        driver: local\n\nservices:\n    langgraph-redis:\n        image: redis:6\n        healthcheck:\n            test: redis-cli ping\n            interval: 5s\n            timeout: 1s\n            retries: 5\n\n    langgraph-postgres:\n        image: pgvector/pgvector:pg16\n        ports:\n            - \"5433:5432\"\n        environment:\n            POSTGRES_DB: postgres\n            POSTGRES_USER: postgres\n            POSTGRES_PASSWORD: postgres\n        command:\n            - postgres\n            - -c\n            - shared_preload_libraries=vector\n        volumes:\n            - langgraph-data:/var/lib/postgresql/data\n        healthcheck:\n            test: pg_isready -U postgres\n            start_period: 10s\n            timeout: 1s\n            retries: 5\n            interval: 5s\n\n    langgraph-api:\n        ports:\n            - \"8123:8000\"\n        depends_on:\n            langgraph-redis:\n                condition: service_healthy\n            langgraph-postgres:\n                condition: service_healthy\n        environment:\n            REDIS_URI: redis://langgraph-redis:6379\n            POSTGRES_URI: postgres://postgres:postgres@langgraph-postgres:5432/postgres?sslmode=disable\n            N_JOBS_PER_WORKER: \"0\"\n"
+  },
+  {
+   "name": "[true, {\"port\": 8123, \"engine_runtime_mode\": \"distributed\", \"postgres_uri\": \"custom_postgres_uri\"}]",
+   "healthcheck_start_interval": true,
+   "options": {
+    "port": 8123,
+    "engine_runtime_mode": "distributed",
+    "postgres_uri": "custom_postgres_uri"
+   },
+   "output": "services:\n    langgraph-redis:\n        image: redis:6\n        healthcheck:\n            test: redis-cli ping\n            interval: 5s\n            timeout: 1s\n            retries: 5\n\n    langgraph-api:\n        ports:\n            - \"8123:8000\"\n        depends_on:\n            langgraph-redis:\n                condition: service_healthy\n        environment:\n            REDIS_URI: redis://langgraph-redis:6379\n            POSTGRES_URI: custom_postgres_uri\n            N_JOBS_PER_WORKER: \"0\"\n        healthcheck:\n            test: python /api/healthcheck.py\n            interval: 60s\n            start_interval: 1s\n            start_period: 60s\n"
+  },
+  {
+   "name": "[true, {\"port\": 8123, \"engine_runtime_mode\": \"combined_queue_worker\", \"image\": \"x\"}]",
+   "healthcheck_start_interval": true,
+   "options": {
+    "port": 8123,
+    "engine_runtime_mode": "combined_queue_worker",
+    "image": "x"
+   },
+   "output": "volumes:\n    langgraph-data:\n        driver: local\n\nservices:\n    langgraph-redis:\n        image: redis:6\n        healthcheck:\n            test: redis-cli ping\n            interval: 5s\n            timeout: 1s\n            retries: 5\n\n    langgraph-postgres:\n        image: pgvector/pgvector:pg16\n        ports:\n            - \"5433:5432\"\n        environment:\n            POSTGRES_DB: postgres\n            POSTGRES_USER: postgres\n            POSTGRES_PASSWORD: postgres\n        command:\n            - postgres\n            - -c\n            - shared_preload_libraries=vector\n        volumes:\n            - langgraph-data:/var/lib/postgresql/data\n        healthcheck:\n            test: pg_isready -U postgres\n            start_period: 10s\n            timeout: 1s\n            retries: 5\n            interval: 60s\n            start_interval: 1s\n\n    langgraph-api:\n        ports:\n            - \"8123:8000\"\n        depends_on:\n            langgraph-redis:\n                condition: service_healthy\n            langgraph-postgres:\n                condition: service_healthy\n        environment:\n            REDIS_URI: redis://langgraph-redis:6379\n            POSTGRES_URI: postgres://postgres:postgres@langgraph-postgres:5432/postgres?sslmode=disable\n        image: x\n        healthcheck:\n            test: python /api/healthcheck.py\n            interval: 60s\n            start_interval: 1s\n            start_period: 60s\n"
+  },
+  {
+   "name": "version 1.2.3",
+   "version": "1.2.3",
+   "parsed": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "name": "version v1.2.3",
+   "version": "v1.2.3",
+   "parsed": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "name": "version 1.2.3-alpha",
+   "version": "1.2.3-alpha",
+   "parsed": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "name": "version 1.2.3+1",
+   "version": "1.2.3+1",
+   "parsed": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "name": "version 1.2.3-alpha+build",
+   "version": "1.2.3-alpha+build",
+   "parsed": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "name": "version 1.2",
+   "version": "1.2",
+   "parsed": [
+    1,
+    2,
+    0
+   ]
+  },
+  {
+   "name": "version 1",
+   "version": "1",
+   "parsed": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "version v28.1.1+1",
+   "version": "v28.1.1+1",
+   "parsed": [
+    28,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "version 2.0.0-beta.1+exp.sha.5114f85",
+   "version": "2.0.0-beta.1+exp.sha.5114f85",
+   "parsed": [
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "version v3.4.5-rc1+build.123",
+   "version": "v3.4.5-rc1+build.123",
+   "parsed": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "version 2.27.0",
+   "version": "2.27.0\n",
+   "parsed": [
+    2,
+    27,
+    0
+   ]
+  },
+  {
+   "name": "version 25.0.3-desktop.1",
+   "version": "25.0.3-desktop.1",
+   "parsed": [
+    25,
+    0,
+    3
+   ]
+  }
+ ]
+}

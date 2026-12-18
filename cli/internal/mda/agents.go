@@ -36,7 +36,7 @@ func (c *Client) DeploymentAgentIdentity(ctx context.Context, deploymentID strin
 	if err != nil || !ok {
 		return "", false, err
 	}
-	detail, found, err := c.RequestOptional(ctx, c.platformAPIURL, http.MethodGet, pathAgent(agent.id), []Param{{"include", "runtime_bindings"}}, nil)
+	detail, found, err := c.RequestOptional(ctx, c.platformAPIURL, http.MethodGet, pathAgent(agent.id), []Param{{Key: "include", Value: "runtime_bindings"}}, nil)
 	if err != nil || !found {
 		return "", false, err
 	}
@@ -54,8 +54,8 @@ func (c *Client) DeploymentAgentIdentity(ctx context.Context, deploymentID strin
 
 func (c *Client) agentBoundTo(ctx context.Context, deploymentID string) (listedAgent, bool, error) {
 	page, found, err := c.RequestOptional(ctx, c.platformAPIURL, http.MethodGet, pathAgents, []Param{
-		{"runtime_binding_source_id", deploymentID},
-		{"source_type", "MDA"},
+		{Key: "runtime_binding_source_id", Value: deploymentID},
+		{Key: "source_type", Value: "MDA"},
 	}, nil)
 	if err != nil || !found {
 		return listedAgent{}, false, err

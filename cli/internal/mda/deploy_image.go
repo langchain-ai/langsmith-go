@@ -11,6 +11,9 @@ import (
 	"os"
 	"runtime"
 	"strings"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/procutil"
+	"github.com/langchain-ai/langsmith-go/cli/internal/projectauth"
 )
 
 const digestPrefix = "@sha256:"
@@ -53,7 +56,7 @@ func requiresExternalImageWith(hostURL, hostBuildsImages string, set bool) bool 
 			optedOut = true
 		}
 	}
-	return !optedOut && isSelfHostedHostBackendURL(hostURL)
+	return !optedOut && projectauth.IsSelfHostedHostBackendURL(hostURL)
 }
 
 // selectImageSource picks the image source from --push-to (nil when the flag
@@ -139,7 +142,7 @@ func buildAndPush(ctx context.Context, language Language, buildDir string, targe
 	if err != nil {
 		return "", err
 	}
-	return resolvePushedDigest(target, output.stdout)
+	return resolvePushedDigest(target, output.Stdout)
 }
 
 // buildCommandForArch is the image build command on a GOARCH. Agent Servers
@@ -159,17 +162,17 @@ func buildCommandForArch(language Language, target pushTarget, arch string) comm
 	return spec
 }
 
-func runImageCommand(ctx context.Context, spec commandSpec, cwd, action string) (childOutput, error) {
+func runImageCommand(ctx context.Context, spec commandSpec, cwd, action string) (procutil.Output, error) {
 	program := spec.program
 	if program == "npx" {
 		program = npxProgram()
 	}
-	output, err := childOutputOf(ctx, cwd, nil, program, spec.args...)
+	output, err := procutil.OutputOf(ctx, cwd, nil, program, spec.args...)
 	if err != nil {
 		return output, fmt.Errorf("failed to %s: could not run %s: %w", action, spec.program, err)
 	}
-	if !output.success() {
-		return output, childFailed(output.stderr, "failed to "+action)
+	if !output.Success() {
+		return output, childFailed(output.Stderr, "failed to "+action)
 	}
 	return output, nil
 }

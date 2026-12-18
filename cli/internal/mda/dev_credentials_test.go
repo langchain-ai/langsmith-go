@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
+	"github.com/langchain-ai/langsmith-go/cli/internal/projectauth"
 )
 
 // devTestOAuthToken stands in for a profile's access token: nothing `dev`
@@ -96,9 +97,9 @@ func TestResolveDevProfileHandoff(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			env := Env{File: tc.file, Process: processEnv(tc.shell), Warn: &bytes.Buffer{}}
-			got, skipped, ok := resolveDevProfileHandoff(env, tc.auth)
+			got, skipped, ok := projectauth.ResolveProfileHandoff(env, tc.auth)
 			if got != tc.want || skipped != tc.wantSkipped || ok != tc.wantOK {
-				t.Errorf("resolveDevProfileHandoff = %+v, %q, %v; want %+v, %q, %v", got, skipped, ok, tc.want, tc.wantSkipped, tc.wantOK)
+				t.Errorf("ResolveProfileHandoff = %+v, %q, %v; want %+v, %q, %v", got, skipped, ok, tc.want, tc.wantSkipped, tc.wantOK)
 			}
 		})
 	}

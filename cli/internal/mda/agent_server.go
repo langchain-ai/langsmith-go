@@ -24,6 +24,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
+	"github.com/langchain-ai/langsmith-go/cli/internal/hostbackend"
 )
 
 // agentServerConnectTimeout is the time allowed to open a connection.
@@ -322,7 +323,7 @@ func agentServerResponseError(status int, body []byte) error {
 				"server or a tunnel to one. Chat with a deployed agent in Studio.",
 			status, http.StatusText(status)), status)
 	}
-	return newAPIError(status, body)
+	return hostbackend.NewAPIError(status, body)
 }
 
 func readAgentServerJSON(ctx context.Context, response *http.Response) (any, error) {

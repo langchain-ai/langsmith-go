@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
+	"github.com/langchain-ai/langsmith-go/cli/internal/hostbackend"
 )
 
 // sandboxPageSize is the page size for sandbox and snapshot listing. The API
@@ -66,9 +67,9 @@ type SandboxSkipped struct {
 
 func listPageParams(nameContains string, offset int) []Param {
 	return []Param{
-		{"name_contains", nameContains},
-		{"limit", strconv.Itoa(sandboxPageSize)},
-		{"offset", strconv.Itoa(offset)},
+		{Key: "name_contains", Value: nameContains},
+		{Key: "limit", Value: strconv.Itoa(sandboxPageSize)},
+		{Key: "offset", Value: strconv.Itoa(offset)},
 	}
 }
 
@@ -270,7 +271,7 @@ func decodeObject(value any, target any, required string) error {
 // the agent first uses a filesystem or execution tool.
 func (c *Client) EnsureSandboxAccess(ctx context.Context) error {
 	// The caller explains a refusal itself (explainSandboxAccessError).
-	_, err := c.Request(client.ExpectForbidden(ctx), c.platformAPIURL, http.MethodGet, pathSandboxBoxes, []Param{{"limit", "1"}, {"offset", "0"}}, nil)
+	_, err := c.Request(client.ExpectForbidden(ctx), c.platformAPIURL, http.MethodGet, pathSandboxBoxes, []Param{{Key: "limit", Value: "1"}, {Key: "offset", Value: "0"}}, nil)
 	return err
 }
 
@@ -368,7 +369,7 @@ type SandboxCommandResult struct {
 // key and with an OAuth profile alike.
 func (c *Client) sendDataplane(ctx context.Context, dataplaneURL, path string, params []Param, body []byte, contentType string, timeout time.Duration) (int, []byte, error) {
 	base := strings.TrimRight(dataplaneURL, "/")
-	return c.sendBody(ctx, base, http.MethodPost, path, params, bytes.NewReader(body), timeout, http.Header{"Content-Type": {contentType}})
+	return c.SendBody(ctx, base, http.MethodPost, path, params, bytes.NewReader(body), timeout, http.Header{"Content-Type": {contentType}})
 }
 
 // ExecuteSandboxCommand runs a command on a sandbox through the dataplane
@@ -388,7 +389,7 @@ func (c *Client) ExecuteSandboxCommand(ctx context.Context, dataplaneURL, comman
 		return SandboxCommandResult{}, fmt.Errorf("sandbox execute request failed: %w", err)
 	}
 	if status < 200 || status > 299 {
-		return SandboxCommandResult{}, newAPIError(status, body)
+		return SandboxCommandResult{}, hostbackend.NewAPIError(status, body)
 	}
 	return decodeSandboxCommandResult(body)
 }
@@ -416,12 +417,12 @@ func decodeSandboxCommandResult(body []byte) (SandboxCommandResult, error) {
 // upload endpoint.
 func (c *Client) UploadSandboxFile(ctx context.Context, dataplaneURL, path string, contents []byte, timeoutSecs uint64) error {
 	contentType, body := multipartFileBody(contents)
-	status, response, err := c.sendDataplane(ctx, dataplaneURL, "/upload", []Param{{"path", path}}, body, contentType, secondsDuration(timeoutSecs))
+	status, response, err := c.sendDataplane(ctx, dataplaneURL, "/upload", []Param{{Key: "path", Value: path}}, body, contentType, secondsDuration(timeoutSecs))
 	if err != nil {
 		return fmt.Errorf("sandbox upload request failed: %w", err)
 	}
 	if status < 200 || status > 299 {
-		return newAPIError(status, response)
+		return hostbackend.NewAPIError(status, response)
 	}
 	return nil
 }

@@ -11,14 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// restSuffix is the REST suffix SDK endpoints carry, which installation bases
-// drop.
-const restSuffix = "/api/v1"
-
-func withoutRestSuffix(path string) string {
-	return strings.TrimSuffix(path, restSuffix)
-}
-
 // Paths under the host backend (Deployments) base.
 const pathDeployments = "/v2/deployments"
 
@@ -180,89 +172,4 @@ func pathAuthPublic(selfHosted bool) string {
 		return "/v1/auth/public"
 	}
 	return "/auth/public"
-}
-
-// hostURLParts are the parsed pieces of a host-backend style URL.
-type hostURLParts struct {
-	scheme string
-	// hostname has no port or path (e.g. eu.api.host.langchain.com).
-	hostname string
-	// trimmed is the original URL with trailing slashes removed.
-	trimmed string
-}
-
-// parseHostURL splits a host-backend URL into scheme and hostname for
-// sibling-service mapping.
-func parseHostURL(hostURL string) hostURLParts {
-	trimmed := strings.TrimRight(hostURL, "/")
-	scheme, afterScheme := "https", trimmed
-	if s, rest, ok := strings.Cut(trimmed, "://"); ok && s != "" {
-		scheme, afterScheme = s, rest
-	}
-	hostPort, _, _ := strings.Cut(afterScheme, "/")
-	hostname, _, _ := strings.Cut(hostPort, ":")
-	return hostURLParts{scheme: scheme, hostname: hostname, trimmed: trimmed}
-}
-
-// langsmithAPIBaseURL derives the LangSmith API base
-// (https://api.smith.langchain.com) from the host backend URL, preserving any
-// regional prefix. It reports false for hosts that are not
-// *.host.langchain.com, where the platform API location is unknown.
-func langsmithAPIBaseURL(hostURL string) (string, bool) {
-	parts := parseHostURL(hostURL)
-	if !strings.HasSuffix(parts.hostname, "host.langchain.com") {
-		return "", false
-	}
-	smith := strings.Replace(parts.hostname, "host.langchain.com", "smith.langchain.com", 1)
-	return parts.scheme + "://" + smith, true
-}
-
-// langsmithHostBackendURL is the inverse of langsmithAPIBaseURL. It maps only
-// api.smith.langchain.com and {region}.api.smith.langchain.com, not bare
-// dashboard hosts like smith.langchain.com.
-func langsmithHostBackendURL(platformURL string) (string, bool) {
-	parts := parseHostURL(platformURL)
-	if parts.hostname != "api.smith.langchain.com" && !strings.HasSuffix(parts.hostname, ".api.smith.langchain.com") {
-		return "", false
-	}
-	host := strings.Replace(parts.hostname, "smith.langchain.com", "host.langchain.com", 1)
-	return parts.scheme + "://" + host, true
-}
-
-// isSelfHostedHostBackendURL reports whether hostBackendURL is the Deployment
-// API mounted by a self-hosted frontend. Origins and hostnames are
-// configurable for self-hosted installations, so the resolved /api-host mount
-// is the authoritative signal.
-func isSelfHostedHostBackendURL(hostBackendURL string) bool {
-	u, err := url.Parse(hostBackendURL)
-	if err != nil || u.Scheme == "" || u.Host == "" {
-		return false
-	}
-	path := strings.TrimRight(u.Path, "/")
-	return path[strings.LastIndexByte(path, '/')+1:] == "api-host"
-}
-
-// selfHostedHostBackendURL derives the Deployment API base mounted by a
-// self-hosted frontend.
-func selfHostedHostBackendURL(platformURL string) (string, bool) {
-	return selfHostedURLWithSuffix(platformURL, "api-host")
-}
-
-// selfHostedPublicAPIBaseURL derives the public backend API base mounted by a
-// self-hosted frontend.
-func selfHostedPublicAPIBaseURL(platformURL string) (string, bool) {
-	return selfHostedURLWithSuffix(platformURL, "api")
-}
-
-func selfHostedURLWithSuffix(platformURL, suffix string) (string, bool) {
-	u, err := url.Parse(platformURL)
-	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
-		return "", false
-	}
-	path := withoutRestSuffix(strings.TrimRight(u.Path, "/"))
-	if path[strings.LastIndexByte(path, '/')+1:] != suffix {
-		path += "/" + suffix
-	}
-	u.Path, u.RawPath, u.RawQuery, u.Fragment = path, "", "", ""
-	return strings.TrimRight(u.String(), "/"), true
 }

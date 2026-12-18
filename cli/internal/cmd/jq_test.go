@@ -19,6 +19,14 @@ import (
 // commandsWithoutJSONOutput are the leaf commands that never print JSON, so
 // they take no --jq. Every other command must accept it.
 var commandsWithoutJSONOutput = []string{
+	"langsmith agent-server build",
+	"langsmith agent-server deploy delete",
+	"langsmith agent-server deploy logs",
+	"langsmith agent-server deploy revisions list",
+	"langsmith agent-server dev",
+	"langsmith agent-server dockerfile",
+	"langsmith agent-server new",
+	"langsmith agent-server validate",
 	"langsmith completion bash",
 	"langsmith completion fish",
 	"langsmith completion powershell",

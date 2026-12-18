@@ -19,60 +19,6 @@ import (
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
 )
 
-// newKeyPage is where to make a new key. Named rather than linked: the
-// dashboard origin comes from an authenticated lookup, which a refused key
-// cannot make.
-const newKeyPage = "Settings → API Keys in LangSmith"
-
-// SourceKind is the kind of place a command's credentials came from.
-type SourceKind int
-
-const (
-	// SourceEnvFile is LANGSMITH_API_KEY in the project's env file.
-	SourceEnvFile SourceKind = iota
-	// SourceProcessEnv is LANGSMITH_API_KEY in the process environment.
-	SourceProcessEnv
-	// SourceFlag is --api-key.
-	SourceFlag
-	// SourceProfile is a langsmith profile: its API key or OAuth session.
-	SourceProfile
-)
-
-// CredentialSource is where the credentials a command uses came from.
-type CredentialSource struct {
-	Kind SourceKind
-	// EnvPath is the env file, for SourceEnvFile.
-	EnvPath string
-	// Profile is the profile name, for SourceProfile.
-	Profile string
-}
-
-func (s CredentialSource) describe() string {
-	switch s.Kind {
-	case SourceEnvFile:
-		return fmt.Sprintf("%s in %s", APIKeyEnv, s.EnvPath)
-	case SourceProcessEnv:
-		return APIKeyEnv + " from the environment"
-	case SourceFlag:
-		return "the key passed with --api-key"
-	default:
-		return fmt.Sprintf("the credentials of langsmith profile %q", s.Profile)
-	}
-}
-
-func (s CredentialSource) remedy() string {
-	switch s.Kind {
-	case SourceEnvFile:
-		return fmt.Sprintf("Replace it with a new key from %s, or delete that line and sign in with `langsmith auth login`.", newKeyPage)
-	case SourceProcessEnv:
-		return fmt.Sprintf("Export a new key from %s, or unset %s and sign in with `langsmith auth login`.", newKeyPage, APIKeyEnv)
-	case SourceFlag:
-		return fmt.Sprintf("Pass a new key from %s, or drop --api-key and sign in with `langsmith auth login`.", newKeyPage)
-	default:
-		return fmt.Sprintf("Sign in again with `langsmith auth login --profile %s`, or pick another profile with --profile.", s.Profile)
-	}
-}
-
 // KeyCheck is what the identity endpoint said about the credentials.
 type KeyCheck int
 
@@ -104,10 +50,10 @@ func rejectedKeyMessage(source CredentialSource, status int, platformURL, worksp
 		"The key is invalid, expired, or was created for another LangSmith region or "+
 		"installation. If it belongs to another region, set LANGSMITH_ENDPOINT to that "+
 		"region's API, for example https://eu.api.smith.langchain.com.",
-		source.describe(), status, platformURL)
+		source.Describe(), status, platformURL)
 	if workspaceID != "" {
 		message += fmt.Sprintf("\nIt may also be a key that cannot access workspace %s "+
 			"(LANGSMITH_WORKSPACE_ID or --workspace-id).", workspaceID)
 	}
-	return message + "\n" + source.remedy()
+	return message + "\n" + source.Remedy()
 }

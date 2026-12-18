@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/hostbackend"
 )
 
 func forbiddenAPIError(detail string) error {
@@ -27,7 +29,7 @@ func TestClassifyPlanGate(t *testing.T) {
 		{"the deployment entitlement gate", forbiddenAPIError(deployment), planGateDeployment, true},
 		{"the managed deep agents entitlement gate", forbiddenAPIError(managed), planGateManagedDeepAgents, true},
 		{"the gate under added context", fmt.Errorf("POST /v2/deployments request failed: %w", forbiddenAPIError(managed)), planGateManagedDeepAgents, true},
-		{"the gate as the client returns it", newAPIError(http.StatusForbidden, []byte(`{"detail":"`+deployment+`"}`)), planGateDeployment, true},
+		{"the gate as the client returns it", hostbackend.NewAPIError(http.StatusForbidden, []byte(`{"detail":"`+deployment+`"}`)), planGateDeployment, true},
 		{"another forbidden response", forbiddenAPIError("missing permission"), 0, false},
 		{"an unknown entitlement", forbiddenAPIError("Dev zero deployments are not enabled for this organization"), 0, false},
 		{"a non-forbidden status", &APIError{Status: http.StatusTooManyRequests, Detail: deployment}, 0, false},

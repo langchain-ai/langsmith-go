@@ -67,7 +67,7 @@ func (c *Client) ChannelSubscriptions(ctx context.Context, appID, externalID str
 	if err != nil {
 		return nil, err
 	}
-	params := []Param{{"app_id", appID}, {"external_id", externalID}, {"page_size", channelSubscriptionPageSize}}
+	params := []Param{{Key: "app_id", Value: appID}, {Key: "external_id", Value: externalID}, {Key: "page_size", Value: channelSubscriptionPageSize}}
 	value, err := c.Request(ctx, base, http.MethodGet, pathChannelSubscriptions, params, nil)
 	if err != nil {
 		return nil, err

@@ -1,0 +1,201 @@
+{
+ "langgraph_cli_version": "0.5.2",
+ "pypi_versions": [
+  "0.10.0",
+  "0.11.0",
+  "0.11.1",
+  "0.11.2.post1",
+  "0.11.5",
+  "0.11.6rc1",
+  "0.12.0.dev1",
+  "0.12.0.dev2",
+  "0.12.0.dev3",
+  "0.12.0rc1",
+  "0.12.0rc2",
+  "0.13.0.dev1",
+  "0.13.0.dev2",
+  "0.99.0",
+  "1.0.0",
+  "1.1.0rc1",
+  "not-a-version"
+ ],
+ "cases": [
+  {
+   "name": "examples/langgraph.json",
+   "config_path": "examples/langgraph.json",
+   "args": [],
+   "has_env": false,
+   "exit_code": 0,
+   "stdout": "🔍 Validating configuration at path: <DIR>/examples/langgraph.json\n⚠️  Security Recommendation: Consider switching to Wolfi Linux for enhanced security.\n   Wolfi is a security-oriented, minimal Linux distribution designed for containers.\n   To switch, add '\"image_distro\": \"wolfi\"' to your langgraph.json config file.\n\n✅ Configuration validated!\n📝 Generating Dockerfile at <OUT>/Dockerfile\n✅ Created: Dockerfile\n🎉 Files generated successfully at path <OUT>!\n",
+   "stderr": "",
+   "exception": null,
+   "files": {
+    "Dockerfile": "FROM langchain/langgraph-api:3.11\n\n\n\nADD ./pipconf.txt /pipconfig.txt\n\nRUN PIP_CONFIG_FILE=/pipconfig.txt PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir -c /api/constraints.txt langchain_community langchain_anthropic langchain_openai wikipedia scikit-learn\n\n# -- Adding non-package dependency graphs --\nCOPY ./graphs /deps/outer-graphs/src\nRUN set -ex && \\\n    for line in '[project]' \\\n                'name = \"graphs\"' \\\n                'version = \"0.1\"' \\\n                '[tool.setuptools.package-data]' \\\n                '\"*\" = [\"**/*\"]' \\\n                '[build-system]' \\\n                'requires = [\"setuptools>=61\"]' \\\n                'build-backend = \"setuptools.build_meta\"'; do \\\n        echo \"$line\" >> /deps/outer-graphs/pyproject.toml; \\\n    done\n# -- End of non-package dependency graphs --\n\n# -- Installing all local dependencies --\nRUN for dep in /deps/*; do             echo \"Installing $dep\";             if [ -d \"$dep\" ]; then                 echo \"Installing $dep\";                 PIP_CONFIG_FILE=/pipconfig.txt PYTHONDONTWRITEBYTECODE=1 uv --directory \"$dep\" pip install --system --no-cache-dir -c /api/constraints.txt -e .;             fi;         done\n# -- End of local dependencies install --\nENV LANGSERVE_GRAPHS='{\"agent\": \"/deps/outer-graphs/src/agent.py:graph\", \"storm\": \"/deps/outer-graphs/src/storm.py:graph\"}'\n\n\n\n# -- Ensure user deps didn't inadvertently overwrite langgraph-api\nRUN mkdir -p /api/langgraph_api /api/langgraph_runtime /api/langgraph_license && touch /api/langgraph_api/__init__.py /api/langgraph_runtime/__init__.py /api/langgraph_license/__init__.py\nRUN PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir --no-deps -e /api\n# -- End of ensuring user deps didn't inadvertently overwrite langgraph-api --\n# -- Removing build deps from the final image ~<:===~~~ --\nRUN pip uninstall -y pip setuptools wheel\nRUN rm -rf /usr/local/lib/python*/site-packages/pip* /usr/local/lib/python*/site-packages/setuptools* /usr/local/lib/python*/site-packages/wheel* && find /usr/local/bin -name \"pip*\" -delete || true\nRUN rm -rf /usr/lib/python*/site-packages/pip* /usr/lib/python*/site-packages/setuptools* /usr/lib/python*/site-packages/wheel* && find /usr/bin -name \"pip*\" -delete || true\nRUN uv pip uninstall --system pip setuptools wheel && rm /usr/bin/uv /usr/bin/uvx\n\n"
+   }
+  },
+  {
+   "name": "examples/graphs/langgraph.json --add-docker-compose",
+   "config_path": "examples/graphs/langgraph.json",
+   "args": [
+    "--add-docker-compose"
+   ],
+   "has_env": false,
+   "exit_code": 0,
+   "stdout": "🔍 Validating configuration at path: <DIR>/examples/graphs/langgraph.json\n⚠️  Security Recommendation: Consider switching to Wolfi Linux for enhanced security.\n   Wolfi is a security-oriented, minimal Linux distribution designed for containers.\n   To switch, add '\"image_distro\": \"wolfi\"' to your langgraph.json config file.\n\n✅ Configuration validated!\n📝 Generating Dockerfile at <OUT>/Dockerfile\n✅ Created: Dockerfile\n✅ Created: .dockerignore\n✅ Created: docker-compose.yml\n✅ Created: .env\n🎉 Files generated successfully at path <OUT>!\n",
+   "stderr": "",
+   "exception": null,
+   "files": {
+    ".dockerignore": "# Ignore node_modules and other dependency directories\nnode_modules\nbower_components\nvendor\n\n# Ignore logs and temporary files\n*.log\n*.tmp\n*.swp\n\n# Ignore .env files and other environment files\n.env\n.env.*\n*.local\n\n# Ignore git-related files\n.git\n.gitignore\n\n# Ignore Docker-related files and configs\n.dockerignore\ndocker-compose.yml\n\n# Ignore build and cache directories\ndist\nbuild\n.cache\n__pycache__\n\n# Ignore IDE and editor configurations\n.vscode\n.idea\n*.sublime-project\n*.sublime-workspace\n.DS_Store  # macOS-specific\n\n# Ignore test and coverage files\ncoverage\n*.coverage\n*.test.js\n*.spec.js\ntests\n",
+    ".env": "# Uncomment the following line to add your LangSmith API key\n# LANGSMITH_API_KEY=your-api-key\n# Or if you have an Agent Server license key, then uncomment the following line: \n# LANGGRAPH_CLOUD_LICENSE_KEY=your-license-key\n# Add any other environment variables go below...",
+    "Dockerfile": "FROM langchain/langgraph-api:3.12\n\n\n\nRUN PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir -c /api/constraints.txt langchain_community langchain_anthropic langchain_openai wikipedia scikit-learn\n\n# -- Adding non-package dependency graphs --\nCOPY . /deps/outer-graphs/src\nRUN set -ex && \\\n    for line in '[project]' \\\n                'name = \"graphs\"' \\\n                'version = \"0.1\"' \\\n                '[tool.setuptools.package-data]' \\\n                '\"*\" = [\"**/*\"]' \\\n                '[build-system]' \\\n                'requires = [\"setuptools>=61\"]' \\\n                'build-backend = \"setuptools.build_meta\"'; do \\\n        echo \"$line\" >> /deps/outer-graphs/pyproject.toml; \\\n    done\n# -- End of non-package dependency graphs --\n\n# -- Installing all local dependencies --\nRUN for dep in /deps/*; do             echo \"Installing $dep\";             if [ -d \"$dep\" ]; then                 echo \"Installing $dep\";                 PYTHONDONTWRITEBYTECODE=1 uv --directory \"$dep\" pip install --system --no-cache-dir -c /api/constraints.txt -e .;             fi;         done\n# -- End of local dependencies install --\nENV LANGSERVE_GRAPHS='{\"agent\": \"/deps/outer-graphs/src/agent.py:graph\", \"storm\": \"/deps/outer-graphs/src/storm.py:graph\"}'\n\n\n\n# -- Ensure user deps didn't inadvertently overwrite langgraph-api\nRUN mkdir -p /api/langgraph_api /api/langgraph_runtime /api/langgraph_license && touch /api/langgraph_api/__init__.py /api/langgraph_runtime/__init__.py /api/langgraph_license/__init__.py\nRUN PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir --no-deps -e /api\n# -- End of ensuring user deps didn't inadvertently overwrite langgraph-api --\n# -- Removing build deps from the final image ~<:===~~~ --\nRUN pip uninstall -y pip setuptools wheel\nRUN rm -rf /usr/local/lib/python*/site-packages/pip* /usr/local/lib/python*/site-packages/setuptools* /usr/local/lib/python*/site-packages/wheel* && find /usr/local/bin -name \"pip*\" -delete || true\nRUN rm -rf /usr/lib/python*/site-packages/pip* /usr/lib/python*/site-packages/setuptools* /usr/lib/python*/site-packages/wheel* && find /usr/bin -name \"pip*\" -delete || true\nRUN uv pip uninstall --system pip setuptools wheel && rm /usr/bin/uv /usr/bin/uvx\n\nWORKDIR /deps/outer-graphs/src",
+    "docker-compose.yml": "volumes:\n    langgraph-data:\n        driver: local\n\nservices:\n    langgraph-redis:\n        image: redis:6\n        healthcheck:\n            test: redis-cli ping\n            interval: 5s\n            timeout: 1s\n            retries: 5\n\n    langgraph-postgres:\n        image: pgvector/pgvector:pg16\n        ports:\n            - \"5433:5432\"\n        environment:\n            POSTGRES_DB: postgres\n            POSTGRES_USER: postgres\n            POSTGRES_PASSWORD: postgres\n        command:\n            - postgres\n            - -c\n            - shared_preload_libraries=vector\n        volumes:\n            - langgraph-data:/var/lib/postgresql/data\n        healthcheck:\n            test: pg_isready -U postgres\n            start_period: 10s\n            timeout: 1s\n            retries: 5\n            interval: 60s\n            start_interval: 1s\n\n    langgraph-api:\n        ports:\n            - \"8123:8000\"\n        depends_on:\n            langgraph-redis:\n                condition: service_healthy\n            langgraph-postgres:\n                condition: service_healthy\n        environment:\n            REDIS_URI: redis://langgraph-redis:6379\n            POSTGRES_URI: postgres://postgres:postgres@langgraph-postgres:5432/postgres?sslmode=disable\n        healthcheck:\n            test: python /api/healthcheck.py\n            interval: 60s\n            start_interval: 1s\n            start_period: 60s\n        env_file:\n            - .env\n        build:\n            context: .\n            dockerfile: Dockerfile\n"
+   }
+  },
+  {
+   "name": "examples/graphs/langgraph.json --add-docker-compose (.env exists)",
+   "config_path": "examples/graphs/langgraph.json",
+   "args": [
+    "--add-docker-compose"
+   ],
+   "has_env": true,
+   "exit_code": 0,
+   "stdout": "🔍 Validating configuration at path: <DIR>/examples/graphs/langgraph.json\n⚠️  Security Recommendation: Consider switching to Wolfi Linux for enhanced security.\n   Wolfi is a security-oriented, minimal Linux distribution designed for containers.\n   To switch, add '\"image_distro\": \"wolfi\"' to your langgraph.json config file.\n\n✅ Configuration validated!\n📝 Generating Dockerfile at <OUT>/Dockerfile\n✅ Created: Dockerfile\n✅ Created: .dockerignore\n✅ Created: docker-compose.yml\n➖ Skipped: .env. It already exists!\n🎉 Files generated successfully at path <OUT>!\n",
+   "stderr": "",
+   "exception": null,
+   "files": {
+    ".dockerignore": "# Ignore node_modules and other dependency directories\nnode_modules\nbower_components\nvendor\n\n# Ignore logs and temporary files\n*.log\n*.tmp\n*.swp\n\n# Ignore .env files and other environment files\n.env\n.env.*\n*.local\n\n# Ignore git-related files\n.git\n.gitignore\n\n# Ignore Docker-related files and configs\n.dockerignore\ndocker-compose.yml\n\n# Ignore build and cache directories\ndist\nbuild\n.cache\n__pycache__\n\n# Ignore IDE and editor configurations\n.vscode\n.idea\n*.sublime-project\n*.sublime-workspace\n.DS_Store  # macOS-specific\n\n# Ignore test and coverage files\ncoverage\n*.coverage\n*.test.js\n*.spec.js\ntests\n",
+    ".env": "MINE=1\n",
+    "Dockerfile": "FROM langchain/langgraph-api:3.12\n\n\n\nRUN PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir -c /api/constraints.txt langchain_community langchain_anthropic langchain_openai wikipedia scikit-learn\n\n# -- Adding non-package dependency graphs --\nCOPY . /deps/outer-graphs/src\nRUN set -ex && \\\n    for line in '[project]' \\\n                'name = \"graphs\"' \\\n                'version = \"0.1\"' \\\n                '[tool.setuptools.package-data]' \\\n                '\"*\" = [\"**/*\"]' \\\n                '[build-system]' \\\n                'requires = [\"setuptools>=61\"]' \\\n                'build-backend = \"setuptools.build_meta\"'; do \\\n        echo \"$line\" >> /deps/outer-graphs/pyproject.toml; \\\n    done\n# -- End of non-package dependency graphs --\n\n# -- Installing all local dependencies --\nRUN for dep in /deps/*; do             echo \"Installing $dep\";             if [ -d \"$dep\" ]; then                 echo \"Installing $dep\";                 PYTHONDONTWRITEBYTECODE=1 uv --directory \"$dep\" pip install --system --no-cache-dir -c /api/constraints.txt -e .;             fi;         done\n# -- End of local dependencies install --\nENV LANGSERVE_GRAPHS='{\"agent\": \"/deps/outer-graphs/src/agent.py:graph\", \"storm\": \"/deps/outer-graphs/src/storm.py:graph\"}'\n\n\n\n# -- Ensure user deps didn't inadvertently overwrite langgraph-api\nRUN mkdir -p /api/langgraph_api /api/langgraph_runtime /api/langgraph_license && touch /api/langgraph_api/__init__.py /api/langgraph_runtime/__init__.py /api/langgraph_license/__init__.py\nRUN PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir --no-deps -e /api\n# -- End of ensuring user deps didn't inadvertently overwrite langgraph-api --\n# -- Removing build deps from the final image ~<:===~~~ --\nRUN pip uninstall -y pip setuptools wheel\nRUN rm -rf /usr/local/lib/python*/site-packages/pip* /usr/local/lib/python*/site-packages/setuptools* /usr/local/lib/python*/site-packages/wheel* && find /usr/local/bin -name \"pip*\" -delete || true\nRUN rm -rf /usr/lib/python*/site-packages/pip* /usr/lib/python*/site-packages/setuptools* /usr/lib/python*/site-packages/wheel* && find /usr/bin -name \"pip*\" -delete || true\nRUN uv pip uninstall --system pip setuptools wheel && rm /usr/bin/uv /usr/bin/uvx\n\nWORKDIR /deps/outer-graphs/src",
+    "docker-compose.yml": "volumes:\n    langgraph-data:\n        driver: local\n\nservices:\n    langgraph-redis:\n        image: redis:6\n        healthcheck:\n            test: redis-cli ping\n            interval: 5s\n            timeout: 1s\n            retries: 5\n\n    langgraph-postgres:\n        image: pgvector/pgvector:pg16\n        ports:\n            - \"5433:5432\"\n        environment:\n            POSTGRES_DB: postgres\n            POSTGRES_USER: postgres\n            POSTGRES_PASSWORD: postgres\n        command:\n            - postgres\n            - -c\n            - shared_preload_libraries=vector\n        volumes:\n            - langgraph-data:/var/lib/postgresql/data\n        healthcheck:\n            test: pg_isready -U postgres\n            start_period: 10s\n            timeout: 1s\n            retries: 5\n            interval: 60s\n            start_interval: 1s\n\n    langgraph-api:\n        ports:\n            - \"8123:8000\"\n        depends_on:\n            langgraph-redis:\n                condition: service_healthy\n            langgraph-postgres:\n                condition: service_healthy\n        environment:\n            REDIS_URI: redis://langgraph-redis:6379\n            POSTGRES_URI: postgres://postgres:postgres@langgraph-postgres:5432/postgres?sslmode=disable\n        healthcheck:\n            test: python /api/healthcheck.py\n            interval: 60s\n            start_interval: 1s\n            start_period: 60s\n        env_file:\n            - .env\n        build:\n            context: .\n            dockerfile: Dockerfile\n"
+   }
+  },
+  {
+   "name": "examples/graphs_reqs_a/langgraph.json --add-docker-compose --base-image langchain/langgraph-server:0.2",
+   "config_path": "examples/graphs_reqs_a/langgraph.json",
+   "args": [
+    "--add-docker-compose",
+    "--base-image",
+    "langchain/langgraph-server:0.2"
+   ],
+   "has_env": false,
+   "exit_code": 0,
+   "stdout": "🔍 Validating configuration at path: <DIR>/examples/graphs_reqs_a/langgraph.json\n⚠️  Security Recommendation: Consider switching to Wolfi Linux for enhanced security.\n   Wolfi is a security-oriented, minimal Linux distribution designed for containers.\n   To switch, add '\"image_distro\": \"wolfi\"' to your langgraph.json config file.\n\n✅ Configuration validated!\n📝 Generating Dockerfile at <OUT>/Dockerfile\n✅ Created: Dockerfile\n✅ Created: .dockerignore\n✅ Created: docker-compose.yml\n✅ Created: .env\n🎉 Files generated successfully at path <OUT>!\n",
+   "stderr": "",
+   "exception": null,
+   "files": {
+    ".dockerignore": "# Ignore node_modules and other dependency directories\nnode_modules\nbower_components\nvendor\n\n# Ignore logs and temporary files\n*.log\n*.tmp\n*.swp\n\n# Ignore .env files and other environment files\n.env\n.env.*\n*.local\n\n# Ignore git-related files\n.git\n.gitignore\n\n# Ignore Docker-related files and configs\n.dockerignore\ndocker-compose.yml\n\n# Ignore build and cache directories\ndist\nbuild\n.cache\n__pycache__\n\n# Ignore IDE and editor configurations\n.vscode\n.idea\n*.sublime-project\n*.sublime-workspace\n.DS_Store  # macOS-specific\n\n# Ignore test and coverage files\ncoverage\n*.coverage\n*.test.js\n*.spec.js\ntests\n",
+    ".env": "# Uncomment the following line to add your LangSmith API key\n# LANGSMITH_API_KEY=your-api-key\n# Or if you have an Agent Server license key, then uncomment the following line: \n# LANGGRAPH_CLOUD_LICENSE_KEY=your-license-key\n# Add any other environment variables go below...",
+    "Dockerfile": "FROM langchain/langgraph-server:0.2-py3.11\n\n\n\n# -- Installing local requirements --\nADD requirements.txt /deps/outer-graphs_reqs_a/graphs_reqs_a/requirements.txt\nRUN PYTHONDONTWRITEBYTECODE=1 pip install --no-cache-dir -c /api/constraints.txt -r /deps/outer-graphs_reqs_a/graphs_reqs_a/requirements.txt\n# -- End of local requirements install --\n\n# -- Adding non-package dependency graphs_reqs_a --\nCOPY . /deps/outer-graphs_reqs_a/graphs_reqs_a\nRUN set -ex && \\\n    for line in '[project]' \\\n                'name = \"graphs_reqs_a\"' \\\n                'version = \"0.1\"' \\\n                '[tool.setuptools.package-data]' \\\n                '\"*\" = [\"**/*\"]' \\\n                '[build-system]' \\\n                'requires = [\"setuptools>=61\"]' \\\n                'build-backend = \"setuptools.build_meta\"'; do \\\n        echo \"$line\" >> /deps/outer-graphs_reqs_a/pyproject.toml; \\\n    done\n# -- End of non-package dependency graphs_reqs_a --\n\n# -- Installing all local dependencies --\nRUN for dep in /deps/*; do             echo \"Installing $dep\";             if [ -d \"$dep\" ]; then                 echo \"Installing $dep\";                 (cd \"$dep\" && PYTHONDONTWRITEBYTECODE=1 pip install --no-cache-dir -c /api/constraints.txt -e .);             fi;         done\n# -- End of local dependencies install --\nENV LANGSERVE_GRAPHS='{\"graph\": \"/deps/outer-graphs_reqs_a/graphs_reqs_a/hello.py:graph\"}'\n\n\n\n# -- Ensure user deps didn't inadvertently overwrite langgraph-api\nRUN mkdir -p /api/langgraph_api /api/langgraph_runtime /api/langgraph_license && touch /api/langgraph_api/__init__.py /api/langgraph_runtime/__init__.py /api/langgraph_license/__init__.py\nRUN PYTHONDONTWRITEBYTECODE=1 pip install --no-cache-dir --no-deps -e /api\n# -- End of ensuring user deps didn't inadvertently overwrite langgraph-api --\n# -- Removing build deps from the final image ~<:===~~~ --\nRUN pip uninstall -y pip setuptools wheel\nRUN rm -rf /usr/local/lib/python*/site-packages/pip* /usr/local/lib/python*/site-packages/setuptools* /usr/local/lib/python*/site-packages/wheel* && find /usr/local/bin -name \"pip*\" -delete || true\nRUN rm -rf /usr/lib/python*/site-packages/pip* /usr/lib/python*/site-packages/setuptools* /usr/lib/python*/site-packages/wheel* && find /usr/bin -name \"pip*\" -delete || true\n\nWORKDIR /deps/outer-graphs_reqs_a/graphs_reqs_a",
+    "docker-compose.yml": "volumes:\n    langgraph-data:\n        driver: local\n\nservices:\n    langgraph-redis:\n        image: redis:6\n        healthcheck:\n            test: redis-cli ping\n            interval: 5s\n            timeout: 1s\n            retries: 5\n\n    langgraph-postgres:\n        image: pgvector/pgvector:pg16\n        ports:\n            - \"5433:5432\"\n        environment:\n            POSTGRES_DB: postgres\n            POSTGRES_USER: postgres\n            POSTGRES_PASSWORD: postgres\n        command:\n            - postgres\n            - -c\n            - shared_preload_libraries=vector\n        volumes:\n            - langgraph-data:/var/lib/postgresql/data\n        healthcheck:\n            test: pg_isready -U postgres\n            start_period: 10s\n            timeout: 1s\n            retries: 5\n            interval: 60s\n            start_interval: 1s\n\n    langgraph-api:\n        ports:\n            - \"8123:8000\"\n        depends_on:\n            langgraph-redis:\n                condition: service_healthy\n            langgraph-postgres:\n                condition: service_healthy\n        environment:\n            REDIS_URI: redis://langgraph-redis:6379\n            POSTGRES_URI: postgres://postgres:postgres@langgraph-postgres:5432/postgres?sslmode=disable\n        healthcheck:\n            test: python /api/healthcheck.py\n            interval: 60s\n            start_interval: 1s\n            start_period: 60s\n        env_file:\n            - .env\n        build:\n            context: .\n            dockerfile: Dockerfile\n            args:\n                BASE_IMAGE: langchain/langgraph-server:0.2\n"
+   }
+  },
+  {
+   "name": "examples/graphs_reqs_b/langgraph.json --engine-runtime-mode distributed",
+   "config_path": "examples/graphs_reqs_b/langgraph.json",
+   "args": [
+    "--engine-runtime-mode",
+    "distributed"
+   ],
+   "has_env": false,
+   "exit_code": 0,
+   "stdout": "🔍 Validating configuration at path: <DIR>/examples/graphs_reqs_b/langgraph.json\n⚠️  Security Recommendation: Consider switching to Wolfi Linux for enhanced security.\n   Wolfi is a security-oriented, minimal Linux distribution designed for containers.\n   To switch, add '\"image_distro\": \"wolfi\"' to your langgraph.json config file.\n\n✅ Configuration validated!\n📝 Generating Dockerfile at <OUT>/Dockerfile\n✅ Created: Dockerfile\n🎉 Files generated successfully at path <OUT>!\n",
+   "stderr": "",
+   "exception": null,
+   "files": {
+    "Dockerfile": "FROM langchain/langgraph-executor:3.11\n\n\n\n# -- Installing local requirements --\nADD requirements.txt /deps/outer-graphs_reqs_b/src/requirements.txt\nRUN PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir -c /api/constraints.txt -r /deps/outer-graphs_reqs_b/src/requirements.txt\n# -- End of local requirements install --\n\n# -- Adding non-package dependency graphs_reqs_b --\nCOPY . /deps/outer-graphs_reqs_b/src\nRUN set -ex && \\\n    for line in '[project]' \\\n                'name = \"graphs_reqs_b\"' \\\n                'version = \"0.1\"' \\\n                '[tool.setuptools.package-data]' \\\n                '\"*\" = [\"**/*\"]' \\\n                '[build-system]' \\\n                'requires = [\"setuptools>=61\"]' \\\n                'build-backend = \"setuptools.build_meta\"'; do \\\n        echo \"$line\" >> /deps/outer-graphs_reqs_b/pyproject.toml; \\\n    done\n# -- End of non-package dependency graphs_reqs_b --\n\n# -- Installing all local dependencies --\nRUN for dep in /deps/*; do             echo \"Installing $dep\";             if [ -d \"$dep\" ]; then                 echo \"Installing $dep\";                 PYTHONDONTWRITEBYTECODE=1 uv --directory \"$dep\" pip install --system --no-cache-dir -c /api/constraints.txt -e .;             fi;         done\n# -- End of local dependencies install --\nENV LANGSERVE_GRAPHS='{\"graph\": \"/deps/outer-graphs_reqs_b/src/hello.py:graph\"}'\n\n\n\n# -- Ensure user deps didn't inadvertently overwrite langgraph-api\nRUN mkdir -p /api/langgraph_api /api/langgraph_runtime /api/langgraph_license && touch /api/langgraph_api/__init__.py /api/langgraph_runtime/__init__.py /api/langgraph_license/__init__.py\nRUN PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir --no-deps -e /api\n# -- End of ensuring user deps didn't inadvertently overwrite langgraph-api --\n# -- Removing build deps from the final image ~<:===~~~ --\nRUN pip uninstall -y pip setuptools wheel\nRUN rm -rf /usr/local/lib/python*/site-packages/pip* /usr/local/lib/python*/site-packages/setuptools* /usr/local/lib/python*/site-packages/wheel* && find /usr/local/bin -name \"pip*\" -delete || true\nRUN rm -rf /usr/lib/python*/site-packages/pip* /usr/lib/python*/site-packages/setuptools* /usr/lib/python*/site-packages/wheel* && find /usr/bin -name \"pip*\" -delete || true\nRUN uv pip uninstall --system pip setuptools wheel && rm /usr/bin/uv /usr/bin/uvx\n\nWORKDIR /deps/outer-graphs_reqs_b/src"
+   }
+  },
+  {
+   "name": "examples/graphs_reqs_b/langgraph.json --engine-runtime-mode distributed --base-image my/image",
+   "config_path": "examples/graphs_reqs_b/langgraph.json",
+   "args": [
+    "--engine-runtime-mode",
+    "distributed",
+    "--base-image",
+    "my/image"
+   ],
+   "has_env": false,
+   "exit_code": 0,
+   "stdout": "🔍 Validating configuration at path: <DIR>/examples/graphs_reqs_b/langgraph.json\n⚠️  Security Recommendation: Consider switching to Wolfi Linux for enhanced security.\n   Wolfi is a security-oriented, minimal Linux distribution designed for containers.\n   To switch, add '\"image_distro\": \"wolfi\"' to your langgraph.json config file.\n\n✅ Configuration validated!\n📝 Generating Dockerfile at <OUT>/Dockerfile\n✅ Created: Dockerfile\n🎉 Files generated successfully at path <OUT>!\n",
+   "stderr": "",
+   "exception": null,
+   "files": {
+    "Dockerfile": "FROM my/image:3.11\n\n\n\n# -- Installing local requirements --\nADD requirements.txt /deps/outer-graphs_reqs_b/src/requirements.txt\nRUN PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir -c /api/constraints.txt -r /deps/outer-graphs_reqs_b/src/requirements.txt\n# -- End of local requirements install --\n\n# -- Adding non-package dependency graphs_reqs_b --\nCOPY . /deps/outer-graphs_reqs_b/src\nRUN set -ex && \\\n    for line in '[project]' \\\n                'name = \"graphs_reqs_b\"' \\\n                'version = \"0.1\"' \\\n                '[tool.setuptools.package-data]' \\\n                '\"*\" = [\"**/*\"]' \\\n                '[build-system]' \\\n                'requires = [\"setuptools>=61\"]' \\\n                'build-backend = \"setuptools.build_meta\"'; do \\\n        echo \"$line\" >> /deps/outer-graphs_reqs_b/pyproject.toml; \\\n    done\n# -- End of non-package dependency graphs_reqs_b --\n\n# -- Installing all local dependencies --\nRUN for dep in /deps/*; do             echo \"Installing $dep\";             if [ -d \"$dep\" ]; then                 echo \"Installing $dep\";                 PYTHONDONTWRITEBYTECODE=1 uv --directory \"$dep\" pip install --system --no-cache-dir -c /api/constraints.txt -e .;             fi;         done\n# -- End of local dependencies install --\nENV LANGSERVE_GRAPHS='{\"graph\": \"/deps/outer-graphs_reqs_b/src/hello.py:graph\"}'\n\n\n\n# -- Ensure user deps didn't inadvertently overwrite langgraph-api\nRUN mkdir -p /api/langgraph_api /api/langgraph_runtime /api/langgraph_license && touch /api/langgraph_api/__init__.py /api/langgraph_runtime/__init__.py /api/langgraph_license/__init__.py\nRUN PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir --no-deps -e /api\n# -- End of ensuring user deps didn't inadvertently overwrite langgraph-api --\n# -- Removing build deps from the final image ~<:===~~~ --\nRUN pip uninstall -y pip setuptools wheel\nRUN rm -rf /usr/local/lib/python*/site-packages/pip* /usr/local/lib/python*/site-packages/setuptools* /usr/local/lib/python*/site-packages/wheel* && find /usr/local/bin -name \"pip*\" -delete || true\nRUN rm -rf /usr/lib/python*/site-packages/pip* /usr/lib/python*/site-packages/setuptools* /usr/lib/python*/site-packages/wheel* && find /usr/bin -name \"pip*\" -delete || true\nRUN uv pip uninstall --system pip setuptools wheel && rm /usr/bin/uv /usr/bin/uvx\n\nWORKDIR /deps/outer-graphs_reqs_b/src"
+   }
+  },
+  {
+   "name": "js-examples/langgraph.json --api-version 0.3 --add-docker-compose",
+   "config_path": "js-examples/langgraph.json",
+   "args": [
+    "--api-version",
+    "0.3",
+    "--add-docker-compose"
+   ],
+   "has_env": false,
+   "exit_code": 0,
+   "stdout": "🔍 Validating configuration at path: <DIR>/js-examples/langgraph.json\n⚠️  Security Recommendation: Consider switching to Wolfi Linux for enhanced security.\n   Wolfi is a security-oriented, minimal Linux distribution designed for containers.\n   To switch, add '\"image_distro\": \"wolfi\"' to your langgraph.json config file.\n\n✅ Configuration validated!\n📝 Generating Dockerfile at <OUT>/Dockerfile\n✅ Created: Dockerfile\n✅ Created: .dockerignore\n✅ Created: docker-compose.yml\n✅ Created: .env\n🎉 Files generated successfully at path <OUT>!\n",
+   "stderr": "",
+   "exception": null,
+   "files": {
+    ".dockerignore": "# Ignore node_modules and other dependency directories\nnode_modules\nbower_components\nvendor\n\n# Ignore logs and temporary files\n*.log\n*.tmp\n*.swp\n\n# Ignore .env files and other environment files\n.env\n.env.*\n*.local\n\n# Ignore git-related files\n.git\n.gitignore\n\n# Ignore Docker-related files and configs\n.dockerignore\ndocker-compose.yml\n\n# Ignore build and cache directories\ndist\nbuild\n.cache\n__pycache__\n\n# Ignore IDE and editor configurations\n.vscode\n.idea\n*.sublime-project\n*.sublime-workspace\n.DS_Store  # macOS-specific\n\n# Ignore test and coverage files\ncoverage\n*.coverage\n*.test.js\n*.spec.js\ntests\n",
+    ".env": "# Uncomment the following line to add your LangSmith API key\n# LANGSMITH_API_KEY=your-api-key\n# Or if you have an Agent Server license key, then uncomment the following line: \n# LANGGRAPH_CLOUD_LICENSE_KEY=your-license-key\n# Add any other environment variables go below...",
+    "Dockerfile": "FROM langchain/langgraphjs-api:0.3-node20\n\n\n\nADD . /deps/js-examples\n\nWORKDIR /deps/js-examples\n\nRUN yarn install --frozen-lockfile\n\nENV LANGSERVE_GRAPHS='{\"agent\": \"./src/agent/graph.ts:graph\"}'\n\nWORKDIR /deps/js-examples\n\nRUN (test ! -f /api/langgraph_api/js/build.mts && echo \"Prebuild script not found, skipping\") || tsx /api/langgraph_api/js/build.mts",
+    "docker-compose.yml": "volumes:\n    langgraph-data:\n        driver: local\n\nservices:\n    langgraph-redis:\n        image: redis:6\n        healthcheck:\n            test: redis-cli ping\n            interval: 5s\n            timeout: 1s\n            retries: 5\n\n    langgraph-postgres:\n        image: pgvector/pgvector:pg16\n        ports:\n            - \"5433:5432\"\n        environment:\n            POSTGRES_DB: postgres\n            POSTGRES_USER: postgres\n            POSTGRES_PASSWORD: postgres\n        command:\n            - postgres\n            - -c\n            - shared_preload_libraries=vector\n        volumes:\n            - langgraph-data:/var/lib/postgresql/data\n        healthcheck:\n            test: pg_isready -U postgres\n            start_period: 10s\n            timeout: 1s\n            retries: 5\n            interval: 60s\n            start_interval: 1s\n\n    langgraph-api:\n        ports:\n            - \"8123:8000\"\n        depends_on:\n            langgraph-redis:\n                condition: service_healthy\n            langgraph-postgres:\n                condition: service_healthy\n        environment:\n            REDIS_URI: redis://langgraph-redis:6379\n            POSTGRES_URI: postgres://postgres:postgres@langgraph-postgres:5432/postgres?sslmode=disable\n        healthcheck:\n            test: python /api/healthcheck.py\n            interval: 60s\n            start_interval: 1s\n            start_period: 60s\n        env_file:\n            - .env\n        build:\n            context: .\n            dockerfile: Dockerfile\n"
+   }
+  },
+  {
+   "name": "python-monorepo-example/apps/agent/langgraph.json",
+   "config_path": "python-monorepo-example/apps/agent/langgraph.json",
+   "args": [],
+   "has_env": false,
+   "exit_code": 0,
+   "stdout": "🔍 Validating configuration at path: <DIR>/python-monorepo-example/apps/agent/langgraph.json\n⚠️  Security Recommendation: Consider switching to Wolfi Linux for enhanced security.\n   Wolfi is a security-oriented, minimal Linux distribution designed for containers.\n   To switch, add '\"image_distro\": \"wolfi\"' to your langgraph.json config file.\n\n✅ Configuration validated!\n📝 Generating Dockerfile at <OUT>/Dockerfile\n✅ Created: Dockerfile\n📝 Run docker build with these additional build contexts `--build-context shared=<DIR>/python-monorepo-example/libs/shared,outer-common=<DIR>/python-monorepo-example/libs/common`\n🎉 Files generated successfully at path <OUT>!\n",
+   "stderr": "",
+   "exception": null,
+   "files": {
+    "Dockerfile": "# syntax=docker/dockerfile:1.4\n\nFROM langchain/langgraph-api:3.11\n\n\n\n# -- Adding local package . --\nCOPY . /deps/agent\n# -- End of local package . --\n# -- Adding local package ../../libs/shared --\nCOPY --from=shared . /deps/shared\n# -- End of local package ../../libs/shared --\n\n# -- Adding non-package dependency common --\nCOPY --from=outer-common . /deps/outer-common/common\nRUN set -ex && \\\n    for line in '[project]' \\\n                'name = \"common\"' \\\n                'version = \"0.1\"' \\\n                '[tool.setuptools.package-data]' \\\n                '\"*\" = [\"**/*\"]' \\\n                '[build-system]' \\\n                'requires = [\"setuptools>=61\"]' \\\n                'build-backend = \"setuptools.build_meta\"'; do \\\n        echo \"$line\" >> /deps/outer-common/pyproject.toml; \\\n    done\n# -- End of non-package dependency common --\n\n# -- Installing all local dependencies --\nRUN for dep in /deps/*; do             echo \"Installing $dep\";             if [ -d \"$dep\" ]; then                 echo \"Installing $dep\";                 PYTHONDONTWRITEBYTECODE=1 uv --directory \"$dep\" pip install --system --no-cache-dir -c /api/constraints.txt -e .;             fi;         done\n# -- End of local dependencies install --\nENV LANGSERVE_GRAPHS='{\"agent\": \"/deps/agent/src/agent/graph.py:graph\"}'\n\n\n\n# -- Ensure user deps didn't inadvertently overwrite langgraph-api\nRUN mkdir -p /api/langgraph_api /api/langgraph_runtime /api/langgraph_license && touch /api/langgraph_api/__init__.py /api/langgraph_runtime/__init__.py /api/langgraph_license/__init__.py\nRUN PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir --no-deps -e /api\n# -- End of ensuring user deps didn't inadvertently overwrite langgraph-api --\n# -- Removing build deps from the final image ~<:===~~~ --\nRUN pip uninstall -y pip setuptools wheel\nRUN rm -rf /usr/local/lib/python*/site-packages/pip* /usr/local/lib/python*/site-packages/setuptools* /usr/local/lib/python*/site-packages/wheel* && find /usr/local/bin -name \"pip*\" -delete || true\nRUN rm -rf /usr/lib/python*/site-packages/pip* /usr/lib/python*/site-packages/setuptools* /usr/lib/python*/site-packages/wheel* && find /usr/bin -name \"pip*\" -delete || true\nRUN uv pip uninstall --system pip setuptools wheel && rm /usr/bin/uv /usr/bin/uvx\n\nWORKDIR /deps/agent"
+   }
+  },
+  {
+   "name": "uv-examples/simple/langgraph.json",
+   "config_path": "uv-examples/simple/langgraph.json",
+   "args": [],
+   "has_env": false,
+   "exit_code": 0,
+   "stdout": "🔍 Validating configuration at path: <DIR>/uv-examples/simple/langgraph.json\n⚠️  Security Recommendation: Consider switching to Wolfi Linux for enhanced security.\n   Wolfi is a security-oriented, minimal Linux distribution designed for containers.\n   To switch, add '\"image_distro\": \"wolfi\"' to your langgraph.json config file.\n\n✅ Configuration validated!\n📝 Generating Dockerfile at <OUT>/Dockerfile\n✅ Created: Dockerfile\n🎉 Files generated successfully at path <OUT>!\n",
+   "stderr": "",
+   "exception": null,
+   "files": {
+    "Dockerfile": "FROM langchain/langgraph-api:3.12\n\n# -- Installing dependencies from uv.lock --\nADD pyproject.toml /tmp/uv_export/project/pyproject.toml\nADD uv.lock /tmp/uv_export/project/uv.lock\nWORKDIR /tmp/uv_export/project\nRUN uv export --package simple-uv-agent --frozen --no-hashes --no-emit-project --no-emit-workspace -o uv_requirements.txt\nRUN PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir -c /api/constraints.txt -r uv_requirements.txt\nRUN rm -rf /tmp/uv_export\n# -- End of uv.lock dependencies install --\n\n# -- Adding workspace package . --\nADD langgraph.json /deps/workspace/langgraph.json\nADD pyproject.toml /deps/workspace/pyproject.toml\nADD src /deps/workspace/src\nADD uv.lock /deps/workspace/uv.lock\nWORKDIR /deps/workspace\nRUN PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir -c /api/constraints.txt --no-deps -e .\n# -- End of workspace package . --\n\nENV LANGSERVE_GRAPHS='{\"agent\": \"/deps/workspace/src/agent/graph.py:graph\"}'\n\n# -- Ensure user deps didn't inadvertently overwrite langgraph-api\nRUN mkdir -p /api/langgraph_api /api/langgraph_runtime /api/langgraph_license && touch /api/langgraph_api/__init__.py /api/langgraph_runtime/__init__.py /api/langgraph_license/__init__.py\nRUN PYTHONDONTWRITEBYTECODE=1 uv pip install --system --no-cache-dir --no-deps -e /api\n# -- End of ensuring user deps didn't inadvertently overwrite langgraph-api --\n# -- Removing build deps from the final image ~<:===~~~ --\nRUN pip uninstall -y pip setuptools wheel\nRUN rm -rf /usr/local/lib/python*/site-packages/pip* /usr/local/lib/python*/site-packages/setuptools* /usr/local/lib/python*/site-packages/wheel* && find /usr/local/bin -name \"pip*\" -delete || true\nRUN rm -rf /usr/lib/python*/site-packages/pip* /usr/lib/python*/site-packages/setuptools* /usr/lib/python*/site-packages/wheel* && find /usr/bin -name \"pip*\" -delete || true\nRUN uv pip uninstall --system pip setuptools wheel && rm /usr/bin/uv /usr/bin/uvx\n\nWORKDIR /deps/workspace"
+   }
+  },
+  {
+   "name": "tests/unit_tests/test_config.json",
+   "config_path": "tests/unit_tests/test_config.json",
+   "args": [],
+   "has_env": false,
+   "exit_code": 1,
+   "stdout": "🔍 Validating configuration at path: <DIR>/tests/unit_tests/test_config.json\n⚠️  Security Recommendation: Consider switching to Wolfi Linux for enhanced security.\n   Wolfi is a security-oriented, minimal Linux distribution designed for containers.\n   To switch, add '\"image_distro\": \"wolfi\"' to your langgraph.json config file.\n\n✅ Configuration validated!\n📝 Generating Dockerfile at <OUT>/Dockerfile\n",
+   "stderr": "",
+   "exception": {
+    "error": "HTTP app module '../../examples/my_app.py:app' not found in 'dependencies' list. Add its containing package to 'dependencies' list.",
+    "error_type": "ValueError"
+   },
+   "files": {}
+  },
+  {
+   "name": "examples/graph_prerelease_reqs/langgraph.json --api-version ~=9.1.0",
+   "config_path": "examples/graph_prerelease_reqs/langgraph.json",
+   "args": [
+    "--api-version",
+    "~=9.1.0"
+   ],
+   "has_env": false,
+   "exit_code": 2,
+   "stdout": "🔍 Validating configuration at path: <DIR>/examples/graph_prerelease_reqs/langgraph.json\n⚠️  Security Recommendation: Consider switching to Wolfi Linux for enhanced security.\n   Wolfi is a security-oriented, minimal Linux distribution designed for containers.\n   To switch, add '\"image_distro\": \"wolfi\"' to your langgraph.json config file.\n\n✅ Configuration validated!\n📝 Generating Dockerfile at <OUT>/Dockerfile\n",
+   "stderr": "Usage: cli dockerfile [OPTIONS] SAVE_PATH\nTry 'cli dockerfile --help' for help.\n\nError: No PyPI releases match compatible api_version range '~=9.1.0' for langchain/langgraph-api with 'py3.12'.\n",
+   "exception": null,
+   "files": {}
+  }
+ ]
+}

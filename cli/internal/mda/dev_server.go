@@ -17,6 +17,8 @@ import (
 	"time"
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
+	"github.com/langchain-ai/langsmith-go/cli/internal/langgraphdev"
+	"github.com/langchain-ai/langsmith-go/cli/internal/procutil"
 )
 
 const (
@@ -90,14 +92,13 @@ func formatDevHTTPOrigin(host string, port uint16) string {
 // Both read `langgraph.json` from the working directory (the compiled
 // `.mda/dev`) and accept the same flag set.
 func devCommand(language Language, opts DevOptions) (DevCommand, error) {
-	program := "npx"
-	args := []string{"--yes", typeScriptDevServerPackage(), "dev"}
+	program, args := langgraphdev.TypeScriptCommand()
 	if language == Python {
-		program = "uv"
-		var err error
-		if args, err = pythonDevServerArgs(); err != nil {
+		version, err := ResolvedLanggraphAPIVersion()
+		if err != nil {
 			return DevCommand{}, err
 		}
+		program, args = langgraphdev.PythonCommand(version)
 	}
 	if opts.Port != nil {
 		args = append(args, "--port", strconv.Itoa(int(*opts.Port)))
@@ -115,36 +116,6 @@ func devCommand(language Language, opts DevOptions) (DevCommand, error) {
 		args = append(args, "--tunnel")
 	}
 	return DevCommand{Program: program, Args: args, LocalAPIURL: localDevPublicAPIURL(opts)}, nil
-}
-
-func typeScriptDevServerPackage() string {
-	dep := typescriptLocalDev[0]
-	return dep.Name + "@" + dep.Version
-}
-
-func pythonDevServerRequirement() string {
-	dep := pythonLocalDev[0]
-	return dep.Name + dep.Version
-}
-
-// pythonDevServerArgs pins the Agent Server to the deploy release. Explicit
-// pins keep the staged project resolution and `uv.lock` untouched, even for
-// pre-releases. The `inmem` extra brings the Go core that `langgraph dev`
-// runs on from 0.19. The core is pinned too, because uv rejects a pre-release
-// of a transitive dependency.
-func pythonDevServerArgs() ([]string, error) {
-	version, err := ResolvedLanggraphAPIVersion()
-	if err != nil {
-		return nil, err
-	}
-	return []string{
-		"run",
-		"--with", pythonDevServerRequirement(),
-		"--with", "langgraph-api[inmem]==" + version,
-		"--with", "langgraph-api-core-bin==" + version,
-		"--with", "langgraph-runtime-inmem==" + LanggraphRuntimeInmemVersion,
-		"langgraph", "dev",
-	}, nil
 }
 
 // nodeOptionsWithPreserveSymlinks appends `--preserve-symlinks` to any
@@ -311,8 +282,8 @@ func langgraphDevProcess(command DevCommand, project *Project, outDir string, op
 
 // langGraphDev is the foreground LangGraph dev server and its stderr.
 type langGraphDev struct {
-	child  *ownedChild
-	stderr *stderrTail
+	child  *procutil.OwnedChild
+	stderr *procutil.StderrTail
 }
 
 // spawnLangGraphDev starts the dev server in the foreground. Its stderr still
@@ -326,7 +297,7 @@ func spawnLangGraphDev(command DevCommand, project *Project, outDir string, opts
 	}
 	server.Stdin = os.Stdin
 	server.Stdout = os.Stdout
-	child, stderr, err := spawnOwnedChildTeeingStderr(server, os.Stderr, devStderrTailBytes)
+	child, stderr, err := procutil.SpawnOwnedTeeingStderr(server, os.Stderr, devStderrTailBytes)
 	if err != nil {
 		return nil, devSpawnError(project.Language, command.Program, err)
 	}
@@ -337,7 +308,7 @@ func spawnLangGraphDev(command DevCommand, project *Project, outDir string, opts
 // to a log file instead of the terminal, so the owning command keeps its
 // transcript and a failure is still readable afterwards.
 type DevServer struct {
-	child *ownedChild
+	child *procutil.OwnedChild
 	// APIURL is the origin the server listens on.
 	APIURL string
 	// LogPath is the file its stdout and stderr were redirected to.
@@ -346,7 +317,7 @@ type DevServer struct {
 
 // Stop takes the server down.
 func (s *DevServer) Stop() {
-	_, _ = s.child.stop()
+	_, _ = s.child.Stop()
 }
 
 // PendingDevServer is a compiled project whose dev server has not started
@@ -424,7 +395,7 @@ func LaunchBackgroundDevServer(ctx context.Context, pending *PendingDevServer, i
 	if err != nil {
 		return nil, err
 	}
-	child, err := spawnOwnedChild(server)
+	child, err := procutil.SpawnOwned(server)
 	// The child holds its own copy of the log.
 	_ = log.Close()
 	if err != nil {
@@ -490,25 +461,25 @@ func rejectSymlink(path string) error {
 // Every exit leaves the child stopped or owned by the caller: poll takes the
 // tree down on an interrupt or an exit, and the timeout does so here.
 // Otherwise a server that never came up would keep holding the port.
-func waitUntilServing(ctx context.Context, child *ownedChild, apiURL, logPath string, interrupt *Interrupt) error {
+func waitUntilServing(ctx context.Context, child *procutil.OwnedChild, apiURL, logPath string, interrupt *Interrupt) error {
 	deadline := time.Now().Add(devStartTimeout)
 	for {
-		outcome, err := child.poll(interrupt)
+		outcome, err := child.Poll(interrupt)
 		if err != nil {
 			return fmt.Errorf("failed to poll the dev server: %w", err)
 		}
 		if outcome != nil {
-			if outcome.stopped {
+			if outcome.Stopped {
 				return errDevStartInterrupted
 			}
 			return fmt.Errorf("The local dev server exited during startup (%s).\n%s",
-				exitStatusText(outcome.state), logReference(logPath))
+				exitStatusText(outcome.State), logReference(logPath))
 		}
 		if devServerIsUp(ctx, apiURL) {
 			return nil
 		}
 		if !time.Now().Before(deadline) {
-			_, _ = child.stop()
+			_, _ = child.Stop()
 			return fmt.Errorf("The local dev server did not answer at %s within %ds.\n%s",
 				apiURL, int(devStartTimeout.Seconds()), logReference(logPath))
 		}

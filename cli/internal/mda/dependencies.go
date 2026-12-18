@@ -8,6 +8,8 @@ package mda
 import (
 	"slices"
 	"strings"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/langgraphdev"
 )
 
 // Dependency is one package and the version range the build pins it to.
@@ -62,12 +64,12 @@ var pythonBrowser = []Dependency{
 
 // typescriptLocalDev is added to local (build, dev and eval) TypeScript builds.
 var typescriptLocalDev = []Dependency{
-	{Name: "@langchain/langgraph-cli", Version: "^1.7.0"},
+	{Name: langgraphdev.TypeScriptCLIName, Version: langgraphdev.TypeScriptCLIVersion},
 }
 
 // pythonLocalDev is added to local (build, dev and eval) Python builds.
 var pythonLocalDev = []Dependency{
-	{Name: "langgraph-cli[inmem]", Version: ">=0.4.36"},
+	{Name: langgraphdev.PythonCLIName, Version: langgraphdev.PythonCLIVersion},
 	{Name: "langgraph-api", Version: ">=0.16.0"},
 }
 

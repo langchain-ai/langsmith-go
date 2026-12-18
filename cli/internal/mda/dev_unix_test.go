@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
+	"github.com/langchain-ai/langsmith-go/cli/internal/procutil"
 )
 
 // devTestExitState is the status of a shell that ran script to its end.
@@ -28,7 +29,7 @@ func devTestExitState(t *testing.T, script string) *os.ProcessState {
 }
 
 func TestDevACleanExitSucceeds(t *testing.T) {
-	outcome := childOutcome{state: devTestExitState(t, "exit 0")}
+	outcome := procutil.Outcome{State: devTestExitState(t, "exit 0")}
 	if err := classifyLangGraphOutcome(outcome, devTestNoStderr()); err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +40,7 @@ func TestDevAServerErrorIsAFailure(t *testing.T) {
 		"exit 1":     "langgraph dev exited with status 1",
 		"kill -9 $$": "langgraph dev was terminated by a signal",
 	} {
-		err := classifyLangGraphOutcome(childOutcome{state: devTestExitState(t, script)}, devTestNoStderr())
+		err := classifyLangGraphOutcome(procutil.Outcome{State: devTestExitState(t, script)}, devTestNoStderr())
 		if err == nil || err.Error() != want {
 			t.Errorf("%q: got %v", script, err)
 		}
@@ -50,7 +51,7 @@ func TestDevAnInterruptStopsAServerThatIsStillRunning(t *testing.T) {
 	child := spawnTestChild(t, "sleep 30")
 	started := time.Now()
 
-	outcome, err := child.wait(interruptForTest(true))
+	outcome, err := child.Wait(interruptForTest(true))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +67,7 @@ func TestDevAnInterruptStopsAServerThatIsStillRunning(t *testing.T) {
 func TestDevANonzeroExitWithoutAnInterruptStaysAFailure(t *testing.T) {
 	child := spawnTestChild(t, "exit 1")
 
-	outcome, err := child.wait(interruptForTest(false))
+	outcome, err := child.Wait(interruptForTest(false))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,13 +78,13 @@ func TestDevANonzeroExitWithoutAnInterruptStaysAFailure(t *testing.T) {
 
 func TestDevACrashReportsTheEndOfTheServersStderr(t *testing.T) {
 	command := exec.Command("sh", "-c", "echo 'ImportError: no module named agent' >&2; exit 1")
-	child, stderr, err := spawnOwnedChildTeeingStderr(command, io.Discard, devStderrTailBytes)
+	child, stderr, err := procutil.SpawnOwnedTeeingStderr(command, io.Discard, devStderrTailBytes)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _, _ = child.stop() })
+	t.Cleanup(func() { _, _ = child.Stop() })
 
-	outcome, err := child.wait(interruptForTest(false))
+	outcome, err := child.Wait(interruptForTest(false))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,4 +146,16 @@ func TestDevASymlinkedLogDirectoryIsRefused(t *testing.T) {
 	if devTestExists(filepath.Join(elsewhere, devServerLog)) {
 		t.Error("the log was created behind the link")
 	}
+}
+
+// spawnTestChild runs script under sh as an owned child, and takes its group
+// down when the test ends however the test went.
+func spawnTestChild(t *testing.T, script string) *procutil.OwnedChild {
+	t.Helper()
+	child, err := procutil.SpawnOwned(exec.Command("sh", "-c", script))
+	if err != nil {
+		t.Fatalf("failed to spawn the test child: %v", err)
+	}
+	t.Cleanup(func() { _, _ = child.Stop() })
+	return child
 }

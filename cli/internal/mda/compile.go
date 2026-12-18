@@ -24,6 +24,9 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/langgraphdev"
+	"github.com/langchain-ai/langsmith-go/cli/internal/procutil"
 )
 
 const (
@@ -41,10 +44,10 @@ const (
 	LanggraphAPIVersionEnv = "MDA_LANGGRAPH_API_VERSION"
 	// LanggraphAPIVersion is the default langgraph-api version stem forced
 	// into compiled `langgraph.json` image pins.
-	LanggraphAPIVersion = "0.21.0rc2"
+	LanggraphAPIVersion = langgraphdev.APIVersion
 	// LanggraphRuntimeInmemVersion is the in-memory runtime `mda dev` pairs
 	// with LanggraphAPIVersion.
-	LanggraphRuntimeInmemVersion = "0.39.0rc21"
+	LanggraphRuntimeInmemVersion = langgraphdev.RuntimeInmemVersion
 
 	// entryStem is the basename (without extension) of the generated managed
 	// entry module.
@@ -1181,11 +1184,11 @@ func pythonRuntimeFromInterpreter(venv string) (Runtime, bool) {
 	if !ok {
 		return Runtime{}, false
 	}
-	output, err := outputWithTimeout(context.Background(), toolProbeTimeout, "", python, "-c", pythonRuntimeLocator)
-	if err != nil || !output.success() {
+	output, err := procutil.OutputWithTimeout(context.Background(), toolProbeTimeout, "", python, "-c", pythonRuntimeLocator)
+	if err != nil || !output.Success() {
 		return Runtime{}, false
 	}
-	lines := strings.Split(strings.TrimSpace(string(output.stdout)), "\n")
+	lines := strings.Split(strings.TrimSpace(string(output.Stdout)), "\n")
 	if len(lines) != 2 {
 		return Runtime{}, false
 	}

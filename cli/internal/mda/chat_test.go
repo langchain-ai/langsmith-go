@@ -14,6 +14,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/procutil"
 )
 
 const chatTestThread = "11111111-1111-4111-8111-111111111111"
@@ -77,7 +79,7 @@ func chatOK(body string) chatTestResponse { return chatTestResponse{200, body} }
 
 // pendingInterruptFlag is an Interrupt nobody has raised.
 func pendingInterruptFlag() *Interrupt {
-	return &Interrupt{ctx: context.Background(), stop: func() {}}
+	return procutil.InterruptFrom(context.Background(), func() {})
 }
 
 const chatPendingState = `{"values":{"messages":[]},"tasks":[{"interrupts":[

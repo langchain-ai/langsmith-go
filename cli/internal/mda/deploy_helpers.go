@@ -19,6 +19,8 @@ import (
 	"sort"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/projectauth"
 )
 
 const (
@@ -251,9 +253,9 @@ const (
 	// sandboxEndpointEnv is `mda dev` only: a LangSmith API whose sandboxes the
 	// local Agent Server uses, when the LangSmith it runs against has none. The
 	// runtime reads the same name, and `mda dev` bakes the recipe there.
-	sandboxEndpointEnv = "LANGSMITH_SANDBOX_ENDPOINT"
+	sandboxEndpointEnv = projectauth.SandboxEndpointEnv
 	// sandboxAPIKeyEnv is `mda dev` only: the key for sandboxEndpointEnv.
-	sandboxAPIKeyEnv = "LANGSMITH_SANDBOX_API_KEY"
+	sandboxAPIKeyEnv = projectauth.SandboxAPIKeyEnv
 	// sandboxWorkspaceIDEnv is `mda dev` only: the workspace for
 	// sandboxEndpointEnv.
 	sandboxWorkspaceIDEnv = "LANGSMITH_SANDBOX_WORKSPACE_ID"

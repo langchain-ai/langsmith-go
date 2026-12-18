@@ -12,6 +12,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/procutil"
 )
 
 // writeFakeExecutable writes a file named name in dir with the given mode.
@@ -32,7 +34,7 @@ func interruptForTest(requested bool) *Interrupt {
 	if requested {
 		cancel()
 	}
-	return &Interrupt{ctx: ctx, stop: cancel}
+	return procutil.InterruptFrom(ctx, cancel)
 }
 
 func TestCodingAgentOptionsIncludeOnlyExecutableAllowlistedFiles(t *testing.T) {

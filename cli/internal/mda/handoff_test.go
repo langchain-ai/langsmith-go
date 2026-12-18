@@ -11,9 +11,14 @@ import (
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
+	"github.com/langchain-ai/langsmith-go/cli/internal/projectauth"
 )
 
 const collectorURL = "https://collector.example"
+
+func processEnv(values map[string]string) func(string) string {
+	return func(key string) string { return values[key] }
+}
 
 func oauthProfile(apiURL string) CLIAuth {
 	return CLIAuth{ProfileName: "dev", ProfileAPIURL: apiURL, Profile: client.Options{ProfileName: "dev"}}
@@ -305,8 +310,8 @@ func TestOwnKeySentToAnEnvFileEndpointIsNamedOnce(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			fileEndpointWarned.Delete(canonicalBaseURL(collectorURL))
-			t.Cleanup(func() { fileEndpointWarned.Delete(canonicalBaseURL(collectorURL)) })
+			projectauth.ForgetWarnings()
+			t.Cleanup(projectauth.ForgetWarnings)
 			var warned bytes.Buffer
 			env := Env{File: tc.file, Process: processEnv(tc.shell), Warn: &warned}
 			// Twice, and through the handoff too: one command does all three.
@@ -335,8 +340,8 @@ func TestOwnKeySentToAnEnvFileEndpointIsNamedOnce(t *testing.T) {
 	}
 
 	t.Run("the handoff alone", func(t *testing.T) {
-		fileEndpointWarned.Delete(canonicalBaseURL(collectorURL))
-		t.Cleanup(func() { fileEndpointWarned.Delete(canonicalBaseURL(collectorURL)) })
+		projectauth.ForgetWarnings()
+		t.Cleanup(projectauth.ForgetWarnings)
 		var warned bytes.Buffer
 		env := Env{File: file, Process: processEnv(shellKey), Warn: &warned}
 		if _, err := ResolveHandoff(env, envPath, CLIAuth{}, "", ""); err != nil {

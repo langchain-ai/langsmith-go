@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/hostbackend"
 )
 
 func TestWebhookURLRequiresHTTPS(t *testing.T) {
@@ -284,11 +286,11 @@ func TestAppChannelManifestChecksWhatEveryAppChannelShares(t *testing.T) {
 
 func TestRefusedWordsOnlyAgentAuthsConflict(t *testing.T) {
 	word := func(detail string) string { return "refused: " + detail }
-	conflict := refused(newAPIError(409, []byte(`{"detail":"taken"}`)), word)
+	conflict := refused(hostbackend.NewAPIError(409, []byte(`{"detail":"taken"}`)), word)
 	if conflict.Error() != "refused: taken" {
 		t.Fatalf("conflict = %v", conflict)
 	}
-	other := newAPIError(500, []byte(`{"detail":"down"}`))
+	other := hostbackend.NewAPIError(500, []byte(`{"detail":"down"}`))
 	if got := refused(other, word); got != other {
 		t.Fatalf("other = %v", got)
 	}

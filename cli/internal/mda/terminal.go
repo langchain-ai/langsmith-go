@@ -18,6 +18,8 @@ import (
 	"strings"
 
 	"golang.org/x/term"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/procutil"
 )
 
 // Terminal is how a command reads from and prompts the person running it.
@@ -279,7 +281,7 @@ func (t *Terminal) openBrowser(url string) {
 // errCancelled is the person asking to stop: Ctrl-C, or closing a prompt. The
 // Rust CLI ends a cancelled command quietly with a success status, and so does
 // the cmd package (see IsCancellation).
-var errCancelled = errors.New("cancelled")
+var errCancelled = procutil.ErrCancelled
 
 // IsCancellation reports whether err is the person cancelling the command
 // rather than the command failing.

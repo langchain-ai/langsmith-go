@@ -188,9 +188,9 @@ func (c *Client) AgentAppInstallations(ctx context.Context, appID string) ([]Age
 	var cursor *string
 	installations := []AgentAuthAppInstallation{}
 	for {
-		params := []Param{{"page_size", agentAppInstallationsPageSize}}
+		params := []Param{{Key: "page_size", Value: agentAppInstallationsPageSize}}
 		if cursor != nil {
-			params = append(params, Param{"cursor", *cursor})
+			params = append(params, Param{Key: "cursor", Value: *cursor})
 		}
 		value, err := c.Request(ctx, base, http.MethodGet, path, params, nil)
 		if err != nil {
@@ -224,7 +224,7 @@ func (c *Client) AgentAppsIfSupported(ctx context.Context, ownerID string) (apps
 	if err != nil {
 		return nil, false, err
 	}
-	value, found, err := c.RequestOptional(ctx, base, http.MethodGet, pathAgentAuthApps, []Param{{"owner_id", ownerID}}, nil)
+	value, found, err := c.RequestOptional(ctx, base, http.MethodGet, pathAgentAuthApps, []Param{{Key: "owner_id", Value: ownerID}}, nil)
 	if err != nil || !found {
 		return nil, false, err
 	}

@@ -22,6 +22,7 @@ import (
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
+	"github.com/langchain-ai/langsmith-go/cli/internal/hostbackend"
 )
 
 // Trigger Server routes, under Client.PublicPlatformBase.
@@ -315,7 +316,7 @@ func (c *Client) triggerGet(ctx context.Context, path string, query []Param, wha
 	// A redirect is returned as it is: following one would resend the
 	// credentials to wherever the answer points.
 	ctx = client.WithoutRedirects(ctx)
-	status, body, err := c.send(ctx, base, http.MethodGet, path, query, nil, requestTimeout)
+	status, body, err := c.Send(ctx, base, http.MethodGet, path, query, nil, requestTimeout)
 	if err != nil {
 		return 0, nil, fmt.Errorf("%s request failed.: %w", what, err)
 	}
@@ -335,7 +336,7 @@ func (c *Client) triggerPost(ctx context.Context, path string, payload any) (int
 		return 0, nil, err
 	}
 	ctx = client.WithoutRedirects(ctx)
-	return c.sendBody(ctx, base, http.MethodPost, path, nil, bytes.NewReader(encoded), requestTimeout, nil)
+	return c.SendBody(ctx, base, http.MethodPost, path, nil, bytes.NewReader(encoded), requestTimeout, nil)
 }
 
 // redactCredential replaces the credentials this client sends, wherever text
@@ -373,18 +374,18 @@ func (c *Client) SlackAppManifest(ctx context.Context, app SlackChannelApp, opti
 		triggerOnAll = "true"
 	}
 	query := []Param{
-		{"name", app.Name},
-		{"description", app.Description},
-		{"background_color", app.BackgroundColor},
-		{"trigger_on_all_messages", triggerOnAll},
+		{Key: "name", Value: app.Name},
+		{Key: "description", Value: app.Description},
+		{Key: "background_color", Value: app.BackgroundColor},
+		{Key: "trigger_on_all_messages", Value: triggerOnAll},
 	}
 	if options.TriggerMode != "" {
-		query = append(query, Param{"trigger_mode", string(options.TriggerMode)})
+		query = append(query, Param{Key: "trigger_mode", Value: string(options.TriggerMode)})
 	}
 	// Each forwarded event adds its event subscription and scopes to the
 	// app, one query parameter apiece.
 	for _, event := range options.ForwardedEvents {
-		query = append(query, Param{"forwarded_events", event})
+		query = append(query, Param{Key: "forwarded_events", Value: event})
 	}
 	status, body, err := c.triggerGet(ctx, pathTriggerSlackAppManifest, query, "Slack manifest")
 	if err != nil {
@@ -449,9 +450,9 @@ func (c *Client) AgentTriggers(ctx context.Context, agentID string) ([]any, bool
 	items := []any{}
 	cursor := ""
 	for {
-		query := []Param{{"agent_id", agentID}, {"page_size", "100"}}
+		query := []Param{{Key: "agent_id", Value: agentID}, {Key: "page_size", Value: "100"}}
 		if cursor != "" {
-			query = append(query, Param{"cursor", cursor})
+			query = append(query, Param{Key: "cursor", Value: cursor})
 		}
 		status, body, err := c.triggerGet(ctx, pathTriggerList, query, "Trigger listing")
 		if err != nil {
@@ -463,7 +464,7 @@ func (c *Client) AgentTriggers(ctx context.Context, agentID string) ([]any, bool
 		if status < 200 || status > 299 {
 			return nil, false, triggerStatusError(status, "Trigger listing failed (HTTP %d).", status)
 		}
-		decoded, err := decodeJSONBody(body, pathTriggerList)
+		decoded, err := hostbackend.DecodeJSONBody(body, pathTriggerList)
 		if err != nil || len(body) == 0 {
 			return nil, false, errors.New("Trigger listing returned invalid JSON.")
 		}
@@ -485,7 +486,7 @@ func (c *Client) AgentTriggers(ctx context.Context, agentID string) ([]any, bool
 // TriggerChannels lists the channels Trigger Server has registered for the
 // deployment.
 func (c *Client) TriggerChannels(ctx context.Context, deploymentID string) ([]TriggerChannel, error) {
-	status, body, err := c.triggerGet(ctx, pathTriggerChannels, []Param{{"deployment_id", deploymentID}}, "Channel listing")
+	status, body, err := c.triggerGet(ctx, pathTriggerChannels, []Param{{Key: "deployment_id", Value: deploymentID}}, "Channel listing")
 	if err != nil {
 		return nil, err
 	}
@@ -585,7 +586,7 @@ func setupFailureMessage(status int, text string, redact func(string) string) st
 		}
 		return field, true
 	}
-	detail, ok := humanizeErrorBody(text)
+	detail, ok := hostbackend.HumanizeErrorBody(text)
 	if ok {
 		detail, ok = safe(detail)
 	}

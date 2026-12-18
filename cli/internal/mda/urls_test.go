@@ -1,6 +1,10 @@
 package mda
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/projectauth"
+)
 
 func TestSelfHostedRoutesAuthUnderAPI(t *testing.T) {
 	if pathAuth(false) != "/auth" || pathAuthPublic(false) != "/auth/public" {
@@ -56,10 +60,10 @@ func TestStudioChatURLRequiresBothIDs(t *testing.T) {
 }
 
 func TestRestSuffixIsDroppedOnce(t *testing.T) {
-	if got := withoutRestSuffix("/base/api/v1"); got != "/base" {
+	if got := projectauth.WithoutRestSuffix("/base/api/v1"); got != "/base" {
 		t.Errorf("suffixed = %q", got)
 	}
-	if got := withoutRestSuffix("/base"); got != "/base" {
+	if got := projectauth.WithoutRestSuffix("/base"); got != "/base" {
 		t.Errorf("bare = %q", got)
 	}
 }
