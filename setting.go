@@ -41,16 +41,17 @@ func (r *SettingService) List(ctx context.Context, opts ...option.RequestOption)
 }
 
 type SettingListResponse struct {
-	ID              string    `json:"id" api:"required" format:"uuid"`
-	CreatedAt       time.Time `json:"created_at" api:"required" format:"date-time"`
-	DisplayName     string    `json:"display_name" api:"required"`
-	IsDeleted       bool      `json:"is_deleted" api:"required"`
-	IsPersonal      bool      `json:"is_personal" api:"required"`
-	DataPlaneName   string    `json:"data_plane_name" api:"nullable"`
-	DataPlaneRegion string    `json:"data_plane_region" api:"nullable"`
-	DataPlaneURL    string    `json:"data_plane_url" api:"nullable"`
-	OrganizationID  string    `json:"organization_id" api:"nullable" format:"uuid"`
-	Permissions     []string  `json:"permissions" api:"nullable"`
+	ID                       string    `json:"id" api:"required" format:"uuid"`
+	CreatedAt                time.Time `json:"created_at" api:"required" format:"date-time"`
+	DisplayName              string    `json:"display_name" api:"required"`
+	IsDeleted                bool      `json:"is_deleted" api:"required"`
+	IsPersonal               bool      `json:"is_personal" api:"required"`
+	DataPlaneFrontendEnabled bool      `json:"data_plane_frontend_enabled"`
+	DataPlaneName            string    `json:"data_plane_name" api:"nullable"`
+	DataPlaneRegion          string    `json:"data_plane_region" api:"nullable"`
+	DataPlaneURL             string    `json:"data_plane_url" api:"nullable"`
+	OrganizationID           string    `json:"organization_id" api:"nullable" format:"uuid"`
+	Permissions              []string  `json:"permissions" api:"nullable"`
 	// Deprecated: deprecated
 	ReadOnly     bool                    `json:"read_only"`
 	RoleID       string                  `json:"role_id" api:"nullable" format:"uuid"`
@@ -62,22 +63,23 @@ type SettingListResponse struct {
 // settingListResponseJSON contains the JSON metadata for the struct
 // [SettingListResponse]
 type settingListResponseJSON struct {
-	ID              apijson.Field
-	CreatedAt       apijson.Field
-	DisplayName     apijson.Field
-	IsDeleted       apijson.Field
-	IsPersonal      apijson.Field
-	DataPlaneName   apijson.Field
-	DataPlaneRegion apijson.Field
-	DataPlaneURL    apijson.Field
-	OrganizationID  apijson.Field
-	Permissions     apijson.Field
-	ReadOnly        apijson.Field
-	RoleID          apijson.Field
-	RoleName        apijson.Field
-	TenantHandle    apijson.Field
-	raw             string
-	ExtraFields     map[string]apijson.Field
+	ID                       apijson.Field
+	CreatedAt                apijson.Field
+	DisplayName              apijson.Field
+	IsDeleted                apijson.Field
+	IsPersonal               apijson.Field
+	DataPlaneFrontendEnabled apijson.Field
+	DataPlaneName            apijson.Field
+	DataPlaneRegion          apijson.Field
+	DataPlaneURL             apijson.Field
+	OrganizationID           apijson.Field
+	Permissions              apijson.Field
+	ReadOnly                 apijson.Field
+	RoleID                   apijson.Field
+	RoleName                 apijson.Field
+	TenantHandle             apijson.Field
+	raw                      string
+	ExtraFields              map[string]apijson.Field
 }
 
 func (r *SettingListResponse) UnmarshalJSON(data []byte) (err error) {
