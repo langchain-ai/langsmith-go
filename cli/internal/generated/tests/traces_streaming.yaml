@@ -99,7 +99,7 @@ contract:
 
   - name: query reports API errors
     op: query
-    args: [--project-id, 11111111-1111-1111-1111-111111111111, --page-size, "5000"]
+    args: [--project-id, 11111111-1111-1111-1111-111111111111, --page-size, "0"]
     response:
       status: 400
       headers: {Content-Type: application/problem+json}
@@ -107,7 +107,7 @@ contract:
     want:
       method: POST
       path: /api/v2/traces/query
-      body: {project_id: 11111111-1111-1111-1111-111111111111, page_size: 5000}
+      body: {project_id: 11111111-1111-1111-1111-111111111111, page_size: 0}
       exit_code: 1
       stderr: 400 Bad Request
 

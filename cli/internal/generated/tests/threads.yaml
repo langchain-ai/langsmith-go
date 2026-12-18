@@ -58,14 +58,14 @@ contract:
 
   - name: query reports API errors
     op: query
-    args: [--project-id, 11111111-1111-1111-1111-111111111111, --page-size, "500"]
+    args: [--project-id, 11111111-1111-1111-1111-111111111111, --page-size, "0"]
     response:
       status: 400
       body: {detail: page_size must be between 1 and 100}
     want:
       method: POST
       path: /api/v2/threads/query
-      body: {project_id: 11111111-1111-1111-1111-111111111111, page_size: 500}
+      body: {project_id: 11111111-1111-1111-1111-111111111111, page_size: 0}
       exit_code: 1
       stderr: 400 Bad Request
 

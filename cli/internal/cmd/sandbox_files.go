@@ -132,6 +132,9 @@ func readLocalSource(p string) ([]byte, error) {
 	return os.ReadFile(p)
 }
 
+// maxSandboxGlobLimit is the most entries a sandbox glob returns.
+const maxSandboxGlobLimit = 1000
+
 type sandboxListFilesInput struct {
 	Pattern string
 	Limit   int
@@ -181,6 +184,14 @@ Examples:
 		params := langsmith.SandboxGlobParams{
 			Pattern: langsmith.F(in.Pattern),
 			Path:    langsmith.F(dir),
+		}
+		// The sandbox returns one response and silently clamps a larger
+		// limit, so say that the rest cannot be listed by raising it.
+		if in.Limit > maxSandboxGlobLimit {
+			cmdutil.Notice(cmdutil.NoticeLimitClamped, "warning",
+				fmt.Sprintf("--limit %d is above the server maximum of %d; at most %d entries are listed, so narrow --pattern or list subdirectories to see the rest", in.Limit, maxSandboxGlobLimit, maxSandboxGlobLimit),
+				noticesAsJSON(), map[string]any{"limit": in.Limit, "max": maxSandboxGlobLimit})
+			in.Limit = maxSandboxGlobLimit
 		}
 		if in.Limit > 0 {
 			params.Limit = langsmith.F(int64(in.Limit))

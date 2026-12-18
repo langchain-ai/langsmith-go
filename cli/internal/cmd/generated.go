@@ -94,6 +94,7 @@ func addGeneratedCommands(root *cobra.Command) {
 	addGeneratedIfNotExistsFlags(resources)
 	addSQLQueryFlags(resources)
 	addGeneratedOnePageDefaults(resources)
+	addGeneratedPageSizeCaps(resources)
 	mountGeneratedResources(root, resources)
 }
 

@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -230,5 +232,56 @@ func TestPriorityToSeverityMapsEveryAdvertisedPriority(t *testing.T) {
 		if got := priorityToSeverity(p); got < 0 {
 			t.Errorf("priorityToSeverity(%q) = %d, but it is advertised as valid", p, got)
 		}
+	}
+}
+
+// The server returns at most 500 issues per request, so a larger --limit
+// pages by offset, asking only for what is still needed, and stops at the
+// limit or on a short page.
+func TestIssuesList_PagesPastServerMaximum(t *testing.T) {
+	for _, tt := range []struct {
+		name         string
+		board        int
+		args         []string
+		wantRequests []string
+		wantCount    int
+	}{
+		{"stops at limit", 1300, []string{"--limit", "1200"}, []string{"limit=500", "limit=500&offset=500", "limit=200&offset=1000"}, 1200},
+		{"stops on short page", 700, []string{"--limit", "1200"}, []string{"limit=500", "limit=500&offset=500"}, 700},
+		{"from offset", 1300, []string{"--limit", "600", "--offset", "100"}, []string{"limit=500&offset=100", "limit=100&offset=600"}, 600},
+		{"negative offset", 1300, []string{"--limit", "600", "--offset", "-10"}, []string{"limit=500", "limit=100&offset=500"}, 600},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var requests []string
+			ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+				q := r.URL.Query()
+				q.Del("session_name")
+				requests = append(requests, q.Encode())
+				limit, _ := strconv.Atoi(q.Get("limit"))
+				offset, _ := strconv.Atoi(q.Get("offset"))
+				items := []map[string]any{}
+				for i := offset; i < min(offset+min(limit, 500), tt.board); i++ {
+					items = append(items, map[string]any{"id": strconv.Itoa(i), "name": "issue"})
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(items)
+			})
+			args := append([]string{"--api-key", "test-key", "--api-url", ts.URL, "--format", "json", "project", "issues", "list", "--project", "my-app"}, tt.args...)
+			var err error
+			out := captureStdout(t, func() { _, err = executeCommand(t, args...) })
+			if err != nil {
+				t.Fatalf("command failed: %v", err)
+			}
+			if !slices.Equal(requests, tt.wantRequests) {
+				t.Errorf("requests = %q, want %q", requests, tt.wantRequests)
+			}
+			var got []map[string]any
+			if err := json.Unmarshal([]byte(out), &got); err != nil {
+				t.Fatalf("output is not a JSON array: %v\n%s", err, out)
+			}
+			if len(got) != tt.wantCount {
+				t.Errorf("printed %d issues, want %d", len(got), tt.wantCount)
+			}
+		})
 	}
 }

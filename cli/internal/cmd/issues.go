@@ -8,14 +8,20 @@ import (
 	"time"
 
 	langsmith "github.com/langchain-ai/langsmith-go"
+	"github.com/langchain-ai/langsmith-go/cli/internal/client"
 	"github.com/langchain-ai/langsmith-go/cli/internal/cmdutil"
 	"github.com/langchain-ai/langsmith-go/cli/internal/output"
 	"github.com/spf13/cobra"
+	"github.com/tidwall/gjson"
 )
 
 // maxIssueEventsLimit is the largest limit GET
 // /v1/platform/sessions/{id}/issue-events accepts.
 const maxIssueEventsLimit = 500
+
+// maxIssuesPageSize is the most issues GET /v1/platform/issues returns per
+// request; it silently clamps a larger limit.
+const maxIssuesPageSize = 500
 
 // forgeIssue mirrors the JSON shape returned by GET /v1/platform/issues.
 type forgeIssue struct {
@@ -121,9 +127,10 @@ Fetches issues from the Issues Board for the specified project. Results can be
 filtered by status (open/fixing/watching/completed/ignored) and priority
 (urgent/high/medium/low).
 
-Paging is server-side: --limit is the page size (max 500) and --offset skips
-that many issues. To read a board larger than one page, advance --offset by
---limit until a request returns fewer rows than the limit.
+--limit is the number of issues to return (default 50); the server returns at
+most 500 per request, so a larger --limit fetches several pages. --offset skips
+that many issues. To read the rest of a board, advance --offset by --limit
+until a call returns fewer issues than the limit.
 
 Output is JSON by default; pass --format pretty for a human-readable table.
 
@@ -170,20 +177,11 @@ Examples:
 				}
 				params.Severity = langsmith.F(langsmith.IssueListParamsSeverity(sev))
 			}
-			// Both are server-side; the server clamps limit to 500 and rejects
-			// a non-positive limit or negative offset.
-			if limit > 0 {
-				params.Limit = langsmith.F(int64(limit))
-			}
-			if offset > 0 {
-				params.Offset = langsmith.F(int64(offset))
-			}
 
-			page, err := c.SDK.Issues.List(ctx, params)
+			issues, raw, err := listIssues(ctx, c, params, offset, limit)
 			if err != nil {
 				ExitErrorf("listing issues: %v", err)
 			}
-			issues := page.Items
 
 			fmt_ := GetFormat()
 
@@ -205,7 +203,7 @@ Examples:
 				}
 				output.OutputTable(columns, rows, fmt.Sprintf("Issues for %s", projectLabel))
 			} else {
-				if err := output.OutputJSON(json.RawMessage(page.JSON.RawJSON()), outputFile); err != nil {
+				if err := output.OutputJSON(raw, outputFile); err != nil {
 					ExitErrorf("%v", err)
 				}
 			}
@@ -215,11 +213,46 @@ Examples:
 	addProjectFlags(cmd, &project, &projectID)
 	cmd.Flags().StringVar(&status, "status", "", "Filter by status: open, fixing, watching, completed, or ignored")
 	cmd.Flags().StringVar(&priority, "priority", "", "Filter by priority: urgent, high, medium, or low")
-	cmd.Flags().IntVar(&limit, "limit", 50, "Page size (server-side; max 500)")
+	cmd.Flags().IntVar(&limit, "limit", 50, "Maximum number of issues to return (more than 500 fetches several pages)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "Number of issues to skip (server-side; for paging)")
 	cmd.Flags().StringVarP(&outputFile, "output", "o", "", "Write JSON output to a file")
 
 	return cmd
+}
+
+// listIssues returns up to limit issues starting at offset, with each issue's
+// JSON as the server sent it. The server returns at most maxIssuesPageSize
+// issues per request, so a larger limit pages by offset until it has limit
+// issues or a page comes back short. A limit of 0 or less returns the server's
+// default page of 50.
+func listIssues(ctx context.Context, c *client.Client, params langsmith.IssueListParams, offset, limit int) ([]langsmith.Issue, []json.RawMessage, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	// The server reads a negative offset as none.
+	offset = max(offset, 0)
+	issues := []langsmith.Issue{}
+	raw := []json.RawMessage{}
+	for len(issues) < limit {
+		pageSize := min(limit-len(issues), maxIssuesPageSize)
+		params.Limit = langsmith.F(int64(pageSize))
+		if offset > 0 {
+			params.Offset = langsmith.F(int64(offset))
+		}
+		page, err := c.SDK.Issues.List(ctx, params)
+		if err != nil {
+			return nil, nil, err
+		}
+		issues = append(issues, page.Items...)
+		for _, item := range gjson.Parse(page.JSON.RawJSON()).Array() {
+			raw = append(raw, json.RawMessage(item.Raw))
+		}
+		if len(page.Items) < pageSize {
+			break
+		}
+		offset += len(page.Items)
+	}
+	return issues, raw, nil
 }
 
 func newProjectIssuesGetCmd() *cobra.Command {

@@ -529,6 +529,33 @@ func TestSandboxListFilesCmd(t *testing.T) {
 	assert.Contains(t, out, "truncated")
 }
 
+// A glob returns one response of at most 1000 entries, so a larger --limit
+// asks for 1000 and says the rest need a narrower pattern.
+func TestSandboxListFilesCmd_ClampsLimitToServerMaximum(t *testing.T) {
+	var body map[string]any
+	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/v2/sandboxes/boxes/my-vm":
+			_, _ = w.Write([]byte(`{"id":"box-id","name":"my-vm","status":"ready","dataplane_url":"` + tsURL(t, r) + `"}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/glob":
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+			_, _ = w.Write([]byte(`{"matches":[],"truncated":true}`))
+		default:
+			t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
+		}
+	})
+	var combined string
+	captureStdout(t, func() {
+		var err error
+		combined, err = executeCommand(t, "--api-key", "test-key", "--api-url", ts.URL, "sandbox", "ls", "my-vm", "--limit", "5000")
+		require.NoError(t, err)
+	})
+
+	assert.Equal(t, float64(1000), body["limit"])
+	assert.Contains(t, combined, "--limit 5000 is above the server maximum of 1000")
+}
+
 func TestSandboxListFilesCmd_RequiresAbsolutePath(t *testing.T) {
 	_, err := executeCommand(t, "--api-key", "test-key", "sandbox", "ls", "my-vm", "srv")
 	require.ErrorContains(t, err, "path must be absolute")
