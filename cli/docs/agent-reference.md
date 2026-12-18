@@ -937,6 +937,9 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith annotation-queues items update` | Partially update mutable timestamps (added_at, last_reviewed_time) for a RUN or THREAD annotation queue item. |
 | `langsmith annotation-queues populate` | Populate annotation queue with runs from an experiment. |
 | `langsmith annotation-queues retrieve-queues` | Get Annotation Queues For Run |
+| `langsmith annotation-queues reviewers create` | Adds a workspace member, by identity ID, to the queue's assigned reviewers. |
+| `langsmith annotation-queues reviewers delete` | Removes a person, by identity ID, from the queue's assigned reviewers. *(confirms)* |
+| `langsmith annotation-queues reviewers list` | List a queue's reviewers with how many reviews each has waiting, how many they have completed, and when they last completed one. |
 | `langsmith annotation-queues update` | Update Annotation Queue |
 | `langsmith api` | Browse API endpoints and make authenticated requests |
 | `langsmith api info` | Show details for a specific API endpoint |

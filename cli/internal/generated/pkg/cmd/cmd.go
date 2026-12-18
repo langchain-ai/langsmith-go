@@ -409,6 +409,16 @@ func init() {
 				},
 			},
 			{
+				Name:     "annotation-queues:reviewers",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&annotationQueuesReviewersCreate,
+					&annotationQueuesReviewersList,
+					&annotationQueuesReviewersDelete,
+				},
+			},
+			{
 				Name:     "prompt-webhooks",
 				Category: "API RESOURCE",
 				Suggest:  true,

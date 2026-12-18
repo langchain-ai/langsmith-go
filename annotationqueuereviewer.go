@@ -38,6 +38,24 @@ func NewAnnotationQueueReviewerService(opts ...option.RequestOption) (r *Annotat
 	return
 }
 
+// Adds a workspace member, by identity ID, to the queue's assigned reviewers.
+// Adding someone who is already a reviewer changes nothing and still returns 201.
+// Requires permission to update the queue. When multi-reviewer queues are on for
+// the workspace and the queue is a single queue, the person must be an active
+// workspace member who can update the queue and create feedback, or the request
+// fails with 400; if the queue's reviews per item is set, the new reviewer can be
+// given pending reviews nobody has opened (see should_redistribute).
+func (r *AnnotationQueueReviewerService) New(ctx context.Context, queueID string, body AnnotationQueueReviewerNewParams, opts ...option.RequestOption) (res *AnnotationQueueReviewerNewResponse, err error) {
+	opts = slices.Concat(r.Options, opts)
+	if queueID == "" {
+		err = errors.New("missing required queue_id parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/annotation-queues/%s/reviewers", queueID)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
+	return res, err
+}
+
 // List a queue's reviewers with how many reviews each has waiting, how many they
 // have completed, and when they last completed one. Includes everyone on the
 // queue's roster and anyone else who has reviewed on the queue, such as people
@@ -79,6 +97,50 @@ func (r *AnnotationQueueReviewerService) ListAutoPaging(ctx context.Context, que
 	return pagination.NewItemsCursorGetPaginationAutoPager(r.List(ctx, queueID, query, opts...))
 }
 
+// Removes a person, by identity ID, from the queue's assigned reviewers. Removing
+// someone who is not a reviewer changes nothing and still returns 204. Requires
+// permission to update the queue. When multi-reviewer queues are on for the
+// workspace and the queue is a single queue, their unfinished reviews go to the
+// remaining reviewers, and the request fails with 400 if it would leave fewer
+// reviewers than the queue's reviews per item.
+func (r *AnnotationQueueReviewerService) Delete(ctx context.Context, queueID string, identityID string, opts ...option.RequestOption) (err error) {
+	opts = slices.Concat(r.Options, opts)
+	opts = append([]option.RequestOption{option.WithHeader("Accept", "*/*")}, opts...)
+	if queueID == "" {
+		err = errors.New("missing required queue_id parameter")
+		return err
+	}
+	if identityID == "" {
+		err = errors.New("missing required identity_id parameter")
+		return err
+	}
+	path := fmt.Sprintf("api/v1/platform/annotation-queues/%s/reviewers/%s", queueID, identityID)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
+	return err
+}
+
+type AnnotationQueueReviewerNewResponse struct {
+	// Identity ID of the reviewer that was added.
+	IdentityID string                                 `json:"identity_id"`
+	JSON       annotationQueueReviewerNewResponseJSON `json:"-"`
+}
+
+// annotationQueueReviewerNewResponseJSON contains the JSON metadata for the struct
+// [AnnotationQueueReviewerNewResponse]
+type annotationQueueReviewerNewResponseJSON struct {
+	IdentityID  apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *AnnotationQueueReviewerNewResponse) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r annotationQueueReviewerNewResponseJSON) RawJSON() string {
+	return r.raw
+}
+
 type AnnotationQueueReviewerListResponse struct {
 	CompletedCount int64                                   `json:"completed_count"`
 	Email          string                                  `json:"email"`
@@ -110,6 +172,19 @@ func (r *AnnotationQueueReviewerListResponse) UnmarshalJSON(data []byte) (err er
 
 func (r annotationQueueReviewerListResponseJSON) RawJSON() string {
 	return r.raw
+}
+
+type AnnotationQueueReviewerNewParams struct {
+	// Identity ID of the workspace member to add: the id in a queue's
+	// assigned_reviewers, not a user ID.
+	IdentityID param.Field[string] `json:"identity_id" api:"required"`
+	// Give the new reviewer pending reviews nobody has opened. Defaults to true. Only
+	// applies when the queue's reviews per item is a number.
+	ShouldRedistribute param.Field[bool] `json:"should_redistribute"`
+}
+
+func (r AnnotationQueueReviewerNewParams) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
 }
 
 type AnnotationQueueReviewerListParams struct {
