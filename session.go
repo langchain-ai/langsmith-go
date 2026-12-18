@@ -78,7 +78,11 @@ func (r *SessionService) Get(ctx context.Context, sessionID string, params Sessi
 		err = errors.New("missing required session_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/sessions/%s", sessionID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/sessions/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, params, &res, opts...)
 	return res, err
 }
@@ -97,7 +101,11 @@ func (r *SessionService) Update(ctx context.Context, sessionID string, body Sess
 		err = errors.New("missing required session_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/sessions/%s", sessionID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/sessions/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -121,7 +129,11 @@ func (r *SessionService) Delete(ctx context.Context, sessionID string, opts ...o
 		err = errors.New("missing required session_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v1/sessions/%s", sessionID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v1/sessions/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -147,7 +159,11 @@ func (r *SessionService) Dashboard(ctx context.Context, sessionID string, params
 		err = errors.New("missing required session_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/sessions/%s/dashboard", sessionID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/sessions/%s/dashboard", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -177,7 +193,11 @@ func (r *SessionService) DeleteV2(ctx context.Context, sessionID string, opts ..
 		err = errors.New("missing required session_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v2/sessions/%s", sessionID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v2/sessions/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -272,7 +292,11 @@ func (r *SessionService) GetV2(ctx context.Context, sessionID string, query Sess
 		err = errors.New("missing required session_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sessions/%s", sessionID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sessions/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -287,7 +311,11 @@ func (r *SessionService) UpdateV2(ctx context.Context, sessionID string, body Se
 		err = errors.New("missing required session_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sessions/%s", sessionID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sessions/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }

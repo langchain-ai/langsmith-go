@@ -50,7 +50,11 @@ func (r *DatasetComparativeService) Delete(ctx context.Context, comparativeExper
 		err = errors.New("missing required comparative_experiment_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/datasets/comparative/%s", comparativeExperimentID)
+	pathParam0, err := requestconfig.PathParam("comparative_experiment_id", comparativeExperimentID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/datasets/comparative/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
 	return res, err
 }

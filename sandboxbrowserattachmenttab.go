@@ -48,7 +48,15 @@ func (r *SandboxBrowserAttachmentTabService) New(ctx context.Context, name strin
 		err = errors.New("missing required attachment_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/attachments/%s/tabs", name, attachmentID)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("attachment_id", attachmentID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/attachments/%s/tabs", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -69,7 +77,19 @@ func (r *SandboxBrowserAttachmentTabService) Delete(ctx context.Context, name st
 		err = errors.New("missing required tab_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/attachments/%s/tabs/%s", name, attachmentID, tabID)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return err
+	}
+	pathParam1, err := requestconfig.PathParam("attachment_id", attachmentID)
+	if err != nil {
+		return err
+	}
+	pathParam2, err := requestconfig.PathParam("tab_id", tabID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/attachments/%s/tabs/%s", pathParam0, pathParam1, pathParam2)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }

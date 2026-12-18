@@ -64,7 +64,11 @@ func (r *FeedbackService) Get(ctx context.Context, feedbackID string, query Feed
 		err = errors.New("missing required feedback_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/feedback/%s", feedbackID)
+	pathParam0, err := requestconfig.PathParam("feedback_id", feedbackID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/feedback/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -76,7 +80,11 @@ func (r *FeedbackService) Update(ctx context.Context, feedbackID string, body Fe
 		err = errors.New("missing required feedback_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/feedback/%s", feedbackID)
+	pathParam0, err := requestconfig.PathParam("feedback_id", feedbackID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/feedback/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -115,7 +123,11 @@ func (r *FeedbackService) Delete(ctx context.Context, feedbackID string, opts ..
 		err = errors.New("missing required feedback_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/feedback/%s", feedbackID)
+	pathParam0, err := requestconfig.PathParam("feedback_id", feedbackID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/feedback/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
 	return res, err
 }

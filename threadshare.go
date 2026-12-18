@@ -44,7 +44,11 @@ func (r *ThreadShareService) New(ctx context.Context, threadID string, body Thre
 		err = errors.New("missing required thread_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/threads/%s/share", threadID)
+	pathParam0, err := requestconfig.PathParam("thread_id", threadID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/threads/%s/share", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -58,7 +62,11 @@ func (r *ThreadShareService) Get(ctx context.Context, threadID string, query Thr
 		err = errors.New("missing required thread_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/threads/%s/share", threadID)
+	pathParam0, err := requestconfig.PathParam("thread_id", threadID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/threads/%s/share", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -72,7 +80,11 @@ func (r *ThreadShareService) Delete(ctx context.Context, threadID string, body T
 		err = errors.New("missing required thread_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v2/threads/%s/share", threadID)
+	pathParam0, err := requestconfig.PathParam("thread_id", threadID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v2/threads/%s/share", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, body, nil, opts...)
 	return err
 }

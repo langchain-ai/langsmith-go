@@ -52,7 +52,11 @@ func (r *UserGroupAccessPolicyService) List(ctx context.Context, userGroupID str
 		err = errors.New("missing required user_group_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/access-policies", userGroupID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/access-policies", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -91,7 +95,15 @@ func (r *UserGroupAccessPolicyService) Delete(ctx context.Context, userGroupID s
 		err = errors.New("missing required access_policy_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/access-policies/%s", userGroupID, accessPolicyID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return err
+	}
+	pathParam1, err := requestconfig.PathParam("access_policy_id", accessPolicyID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/access-policies/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, body, nil, opts...)
 	return err
 }
@@ -111,7 +123,11 @@ func (r *UserGroupAccessPolicyService) Attach(ctx context.Context, userGroupID s
 		err = errors.New("missing required user_group_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/access-policies", userGroupID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/access-policies", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }

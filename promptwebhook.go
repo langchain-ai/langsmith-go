@@ -54,7 +54,11 @@ func (r *PromptWebhookService) Get(ctx context.Context, webhookID string, opts .
 		err = errors.New("missing required webhook_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/prompt-webhooks/%s", webhookID)
+	pathParam0, err := requestconfig.PathParam("webhook_id", webhookID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/prompt-webhooks/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -69,7 +73,11 @@ func (r *PromptWebhookService) Update(ctx context.Context, webhookID string, bod
 		err = errors.New("missing required webhook_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/prompt-webhooks/%s", webhookID)
+	pathParam0, err := requestconfig.PathParam("webhook_id", webhookID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/prompt-webhooks/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -90,7 +98,11 @@ func (r *PromptWebhookService) Delete(ctx context.Context, webhookID string, opt
 		err = errors.New("missing required webhook_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v1/prompt-webhooks/%s", webhookID)
+	pathParam0, err := requestconfig.PathParam("webhook_id", webhookID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v1/prompt-webhooks/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }

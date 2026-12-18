@@ -43,7 +43,11 @@ func (r *SessionInsightConfigService) New(ctx context.Context, sessionID string,
 		err = errors.New("missing required session_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/sessions/%s/insights/configs", sessionID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/sessions/%s/insights/configs", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -59,7 +63,15 @@ func (r *SessionInsightConfigService) Update(ctx context.Context, sessionID stri
 		err = errors.New("missing required config_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/sessions/%s/insights/configs/%s", sessionID, configID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("config_id", configID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/sessions/%s/insights/configs/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -72,7 +84,11 @@ func (r *SessionInsightConfigService) List(ctx context.Context, sessionID string
 		err = errors.New("missing required session_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/sessions/%s/insights/configs", sessionID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/sessions/%s/insights/configs", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &env, opts...)
 	if err != nil {
 		return nil, err
@@ -92,7 +108,15 @@ func (r *SessionInsightConfigService) Delete(ctx context.Context, sessionID stri
 		err = errors.New("missing required config_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/sessions/%s/insights/configs/%s", sessionID, configID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("config_id", configID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/sessions/%s/insights/configs/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
 	return res, err
 }

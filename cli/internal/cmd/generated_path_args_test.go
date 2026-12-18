@@ -11,9 +11,10 @@ import (
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
 )
 
-// End-user IDs are any string, and the generated commands put them into the
-// request path as given. These cases live here rather than in the generated
-// commands' test files because the escaping is hand-written.
+// End-user IDs are any string. The Go SDK escapes each /-separated part of
+// one for the request path and keeps the /, so the CLI passes the ID as given.
+// These cases check that through the generated commands, from every place the
+// ID can come from.
 const generatedPathArgCases = `
 - name: retrieve escapes the flag value
   op: retrieve
@@ -76,18 +77,18 @@ const generatedPathArgCases = `
 - name: update refuses a dot segment
   op: update
   args: [--session-id, 11111111-1111-1111-1111-111111111111, --user-id, a/../b, --traits, "{plan: pro}"]
-  want: {requests: 0, error: "can't be used in the path"}
+  want: {requests: 0, exit_code: 1, stderr: "can't have a . or .. part"}
 
 - name: retrieve refuses a leading slash
   op: retrieve
   args: [--session-id, 11111111-1111-1111-1111-111111111111, --user-id, /a]
-  want: {requests: 0, error: "can't be used in the path"}
+  want: {requests: 0, exit_code: 1, stderr: "can't have a . or .. part"}
 
-- name: retrieve refuses a user ID from standard input
+- name: retrieve takes the user ID only as a flag or argument
   op: retrieve
   args: [--session-id, 11111111-1111-1111-1111-111111111111]
   stdin: '{"user_id": "a#b"}'
-  want: {requests: 0, error: "standard input"}
+  want: {requests: 0, exit_code: 1, stderr: 'Required flag "user-id" not set'}
 `
 
 func TestGeneratedPathArgsAreEscaped(t *testing.T) {
@@ -104,8 +105,8 @@ func TestGeneratedPathArgsAreEscaped(t *testing.T) {
 
 // The contract runner appends its own flags after the arguments, so a case
 // with "--" is checked here: the project flag resolves to a --session-id that
-// stays before "--", and the ID after it is the one escaped.
-func TestGeneratedPathArgsAfterTerminatorWithProjectID(t *testing.T) {
+// stays before "--", so the ID after it is still the user ID.
+func TestGeneratedProjectIDStaysBeforeTerminator(t *testing.T) {
 	// As NewRootCmd does, so "retrieve" is the alias of "get".
 	renameGeneratedOperations(generatedResources())
 	idx := slices.IndexFunc(generatedResources(), func(c *cli.Command) bool { return c.Name == "sessions:users" })
@@ -122,13 +123,5 @@ func TestGeneratedPathArgsAfterTerminatorWithProjectID(t *testing.T) {
 	}
 	if want := []string{"retrieve", "--session-id=" + session, "--", "-a#b"}; !slices.Equal(args, want) {
 		t.Fatalf("resolved args = %q, want %q", args, want)
-	}
-
-	args, err = escapeGeneratedPathArgs(resource, args)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := []string{"retrieve", "--session-id=" + session, "--", "-a%23b"}; !slices.Equal(args, want) {
-		t.Fatalf("escaped args = %q, want %q", args, want)
 	}
 }

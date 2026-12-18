@@ -47,7 +47,11 @@ func (r *AnnotationQueueRunService) New(ctx context.Context, queueID string, par
 		err = errors.New("missing required queue_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/annotation-queues/%s/runs", queueID)
+	pathParam0, err := requestconfig.PathParam("queue_id", queueID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/annotation-queues/%s/runs", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -67,7 +71,15 @@ func (r *AnnotationQueueRunService) Update(ctx context.Context, queueID string, 
 		err = errors.New("missing required queue_run_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/annotation-queues/%s/runs/%s", queueID, queueRunID)
+	pathParam0, err := requestconfig.PathParam("queue_id", queueID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("queue_run_id", queueRunID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/annotation-queues/%s/runs/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -83,7 +95,11 @@ func (r *AnnotationQueueRunService) List(ctx context.Context, queueID string, qu
 		err = errors.New("missing required queue_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/annotation-queues/%s/runs", queueID)
+	pathParam0, err := requestconfig.PathParam("queue_id", queueID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/annotation-queues/%s/runs", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -98,7 +114,11 @@ func (r *AnnotationQueueRunService) NewByKey(ctx context.Context, queueID string
 		err = errors.New("missing required queue_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/annotation-queues/%s/runs/by-key", queueID)
+	pathParam0, err := requestconfig.PathParam("queue_id", queueID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/annotation-queues/%s/runs/by-key", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -114,7 +134,11 @@ func (r *AnnotationQueueRunService) DeleteAll(ctx context.Context, queueID strin
 		err = errors.New("missing required queue_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/annotation-queues/%s/runs/delete", queueID)
+	pathParam0, err := requestconfig.PathParam("queue_id", queueID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/annotation-queues/%s/runs/delete", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -134,7 +158,15 @@ func (r *AnnotationQueueRunService) DeleteQueue(ctx context.Context, queueID str
 		err = errors.New("missing required queue_run_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/annotation-queues/%s/runs/%s", queueID, queueRunID)
+	pathParam0, err := requestconfig.PathParam("queue_id", queueID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("queue_run_id", queueRunID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/annotation-queues/%s/runs/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
 	return res, err
 }

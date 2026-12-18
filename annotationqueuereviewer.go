@@ -52,7 +52,11 @@ func (r *AnnotationQueueReviewerService) List(ctx context.Context, queueID strin
 		err = errors.New("missing required queue_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/annotation-queues/%s/reviewers", queueID)
+	pathParam0, err := requestconfig.PathParam("queue_id", queueID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/annotation-queues/%s/reviewers", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err

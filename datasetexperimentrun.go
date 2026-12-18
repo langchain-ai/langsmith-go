@@ -48,7 +48,11 @@ func (r *DatasetExperimentRunService) Query(ctx context.Context, datasetID strin
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/datasets/%s/experiment-runs", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/datasets/%s/experiment-runs", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodPost, path, body, &res, opts...)
 	if err != nil {
 		return nil, err

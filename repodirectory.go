@@ -50,7 +50,15 @@ func (r *RepoDirectoryService) List(ctx context.Context, owner string, repo stri
 		err = errors.New("missing required repo parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/hub/repos/%s/%s/directories", owner, repo)
+	pathParam0, err := requestconfig.PathParam("owner", owner)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("repo", repo)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/hub/repos/%s/%s/directories", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -67,7 +75,15 @@ func (r *RepoDirectoryService) Delete(ctx context.Context, owner string, repo st
 		err = errors.New("missing required repo parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v1/platform/hub/repos/%s/%s/directories", owner, repo)
+	pathParam0, err := requestconfig.PathParam("owner", owner)
+	if err != nil {
+		return err
+	}
+	pathParam1, err := requestconfig.PathParam("repo", repo)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v1/platform/hub/repos/%s/%s/directories", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, body, nil, opts...)
 	return err
 }
@@ -86,7 +102,15 @@ func (r *RepoDirectoryService) Commit(ctx context.Context, owner string, repo st
 		err = errors.New("missing required repo parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/hub/repos/%s/%s/directories/commits", owner, repo)
+	pathParam0, err := requestconfig.PathParam("owner", owner)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("repo", repo)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/hub/repos/%s/%s/directories/commits", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }

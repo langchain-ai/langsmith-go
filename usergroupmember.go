@@ -51,7 +51,11 @@ func (r *UserGroupMemberService) List(ctx context.Context, userGroupID string, q
 		err = errors.New("missing required user_group_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/members", userGroupID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/members", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -88,7 +92,15 @@ func (r *UserGroupMemberService) Delete(ctx context.Context, userGroupID string,
 		err = errors.New("missing required identity_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/members/%s", userGroupID, identityID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return err
+	}
+	pathParam1, err := requestconfig.PathParam("identity_id", identityID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/members/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -108,7 +120,11 @@ func (r *UserGroupMemberService) Add(ctx context.Context, userGroupID string, bo
 		err = errors.New("missing required user_group_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/members", userGroupID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/members", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -126,7 +142,11 @@ func (r *UserGroupMemberService) ListWorkspace(ctx context.Context, userGroupID 
 		err = errors.New("missing required user_group_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/workspace-members", userGroupID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/workspace-members", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err

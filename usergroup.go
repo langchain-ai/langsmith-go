@@ -63,7 +63,11 @@ func (r *UserGroupService) Get(ctx context.Context, userGroupID string, opts ...
 		err = errors.New("missing required user_group_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s", userGroupID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -79,7 +83,11 @@ func (r *UserGroupService) Update(ctx context.Context, userGroupID string, body 
 		err = errors.New("missing required user_group_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s", userGroupID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -137,7 +145,11 @@ func (r *UserGroupService) Delete(ctx context.Context, userGroupID string, opts 
 		err = errors.New("missing required user_group_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s", userGroupID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }

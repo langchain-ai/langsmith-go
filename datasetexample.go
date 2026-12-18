@@ -51,7 +51,15 @@ func (r *DatasetExampleService) Delete(ctx context.Context, datasetID string, ex
 		err = errors.New("missing required example_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v1/platform/datasets/%s/examples/%s", datasetID, exampleID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return err
+	}
+	pathParam1, err := requestconfig.PathParam("example_id", exampleID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v1/platform/datasets/%s/examples/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -69,7 +77,11 @@ func (r *DatasetExampleService) UpdateMetadata(ctx context.Context, datasetID st
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/datasets/%s/examples/metadata", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/datasets/%s/examples/metadata", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }

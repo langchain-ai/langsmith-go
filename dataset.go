@@ -71,7 +71,11 @@ func (r *DatasetService) Get(ctx context.Context, datasetID string, opts ...opti
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/datasets/%s", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/datasets/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -91,7 +95,11 @@ func (r *DatasetService) Update(ctx context.Context, datasetID string, body Data
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/datasets/%s", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/datasets/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -103,7 +111,11 @@ func (r *DatasetService) Delete(ctx context.Context, datasetID string, opts ...o
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/datasets/%s", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/datasets/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
 	return res, err
 }
@@ -187,7 +199,11 @@ func (r *DatasetService) GetCsv(ctx context.Context, datasetID string, query Dat
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/datasets/%s/csv", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/datasets/%s/csv", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -199,7 +215,11 @@ func (r *DatasetService) GetJSONL(ctx context.Context, datasetID string, query D
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/datasets/%s/jsonl", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/datasets/%s/jsonl", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -211,7 +231,11 @@ func (r *DatasetService) GetOpenAI(ctx context.Context, datasetID string, query 
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/datasets/%s/openai", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/datasets/%s/openai", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -223,7 +247,11 @@ func (r *DatasetService) GetOpenAIFt(ctx context.Context, datasetID string, quer
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/datasets/%s/openai_ft", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/datasets/%s/openai_ft", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -235,7 +263,11 @@ func (r *DatasetService) GetVersion(ctx context.Context, datasetID string, query
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/datasets/%s/version", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/datasets/%s/version", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -252,7 +284,11 @@ func (r *DatasetService) UpdateTags(ctx context.Context, datasetID string, body 
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/datasets/%s/tags", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/datasets/%s/tags", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPut, path, body, &res, opts...)
 	return res, err
 }

@@ -51,7 +51,11 @@ func (r *UserGroupWorkspaceService) New(ctx context.Context, userGroupID string,
 		err = errors.New("missing required user_group_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/workspaces", userGroupID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/workspaces", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -70,7 +74,15 @@ func (r *UserGroupWorkspaceService) Get(ctx context.Context, userGroupID string,
 		err = errors.New("missing required workspace_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/workspaces/%s", userGroupID, workspaceID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("workspace_id", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/workspaces/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -89,7 +101,15 @@ func (r *UserGroupWorkspaceService) Update(ctx context.Context, userGroupID stri
 		err = errors.New("missing required workspace_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/workspaces/%s", userGroupID, workspaceID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("workspace_id", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/workspaces/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -108,7 +128,11 @@ func (r *UserGroupWorkspaceService) List(ctx context.Context, userGroupID string
 		err = errors.New("missing required user_group_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/workspaces", userGroupID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/workspaces", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -147,7 +171,15 @@ func (r *UserGroupWorkspaceService) Delete(ctx context.Context, userGroupID stri
 		err = errors.New("missing required workspace_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/workspaces/%s", userGroupID, workspaceID)
+	pathParam0, err := requestconfig.PathParam("user_group_id", userGroupID)
+	if err != nil {
+		return err
+	}
+	pathParam1, err := requestconfig.PathParam("workspace_id", workspaceID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v1/platform/orgs/current/user-groups/%s/workspaces/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }

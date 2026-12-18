@@ -55,7 +55,15 @@ func (r *SandboxBrowserAttachmentLinkService) New(ctx context.Context, name stri
 		err = errors.New("missing required attachment_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/attachments/%s/links", name, attachmentID)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("attachment_id", attachmentID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/attachments/%s/links", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }

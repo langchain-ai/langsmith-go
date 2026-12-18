@@ -51,7 +51,11 @@ func (r *SandboxRegistryService) Get(ctx context.Context, name string, opts ...o
 		err = errors.New("missing required name parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/registries/%s", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/registries/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -63,7 +67,11 @@ func (r *SandboxRegistryService) Update(ctx context.Context, name string, body S
 		err = errors.New("missing required name parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/registries/%s", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/registries/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -88,7 +96,11 @@ func (r *SandboxRegistryService) Delete(ctx context.Context, name string, opts .
 		err = errors.New("missing required name parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/registries/%s", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/registries/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }

@@ -43,7 +43,11 @@ func (r *RunShareService) New(ctx context.Context, runID string, body RunShareNe
 		err = errors.New("missing required run_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/runs/%s/share", runID)
+	pathParam0, err := requestconfig.PathParam("run_id", runID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/runs/%s/share", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -59,7 +63,11 @@ func (r *RunShareService) Delete(ctx context.Context, traceID string, body RunSh
 		err = errors.New("missing required trace_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v2/runs/%s/share", traceID)
+	pathParam0, err := requestconfig.PathParam("trace_id", traceID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v2/runs/%s/share", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, body, nil, opts...)
 	return err
 }

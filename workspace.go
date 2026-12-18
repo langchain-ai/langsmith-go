@@ -53,7 +53,11 @@ func (r *WorkspaceService) Get(ctx context.Context, workspaceID string, query Wo
 		err = errors.New("missing required workspace_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/workspaces/%s", workspaceID)
+	pathParam0, err := requestconfig.PathParam("workspace_id", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/workspaces/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -68,7 +72,11 @@ func (r *WorkspaceService) Update(ctx context.Context, workspaceID string, body 
 		err = errors.New("missing required workspace_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/workspaces/%s", workspaceID)
+	pathParam0, err := requestconfig.PathParam("workspace_id", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/workspaces/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -84,7 +92,11 @@ func (r *WorkspaceService) Delete(ctx context.Context, workspaceID string, opts 
 		err = errors.New("missing required workspace_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/workspaces/%s", workspaceID)
+	pathParam0, err := requestconfig.PathParam("workspace_id", workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/workspaces/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
 	return res, err
 }

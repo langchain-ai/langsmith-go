@@ -50,7 +50,11 @@ func (r *SessionUserService) New(ctx context.Context, sessionID string, body Ses
 		err = errors.New("missing required session_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/sessions/%s/users", sessionID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/sessions/%s/users", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -69,7 +73,15 @@ func (r *SessionUserService) Get(ctx context.Context, sessionID string, userID s
 		err = errors.New("missing required user_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/sessions/%s/users/%s", sessionID, userID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParamWithSlashes("user_id", userID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/sessions/%s/users/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -94,7 +106,15 @@ func (r *SessionUserService) Update(ctx context.Context, sessionID string, userI
 		err = errors.New("missing required user_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/sessions/%s/users/%s", sessionID, userID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParamWithSlashes("user_id", userID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/sessions/%s/users/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -113,7 +133,11 @@ func (r *SessionUserService) List(ctx context.Context, sessionID string, query S
 		err = errors.New("missing required session_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/sessions/%s/users", sessionID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/sessions/%s/users", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err

@@ -54,7 +54,15 @@ func (r *PublicRunService) Get(ctx context.Context, shareToken string, runID str
 		err = errors.New("missing required run_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/public/%s/run/%s", shareToken, runID)
+	pathParam0, err := requestconfig.PathParam("share_token", shareToken)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("run_id", runID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/public/%s/run/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, params, &res, opts...)
 	return res, err
 }
@@ -73,7 +81,11 @@ func (r *PublicRunService) Query(ctx context.Context, shareToken string, params 
 		err = errors.New("missing required share_token parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/public/%s/runs/query", shareToken)
+	pathParam0, err := requestconfig.PathParam("share_token", shareToken)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/public/%s/runs/query", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }

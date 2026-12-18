@@ -50,7 +50,11 @@ func (r *SessionViewService) List(ctx context.Context, sessionID string, query S
 		err = errors.New("missing required session_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sessions/%s/views", sessionID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sessions/%s/views", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err

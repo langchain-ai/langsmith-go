@@ -59,7 +59,11 @@ func (r *TraceService) ListRuns(ctx context.Context, traceID string, params Trac
 		err = errors.New("missing required trace_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/traces/%s/runs", traceID)
+	pathParam0, err := requestconfig.PathParam("trace_id", traceID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/traces/%s/runs", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, params, &res, opts...)
 	if err != nil {
 		return nil, err

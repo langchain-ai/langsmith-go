@@ -55,7 +55,11 @@ func (r *ProductFeedbackService) Get(ctx context.Context, id string, opts ...opt
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/product-feedbacks/%s", id)
+	pathParam0, err := requestconfig.PathParam("id", id)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/product-feedbacks/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }

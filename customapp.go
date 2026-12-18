@@ -57,7 +57,11 @@ func (r *CustomAppService) Get(ctx context.Context, customAppID string, query Cu
 		err = errors.New("missing required custom_app_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/custom-apps/%s", customAppID)
+	pathParam0, err := requestconfig.PathParam("custom_app_id", customAppID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/custom-apps/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -78,7 +82,11 @@ func (r *CustomAppService) Update(ctx context.Context, customAppID string, body 
 		err = errors.New("missing required custom_app_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/custom-apps/%s", customAppID)
+	pathParam0, err := requestconfig.PathParam("custom_app_id", customAppID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/custom-apps/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -120,7 +128,11 @@ func (r *CustomAppService) Delete(ctx context.Context, customAppID string, opts 
 		err = errors.New("missing required custom_app_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v2/custom-apps/%s", customAppID)
+	pathParam0, err := requestconfig.PathParam("custom_app_id", customAppID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v2/custom-apps/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }

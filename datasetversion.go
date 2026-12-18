@@ -46,7 +46,11 @@ func (r *DatasetVersionService) List(ctx context.Context, datasetID string, quer
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/datasets/%s/versions", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/datasets/%s/versions", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -106,7 +110,11 @@ func (r *DatasetVersionService) GetDiff(ctx context.Context, datasetID string, q
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/datasets/%s/versions/diff", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/datasets/%s/versions/diff", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }

@@ -58,7 +58,11 @@ func (r *SandboxSnapshotService) Get(ctx context.Context, snapshotID string, opt
 		err = errors.New("missing required snapshot_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/snapshots/%s", snapshotID)
+	pathParam0, err := requestconfig.PathParam("snapshot_id", snapshotID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/snapshots/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -103,7 +107,11 @@ func (r *SandboxSnapshotService) Delete(ctx context.Context, snapshotID string, 
 		err = errors.New("missing required snapshot_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/snapshots/%s", snapshotID)
+	pathParam0, err := requestconfig.PathParam("snapshot_id", snapshotID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/snapshots/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -116,7 +124,11 @@ func (r *SandboxSnapshotService) GetByName(ctx context.Context, name string, opt
 		err = errors.New("missing required name parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/snapshots-by-name/%s", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/snapshots-by-name/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }

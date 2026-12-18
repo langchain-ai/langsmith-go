@@ -51,7 +51,15 @@ func (r *SandboxNetworkLogService) Get(ctx context.Context, sandboxID string, ac
 		err = errors.New("missing required activity_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/%s/network-logs/%s", sandboxID, activityID)
+	pathParam0, err := requestconfig.PathParam("sandbox_id", sandboxID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("activity_id", activityID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/%s/network-logs/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -75,7 +83,11 @@ func (r *SandboxNetworkLogService) Query(ctx context.Context, sandboxID string, 
 		err = errors.New("missing required sandbox_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/%s/network-logs/query", sandboxID)
+	pathParam0, err := requestconfig.PathParam("sandbox_id", sandboxID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/%s/network-logs/query", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }

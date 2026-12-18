@@ -45,7 +45,11 @@ func (r *PublicDatasetService) List(ctx context.Context, shareToken string, quer
 		err = errors.New("missing required share_token parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/public/%s/datasets", shareToken)
+	pathParam0, err := requestconfig.PathParam("share_token", shareToken)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/public/%s/datasets", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -59,7 +63,11 @@ func (r *PublicDatasetService) ListComparative(ctx context.Context, shareToken s
 		err = errors.New("missing required share_token parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/public/%s/datasets/comparative", shareToken)
+	pathParam0, err := requestconfig.PathParam("share_token", shareToken)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/public/%s/datasets/comparative", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -86,7 +94,11 @@ func (r *PublicDatasetService) ListFeedback(ctx context.Context, shareToken stri
 		err = errors.New("missing required share_token parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/public/%s/datasets/feedback", shareToken)
+	pathParam0, err := requestconfig.PathParam("share_token", shareToken)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/public/%s/datasets/feedback", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -116,7 +128,11 @@ func (r *PublicDatasetService) ListSessions(ctx context.Context, shareToken stri
 		err = errors.New("missing required share_token parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/public/%s/datasets/sessions", shareToken)
+	pathParam0, err := requestconfig.PathParam("share_token", shareToken)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/public/%s/datasets/sessions", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, params, &res, opts...)
 	if err != nil {
 		return nil, err

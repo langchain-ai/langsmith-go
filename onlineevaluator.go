@@ -52,7 +52,11 @@ func (r *OnlineEvaluatorService) Get(ctx context.Context, evaluatorID string, op
 		err = errors.New("missing required evaluator_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/evaluators/%s", evaluatorID)
+	pathParam0, err := requestconfig.PathParam("evaluator_id", evaluatorID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/evaluators/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -65,7 +69,11 @@ func (r *OnlineEvaluatorService) Update(ctx context.Context, evaluatorID string,
 		err = errors.New("missing required evaluator_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/evaluators/%s", evaluatorID)
+	pathParam0, err := requestconfig.PathParam("evaluator_id", evaluatorID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/evaluators/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -108,7 +116,11 @@ func (r *OnlineEvaluatorService) Delete(ctx context.Context, evaluatorID string,
 		err = errors.New("missing required evaluator_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v1/platform/evaluators/%s", evaluatorID)
+	pathParam0, err := requestconfig.PathParam("evaluator_id", evaluatorID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v1/platform/evaluators/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, body, nil, opts...)
 	return err
 }

@@ -73,7 +73,11 @@ func (r *ThreadService) ListTraces(ctx context.Context, threadID string, query T
 		err = errors.New("missing required thread_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/threads/%s/traces", threadID)
+	pathParam0, err := requestconfig.PathParam("thread_id", threadID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/threads/%s/traces", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -183,7 +187,11 @@ func (r *ThreadService) Stats(ctx context.Context, threadID string, query Thread
 		err = errors.New("missing required thread_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/threads/%s/stats", threadID)
+	pathParam0, err := requestconfig.PathParam("thread_id", threadID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/threads/%s/stats", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }

@@ -48,7 +48,11 @@ func (r *FleetOrgTenantService) List(ctx context.Context, orgID string, query Fl
 		err = errors.New("missing required org_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("v1/fleet/orgs/%s/tenants", orgID)
+	pathParam0, err := requestconfig.PathParam("org_id", orgID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/fleet/orgs/%s/tenants", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err

@@ -59,7 +59,11 @@ func (r *SandboxBrowserService) Get(ctx context.Context, name string, opts ...op
 		err = errors.New("missing required name parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -79,7 +83,11 @@ func (r *SandboxBrowserService) LoadExtensions(ctx context.Context, name string,
 		err = errors.New("missing required name parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/extensions/load", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/extensions/load", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }

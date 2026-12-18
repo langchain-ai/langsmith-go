@@ -63,7 +63,15 @@ func (r *RepoService) Get(ctx context.Context, owner string, repo string, opts .
 		err = errors.New("missing required repo parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/repos/%s/%s", owner, repo)
+	pathParam0, err := requestconfig.PathParam("owner", owner)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("repo", repo)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/repos/%s/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -83,7 +91,15 @@ func (r *RepoService) Update(ctx context.Context, owner string, repo string, bod
 		err = errors.New("missing required repo parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/repos/%s/%s", owner, repo)
+	pathParam0, err := requestconfig.PathParam("owner", owner)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("repo", repo)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/repos/%s/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -131,7 +147,15 @@ func (r *RepoService) Delete(ctx context.Context, owner string, repo string, opt
 		err = errors.New("missing required repo parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/repos/%s/%s", owner, repo)
+	pathParam0, err := requestconfig.PathParam("owner", owner)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("repo", repo)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/repos/%s/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
 	return res, err
 }

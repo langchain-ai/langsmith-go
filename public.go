@@ -49,7 +49,11 @@ func (r *PublicService) GetFeedbacks(ctx context.Context, shareToken string, que
 		err = errors.New("missing required share_token parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/public/%s/feedbacks", shareToken)
+	pathParam0, err := requestconfig.PathParam("share_token", shareToken)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/public/%s/feedbacks", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err

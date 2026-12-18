@@ -61,7 +61,11 @@ func (r *ExampleService) Get(ctx context.Context, exampleID string, query Exampl
 		err = errors.New("missing required example_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/examples/%s", exampleID)
+	pathParam0, err := requestconfig.PathParam("example_id", exampleID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/examples/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -73,7 +77,11 @@ func (r *ExampleService) Update(ctx context.Context, exampleID string, body Exam
 		err = errors.New("missing required example_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/examples/%s", exampleID)
+	pathParam0, err := requestconfig.PathParam("example_id", exampleID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/examples/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -109,7 +117,11 @@ func (r *ExampleService) Delete(ctx context.Context, exampleID string, opts ...o
 		err = errors.New("missing required example_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/examples/%s", exampleID)
+	pathParam0, err := requestconfig.PathParam("example_id", exampleID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/examples/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
 	return res, err
 }
@@ -142,7 +154,11 @@ func (r *ExampleService) UploadFromCsv(ctx context.Context, datasetID string, bo
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/examples/upload/%s", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/examples/upload/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }

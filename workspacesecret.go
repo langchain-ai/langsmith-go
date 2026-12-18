@@ -79,7 +79,11 @@ func (r *WorkspaceSecretService) Delete(ctx context.Context, key string, opts ..
 		err = errors.New("missing required key parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v1/workspaces/current/secrets/%s", key)
+	pathParam0, err := requestconfig.PathParam("key", key)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v1/workspaces/current/secrets/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -95,7 +99,11 @@ func (r *WorkspaceSecretService) Upsert(ctx context.Context, key string, body Wo
 		err = errors.New("missing required key parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/workspaces/current/secrets/%s", key)
+	pathParam0, err := requestconfig.PathParam("key", key)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/workspaces/current/secrets/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPut, path, body, &res, opts...)
 	return res, err
 }

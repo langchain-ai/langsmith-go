@@ -63,7 +63,11 @@ func (r *RunService) Update(ctx context.Context, runID string, body RunUpdatePar
 		err = errors.New("missing required run_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/runs/%s", runID)
+	pathParam0, err := requestconfig.PathParam("run_id", runID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/runs/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -79,7 +83,11 @@ func (r *RunService) GetURL(ctx context.Context, runID string, query RunGetURLPa
 		err = errors.New("missing required run_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/runs/%s/url", runID)
+	pathParam0, err := requestconfig.PathParam("run_id", runID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/runs/%s/url", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -228,7 +236,11 @@ func (r *RunService) GetV1(ctx context.Context, runID string, query RunGetV1Para
 		err = errors.New("missing required run_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/runs/%s", runID)
+	pathParam0, err := requestconfig.PathParam("run_id", runID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/runs/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -246,7 +258,11 @@ func (r *RunService) GetV2(ctx context.Context, runID string, params RunGetV2Par
 		err = errors.New("missing required run_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/runs/%s", runID)
+	pathParam0, err := requestconfig.PathParam("run_id", runID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/runs/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, params, &res, opts...)
 	return res, err
 }
@@ -273,7 +289,11 @@ func (r *RunService) Update2(ctx context.Context, runID string, body RunUpdate2P
 		err = errors.New("missing required run_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/runs/%s", runID)
+	pathParam0, err := requestconfig.PathParam("run_id", runID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/runs/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -285,7 +305,11 @@ func (r *RunService) Get(ctx context.Context, runID string, body RunGetParams, o
 		err = errors.New("missing required run_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/runs/%s", runID)
+	pathParam0, err := requestconfig.PathParam("run_id", runID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/runs/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, body, &res, opts...)
 	return res, err
 }

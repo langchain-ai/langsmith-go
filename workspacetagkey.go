@@ -52,7 +52,11 @@ func (r *WorkspaceTagKeyService) Get(ctx context.Context, tagKeyID string, opts 
 		err = errors.New("missing required tag_key_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/workspaces/current/tag-keys/%s", tagKeyID)
+	pathParam0, err := requestconfig.PathParam("tag_key_id", tagKeyID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/workspaces/current/tag-keys/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -64,7 +68,11 @@ func (r *WorkspaceTagKeyService) Update(ctx context.Context, tagKeyID string, bo
 		err = errors.New("missing required tag_key_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/workspaces/current/tag-keys/%s", tagKeyID)
+	pathParam0, err := requestconfig.PathParam("tag_key_id", tagKeyID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/workspaces/current/tag-keys/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -85,7 +93,11 @@ func (r *WorkspaceTagKeyService) Delete(ctx context.Context, tagKeyID string, op
 		err = errors.New("missing required tag_key_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v1/workspaces/current/tag-keys/%s", tagKeyID)
+	pathParam0, err := requestconfig.PathParam("tag_key_id", tagKeyID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v1/workspaces/current/tag-keys/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }

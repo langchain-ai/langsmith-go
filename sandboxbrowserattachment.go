@@ -61,7 +61,11 @@ func (r *SandboxBrowserAttachmentService) New(ctx context.Context, name string, 
 		err = errors.New("missing required name parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/attachments", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/attachments", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -80,7 +84,15 @@ func (r *SandboxBrowserAttachmentService) Update(ctx context.Context, name strin
 		err = errors.New("missing required attachment_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/attachments/%s", name, attachmentID)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("attachment_id", attachmentID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/attachments/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -98,7 +110,15 @@ func (r *SandboxBrowserAttachmentService) Delete(ctx context.Context, name strin
 		err = errors.New("missing required attachment_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/attachments/%s", name, attachmentID)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return err
+	}
+	pathParam1, err := requestconfig.PathParam("attachment_id", attachmentID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/attachments/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -118,7 +138,15 @@ func (r *SandboxBrowserAttachmentService) SetController(ctx context.Context, nam
 		err = errors.New("missing required attachment_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/attachments/%s/controller", name, attachmentID)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("attachment_id", attachmentID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/browsers/%s/attachments/%s/controller", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }

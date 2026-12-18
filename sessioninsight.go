@@ -47,7 +47,11 @@ func (r *SessionInsightService) New(ctx context.Context, sessionID string, body 
 		err = errors.New("missing required session_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/sessions/%s/insights", sessionID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/sessions/%s/insights", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -63,7 +67,15 @@ func (r *SessionInsightService) Update(ctx context.Context, sessionID string, jo
 		err = errors.New("missing required job_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/sessions/%s/insights/%s", sessionID, jobID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("job_id", jobID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/sessions/%s/insights/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -77,7 +89,11 @@ func (r *SessionInsightService) List(ctx context.Context, sessionID string, quer
 		err = errors.New("missing required session_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/sessions/%s/insights", sessionID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/sessions/%s/insights", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -106,7 +122,15 @@ func (r *SessionInsightService) Delete(ctx context.Context, sessionID string, jo
 		err = errors.New("missing required job_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/sessions/%s/insights/%s", sessionID, jobID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("job_id", jobID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/sessions/%s/insights/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
 	return res, err
 }
@@ -122,7 +146,15 @@ func (r *SessionInsightService) GetJob(ctx context.Context, sessionID string, jo
 		err = errors.New("missing required job_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/sessions/%s/insights/%s", sessionID, jobID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("job_id", jobID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/sessions/%s/insights/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -138,7 +170,15 @@ func (r *SessionInsightService) GetRuns(ctx context.Context, sessionID string, j
 		err = errors.New("missing required job_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/sessions/%s/insights/%s/runs", sessionID, jobID)
+	pathParam0, err := requestconfig.PathParam("session_id", sessionID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("job_id", jobID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/sessions/%s/insights/%s/runs", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }

@@ -50,7 +50,15 @@ func (r *CommitService) New(ctx context.Context, owner string, repo string, body
 		err = errors.New("missing required repo parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/commits/%s/%s", owner, repo)
+	pathParam0, err := requestconfig.PathParam("owner", owner)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("repo", repo)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/commits/%s/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -77,7 +85,19 @@ func (r *CommitService) Get(ctx context.Context, owner string, repo string, comm
 		err = errors.New("missing required commit parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/commits/%s/%s/%s", owner, repo, commit)
+	pathParam0, err := requestconfig.PathParam("owner", owner)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("repo", repo)
+	if err != nil {
+		return nil, err
+	}
+	pathParam2, err := requestconfig.PathParam("commit", commit)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/commits/%s/%s/%s", pathParam0, pathParam1, pathParam2)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -99,7 +119,15 @@ func (r *CommitService) List(ctx context.Context, owner string, repo string, que
 		err = errors.New("missing required repo parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/commits/%s/%s", owner, repo)
+	pathParam0, err := requestconfig.PathParam("owner", owner)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("repo", repo)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/commits/%s/%s", pathParam0, pathParam1)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err

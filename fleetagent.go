@@ -51,7 +51,11 @@ func (r *FleetAgentService) Get(ctx context.Context, agentID string, query Fleet
 		err = errors.New("missing required agent_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("v1/fleet/agents/%s", agentID)
+	pathParam0, err := requestconfig.PathParam("agent_id", agentID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/fleet/agents/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }

@@ -58,7 +58,11 @@ func (r *SandboxVolumeService) Get(ctx context.Context, volume string, opts ...o
 		err = errors.New("missing required volume parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/volumes/%s", volume)
+	pathParam0, err := requestconfig.PathParam("volume", volume)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/volumes/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -74,7 +78,11 @@ func (r *SandboxVolumeService) Update(ctx context.Context, volume string, body S
 		err = errors.New("missing required volume parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/volumes/%s", volume)
+	pathParam0, err := requestconfig.PathParam("volume", volume)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/volumes/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -118,7 +126,11 @@ func (r *SandboxVolumeService) Delete(ctx context.Context, volume string, opts .
 		err = errors.New("missing required volume parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/volumes/%s", volume)
+	pathParam0, err := requestconfig.PathParam("volume", volume)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/volumes/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -134,7 +146,11 @@ func (r *SandboxVolumeService) Clone(ctx context.Context, volume string, body Sa
 		err = errors.New("missing required volume parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/volumes/%s/clone", volume)
+	pathParam0, err := requestconfig.PathParam("volume", volume)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/volumes/%s/clone", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }

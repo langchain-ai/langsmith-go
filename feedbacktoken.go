@@ -59,7 +59,11 @@ func (r *FeedbackTokenService) Get(ctx context.Context, token string, query Feed
 		err = errors.New("missing required token parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/feedback/tokens/%s", token)
+	pathParam0, err := requestconfig.PathParam("token", token)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/feedback/tokens/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -72,7 +76,11 @@ func (r *FeedbackTokenService) Update(ctx context.Context, token string, body Fe
 		err = errors.New("missing required token parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/feedback/tokens/%s", token)
+	pathParam0, err := requestconfig.PathParam("token", token)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/feedback/tokens/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }

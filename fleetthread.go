@@ -59,7 +59,11 @@ func (r *FleetThreadService) Get(ctx context.Context, threadID string, query Fle
 		err = errors.New("missing required thread_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("v1/fleet/threads/%s", threadID)
+	pathParam0, err := requestconfig.PathParam("thread_id", threadID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/fleet/threads/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -72,7 +76,11 @@ func (r *FleetThreadService) Update(ctx context.Context, threadID string, body F
 		err = errors.New("missing required thread_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("v1/fleet/threads/%s", threadID)
+	pathParam0, err := requestconfig.PathParam("thread_id", threadID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/fleet/threads/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -147,7 +155,11 @@ func (r *FleetThreadService) ActivateSandbox(ctx context.Context, threadID strin
 		err = errors.New("missing required thread_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("v1/fleet/threads/%s/sandbox-activation", threadID)
+	pathParam0, err := requestconfig.PathParam("thread_id", threadID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/fleet/threads/%s/sandbox-activation", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }

@@ -57,7 +57,11 @@ func (r *ModelPriceService) Get(ctx context.Context, id string, opts ...option.R
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/orgs/current/model-price-map/%s", id)
+	pathParam0, err := requestconfig.PathParam("id", id)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/orgs/current/model-price-map/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -74,7 +78,11 @@ func (r *ModelPriceService) Update(ctx context.Context, id string, body ModelPri
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/orgs/current/model-price-map/%s", id)
+	pathParam0, err := requestconfig.PathParam("id", id)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/orgs/current/model-price-map/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPut, path, body, &res, opts...)
 	return res, err
 }
@@ -120,7 +128,11 @@ func (r *ModelPriceService) Delete(ctx context.Context, id string, opts ...optio
 		err = errors.New("missing required id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v1/orgs/current/model-price-map/%s", id)
+	pathParam0, err := requestconfig.PathParam("id", id)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v1/orgs/current/model-price-map/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }

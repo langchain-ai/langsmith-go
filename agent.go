@@ -63,7 +63,11 @@ func (r *AgentService) Get(ctx context.Context, agentID string, query AgentGetPa
 		err = errors.New("missing required agent_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/agents/%s", agentID)
+	pathParam0, err := requestconfig.PathParam("agent_id", agentID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/agents/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -83,7 +87,11 @@ func (r *AgentService) Update(ctx context.Context, agentID string, body AgentUpd
 		err = errors.New("missing required agent_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/agents/%s", agentID)
+	pathParam0, err := requestconfig.PathParam("agent_id", agentID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/agents/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -127,7 +135,11 @@ func (r *AgentService) Delete(ctx context.Context, agentID string, opts ...optio
 		err = errors.New("missing required agent_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v1/agents/%s", agentID)
+	pathParam0, err := requestconfig.PathParam("agent_id", agentID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v1/agents/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }

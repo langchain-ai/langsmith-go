@@ -56,7 +56,11 @@ func (r *SandboxBoxService) Get(ctx context.Context, name string, opts ...option
 		err = errors.New("missing required name parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -70,7 +74,11 @@ func (r *SandboxBoxService) Update(ctx context.Context, name string, body Sandbo
 		err = errors.New("missing required name parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -115,7 +123,11 @@ func (r *SandboxBoxService) Delete(ctx context.Context, name string, opts ...opt
 		err = errors.New("missing required name parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -136,7 +148,11 @@ func (r *SandboxBoxService) NewSnapshot(ctx context.Context, name string, body S
 		err = errors.New("missing required name parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/snapshot", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/snapshot", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -152,7 +168,11 @@ func (r *SandboxBoxService) DeleteServiceURL(ctx context.Context, name string, b
 		err = errors.New("missing required name parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/service-urls", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/service-urls", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, body, nil, opts...)
 	return err
 }
@@ -190,7 +210,11 @@ func (r *SandboxBoxService) GenerateDownloadURL(ctx context.Context, name string
 		err = errors.New("missing required name parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/download-url", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/download-url", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -213,7 +237,11 @@ func (r *SandboxBoxService) GenerateServiceURL(ctx context.Context, name string,
 		err = errors.New("missing required name parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/service-url", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/service-url", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -225,7 +253,11 @@ func (r *SandboxBoxService) GetStatus(ctx context.Context, name string, opts ...
 		err = errors.New("missing required name parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/status", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/status", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -242,7 +274,11 @@ func (r *SandboxBoxService) ListServiceURLs(ctx context.Context, name string, qu
 		err = errors.New("missing required name parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/service-urls", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/service-urls", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -270,7 +306,11 @@ func (r *SandboxBoxService) Start(ctx context.Context, name string, opts ...opti
 		err = errors.New("missing required name parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/start", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/start", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }
@@ -284,7 +324,11 @@ func (r *SandboxBoxService) Stop(ctx context.Context, name string, opts ...optio
 		err = errors.New("missing required name parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/stop", name)
+	pathParam0, err := requestconfig.PathParam("name", name)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/boxes/%s/stop", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, nil, opts...)
 	return err
 }

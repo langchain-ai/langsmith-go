@@ -52,7 +52,15 @@ func (r *SandboxCommandHistoryService) Get(ctx context.Context, sandboxID string
 		err = errors.New("missing required command_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/%s/commands/%s", sandboxID, commandID)
+	pathParam0, err := requestconfig.PathParam("sandbox_id", sandboxID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("command_id", commandID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/%s/commands/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -74,7 +82,11 @@ func (r *SandboxCommandHistoryService) Query(ctx context.Context, sandboxID stri
 		err = errors.New("missing required sandbox_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/%s/commands/query", sandboxID)
+	pathParam0, err := requestconfig.PathParam("sandbox_id", sandboxID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/%s/commands/query", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -98,7 +110,15 @@ func (r *SandboxCommandHistoryService) GetOutput(ctx context.Context, sandboxID 
 		err = errors.New("missing required command_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/sandboxes/%s/commands/%s/output", sandboxID, commandID)
+	pathParam0, err := requestconfig.PathParam("sandbox_id", sandboxID)
+	if err != nil {
+		return nil, err
+	}
+	pathParam1, err := requestconfig.PathParam("command_id", commandID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/sandboxes/%s/commands/%s/output", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
