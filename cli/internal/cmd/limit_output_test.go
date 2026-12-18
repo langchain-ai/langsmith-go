@@ -108,29 +108,39 @@ func TestThreadMessagesStopsAtTheEndOfTheThread(t *testing.T) {
 	}
 }
 
-func TestOutputFileIsWrittenWithoutTheJSONFormatFlag(t *testing.T) {
+func TestOutputFileIsWrittenInEveryFormat(t *testing.T) {
 	serverURL, _ := threadMessagesServer(t, 3)
-	// No --format: the default is pretty, which prints a table to stdout.
 
-	path := filepath.Join(t.TempDir(), "messages.json")
-	stdout := captureStdout(t, func() {
-		if _, err := executeCommand(t, "--api-key", "test-api-key", "--api-url", serverURL, "threads", "messages", "th-1", "--project-id", testProjectID,
-			"--output", path); err != nil {
-			t.Fatalf("threads messages: %v", err)
-		}
-	})
-	if strings.TrimSpace(stdout) != "" {
-		t.Errorf("stdout = %q, want nothing: the result goes to the file", stdout)
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("read output file: %v", err)
-	}
-	var got struct {
-		Groups []map[string]any `json:"groups"`
-	}
-	if err := json.Unmarshal(data, &got); err != nil || len(got.Groups) != 3 {
-		t.Errorf("file = %s (err %v), want JSON with 3 groups", data, err)
+	for name, formatArgs := range map[string][]string{
+		// No --format: the default is pretty, which prints a table to stdout.
+		"default":       nil,
+		"format pretty": {"--format", "pretty"},
+		"format json":   {"--format", "json"},
+		"json":          {"--json"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "messages.json")
+			args := append([]string{"--api-key", "test-api-key", "--api-url", serverURL, "threads", "messages", "th-1", "--project-id", testProjectID,
+				"--output", path}, formatArgs...)
+			stdout := captureStdout(t, func() {
+				if _, err := executeCommand(t, args...); err != nil {
+					t.Fatalf("threads messages: %v", err)
+				}
+			})
+			if strings.TrimSpace(stdout) != "" {
+				t.Errorf("stdout = %q, want nothing: the result goes to the file", stdout)
+			}
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatalf("read output file: %v", err)
+			}
+			var got struct {
+				Groups []map[string]any `json:"groups"`
+			}
+			if err := json.Unmarshal(data, &got); err != nil || len(got.Groups) != 3 {
+				t.Errorf("file = %s (err %v), want JSON with 3 groups", data, err)
+			}
+		})
 	}
 }
 

@@ -65,8 +65,21 @@ func isGeneratedListOperation(resource *cli.Command, args []string) bool {
 }
 
 // captureGeneratedStdout runs fn with os.Stdout redirected and returns what fn wrote.
-// The generated tree writes to os.Stdout directly.
+// The generated tree writes to os.Stdout directly. Color is turned off while fn
+// runs: FORCE_COLOR=1 would otherwise put ANSI codes into output that is parsed
+// for --jq or written to an --output file.
 func captureGeneratedStdout(fn func() error) ([]byte, error) {
+	force, forced := os.LookupEnv("FORCE_COLOR")
+	defer func() {
+		if forced {
+			_ = os.Setenv("FORCE_COLOR", force)
+		} else {
+			_ = os.Unsetenv("FORCE_COLOR")
+		}
+	}()
+	if err := os.Setenv("FORCE_COLOR", "0"); err != nil {
+		return nil, err
+	}
 	orig := os.Stdout
 	r, w, err := os.Pipe()
 	if err != nil {

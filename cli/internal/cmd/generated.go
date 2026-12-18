@@ -91,6 +91,7 @@ func addGeneratedCommands(root *cobra.Command) {
 	hideDeprecatedGeneratedOperations(resources)
 	addGeneratedProjectFlags(resources)
 	addGeneratedJQFlags(resources)
+	addGeneratedOutputFlags(resources)
 	addGeneratedIfNotExistsFlags(resources)
 	addSQLQueryFlags(resources)
 	addGeneratedOnePageDefaults(resources)
@@ -226,11 +227,21 @@ func forwardGenerated(cmd *cobra.Command, resource *cli.Command, path string, ar
 	if err != nil {
 		return err
 	}
-	// --jq comes out first: its value could otherwise be read as the operation.
+	rest, outputFile, err := extractGeneratedOutput(rest)
+	if err != nil {
+		return err
+	}
+	// --jq and --output come out first: their values could otherwise be read
+	// as the operation.
 	warnDeprecatedGeneratedOperation(cmd.ErrOrStderr(), resource, path, rest, jq != "" || argsRequestJSON(args) || noticesAsJSON())
 	args, _, _ = extractValueFlag(args, "--jq")
 	rest, ifNotExists := extractGeneratedIfNotExists(resource, rest)
 	help := hasHelpFlag(rest, generatedArgValueFlags(resource, rest))
+	if outputFile != "" && !help {
+		if err := checkOutputPath(outputFile); err != nil {
+			return err
+		}
+	}
 	if ifNotExists && !help {
 		if _, ok := ifNotExistsLookupArgs(resource, rest); !ok {
 			spec := generatedIfNotExists[resource.Name+" "+operationName(resource, rest, generatedValueFlags())]
@@ -276,7 +287,7 @@ func forwardGenerated(cmd *cobra.Command, resource *cli.Command, path string, ar
 			}
 		}
 	}
-	return runGenerated(cmd, resource, path, rest, flags, jq, ifNotExists)
+	return runGenerated(cmd, resource, path, rest, flags, jq, outputFile, ifNotExists)
 }
 
 // generatedFlagRenames maps an old flag name of a generated operation to its
@@ -747,7 +758,7 @@ func applyGeneratedJSONFlag(args []string, valueFlags map[string]bool) ([]string
 //
 // `apps get` also takes an app name, which resolveGeneratedCustomApp turns
 // into its ID.
-func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest []string, flags globalFlags, jq string, ifNotExists bool) error {
+func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest []string, flags globalFlags, jq, outputFile string, ifNotExists bool) error {
 	argv := []string{"langsmith"}
 	help := isHelpInvocation(resource, rest)
 	customAppName := ""
@@ -783,10 +794,16 @@ func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest [
 		}
 	}
 	if help {
+		jq, outputFile = "", ""
+	}
+	if outputFile != "" {
+		// As with hand-written commands, --output writes the full response
+		// and --jq is ignored.
 		jq = ""
 	}
 	list := jq != "" && isGeneratedListOperation(resource, rest)
-	if jq != "" {
+	listFileArray := outputFile != "" && listOutputAsArray(rest) && isGeneratedListOperation(resource, rest)
+	if jq != "" || listFileArray {
 		rest = withJQOutputFlags(rest)
 	}
 	argv = append(argv, resource.Name)
@@ -799,7 +816,7 @@ func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest [
 	runArgv := func(argv []string) ([]byte, error) {
 		generated.CommandErrorBuffer.Reset()
 		run := func() error { return generated.Command.Run(cmd.Context(), argv) }
-		if jq != "" {
+		if jq != "" || outputFile != "" {
 			return captureGeneratedStdout(run)
 		}
 		return nil, run()
@@ -807,7 +824,13 @@ func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest [
 	if resource.Name == "sql" {
 		if op := generatedOperation(resource, "query"); op != nil {
 			original := op.Action
-			op.Action = sqlQueryAction(original, cmd.OutOrStdout(), opts, jq)
+			var w io.Writer = cmd.OutOrStdout()
+			if outputFile != "" {
+				// captureGeneratedStdout replaces os.Stdout while the
+				// operation runs, so look it up on each write.
+				w = stdoutWriter{}
+			}
+			op.Action = sqlQueryAction(original, w, opts, jq)
 			defer func() { op.Action = original }()
 		}
 	}
@@ -834,6 +857,14 @@ func runGenerated(cmd *cobra.Command, resource *cli.Command, path string, rest [
 		showFeedbackHint(cmd)
 		exitGenerated(generatedExitCode(cmd.ErrOrStderr(), err, jq != "" || argsRequestJSON(rest)))
 		return nil
+	}
+	if outputFile != "" {
+		if listFileArray {
+			if out, err = generatedListFileContents(out); err != nil {
+				return err
+			}
+		}
+		return writeOutputFile(outputFile, out, cmd.ErrOrStderr())
 	}
 	if jq == "" {
 		return nil
