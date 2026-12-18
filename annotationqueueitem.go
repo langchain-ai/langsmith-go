@@ -171,8 +171,9 @@ func (r *AnnotationQueueItemService) NewStatus(ctx context.Context, queueItemID 
 	return res, err
 }
 
-// Remove RUN or THREAD items from a single annotation queue by item ID. Both
-// active and completed items can be removed.
+// Remove RUN or THREAD items from a single annotation queue by item ID, or remove
+// RUN items by run ID. Provide item_ids or run_ids, not both. Both active and
+// completed items can be removed. With run_ids, every item of each run is removed.
 func (r *AnnotationQueueItemService) DeleteAll(ctx context.Context, queueID string, body AnnotationQueueItemDeleteAllParams, opts ...option.RequestOption) (res *AnnotationQueueItemDeleteAllResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if queueID == "" {
@@ -1099,6 +1100,7 @@ func (r AnnotationQueueItemNewStatusParamsStatus) IsKnown() bool {
 
 type AnnotationQueueItemDeleteAllParams struct {
 	ItemIDs param.Field[[]string] `json:"item_ids"`
+	RunIDs  param.Field[[]string] `json:"run_ids"`
 }
 
 func (r AnnotationQueueItemDeleteAllParams) MarshalJSON() (data []byte, err error) {

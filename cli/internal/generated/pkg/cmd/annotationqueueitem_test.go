@@ -161,6 +161,7 @@ func TestAnnotationQueuesItemsDeleteAll(t *testing.T) {
 			"annotation-queues:items", "delete-all",
 			"--queue-id", "queue_id",
 			"--item-id", "string",
+			"--run-id", "string",
 		)
 	})
 
@@ -168,6 +169,8 @@ func TestAnnotationQueuesItemsDeleteAll(t *testing.T) {
 		// Test piping YAML data over stdin
 		pipeData := []byte("" +
 			"item_ids:\n" +
+			"  - string\n" +
+			"run_ids:\n" +
 			"  - string\n")
 		mocktest.TestRunMockTestWithPipeAndFlags(
 			t, pipeData,

@@ -199,7 +199,7 @@ var annotationQueuesItemsCreateStatus = cli.Command{
 
 var annotationQueuesItemsDeleteAll = cli.Command{
 	Name:    "delete-all",
-	Usage:   "Remove RUN or THREAD items from a single annotation queue by item ID. Both\nactive and completed items can be removed.",
+	Usage:   "Remove RUN or THREAD items from a single annotation queue by item ID, or remove\nRUN items by run ID. Provide item_ids or run_ids, not both. Both active and\ncompleted items can be removed. With run_ids, every item of each run is removed.",
 	Suggest: true,
 	Flags: []cli.Flag{
 		&requestflag.Flag[string]{
@@ -210,6 +210,10 @@ var annotationQueuesItemsDeleteAll = cli.Command{
 		&requestflag.Flag[[]string]{
 			Name:     "item-id",
 			BodyPath: "item_ids",
+		},
+		&requestflag.Flag[[]string]{
+			Name:     "run-id",
+			BodyPath: "run_ids",
 		},
 	},
 	Action:          handleAnnotationQueuesItemsDeleteAll,

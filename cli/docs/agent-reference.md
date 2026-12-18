@@ -918,7 +918,7 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith annotation-queues get` | Get Annotation Queue |
 | `langsmith annotation-queues items create` | Add RUN or THREAD items to a single annotation queue. |
 | `langsmith annotation-queues items create-status` | Log the caller's reviewer status for a RUN or THREAD annotation queue item. |
-| `langsmith annotation-queues items delete-all` | Remove RUN or THREAD items from a single annotation queue by item ID. *(confirms)* |
+| `langsmith annotation-queues items delete-all` | Remove RUN or THREAD items from a single annotation queue by item ID, or remove RUN items by run ID. *(confirms)* |
 | `langsmith annotation-queues items list` | List RUN and THREAD items in a single annotation queue for one review status section, with opaque cursor pagination. |
 | `langsmith annotation-queues items retrieve-count` | Returns the number of annotation queue items in one status bucket. |
 | `langsmith annotation-queues items retrieve-placement` | Resolve a RUN or THREAD item to its current review section and zero-based position for deep linking. |

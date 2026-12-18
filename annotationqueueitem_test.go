@@ -203,6 +203,7 @@ func TestAnnotationQueueItemDeleteAllWithOptionalParams(t *testing.T) {
 		"queue_id",
 		langsmith.AnnotationQueueItemDeleteAllParams{
 			ItemIDs: langsmith.F([]string{"string"}),
+			RunIDs:  langsmith.F([]string{"string"}),
 		},
 	)
 	if err != nil {
