@@ -19,8 +19,8 @@ const (
 	githubListedRepositories = 5
 	// githubListedAccounts is how many accounts are named before a list of
 	// installations or requests switches to a count: a public App can have
-	// hundreds. Past the 100 Agent Auth reports, the list is cut off and its
-	// counts are lower bounds.
+	// hundreds. Past the 5,000 installations and 100 requests Agent Auth
+	// reports, the list is cut off and its counts are lower bounds.
 	githubListedAccounts = 3
 )
 
@@ -589,8 +589,9 @@ func githubTableLines(rows []githubReportRow, nameWidth, levelWidth int) []strin
 
 // githubMissingRepositories is the channel's repositories an installation does
 // not cover; empty when it covers all of them. An installation on another
-// account covers none. When the listing was truncated, an unlisted repository
-// counts as covered; GitHub refuses a token for it if it is not.
+// account covers none. When the listing was truncated or not asked for, an
+// unlisted repository counts as covered; GitHub refuses a token for it if it
+// is not.
 func githubMissingRepositories(channel *githubChannel, installation *GitHubInstallation) []string {
 	var missing []string
 	for _, repository := range channel.repositories {
@@ -599,7 +600,7 @@ func githubMissingRepositories(channel *githubChannel, installation *GitHubInsta
 		listed := slices.ContainsFunc(installation.Repositories, func(listed string) bool {
 			return strings.EqualFold(listed, repository)
 		})
-		if !onAccount || (installation.RepositorySelection != "all" && !installation.RepositoriesTruncated && !listed) {
+		if !onAccount || (installation.RepositorySelection != "all" && installation.Repositories != nil && !installation.RepositoriesTruncated && !listed) {
 			missing = append(missing, repository)
 		}
 	}
@@ -682,7 +683,7 @@ func githubInstallationScope(installation *GitHubInstallation) string {
 		return "all repositories of " + installation.Account.Login
 	}
 	repositories := installation.Repositories
-	if len(repositories) == 0 && installation.RepositoriesTruncated {
+	if repositories == nil {
 		// The report was not asked for the list.
 		return "selected repositories of " + installation.Account.Login
 	}

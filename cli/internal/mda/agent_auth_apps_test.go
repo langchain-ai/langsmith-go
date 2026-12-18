@@ -93,7 +93,7 @@ func TestAPendingAppIsCompletedWithItsCredentialsKeptOutOfErrors(t *testing.T) {
 func TestInstallationsAreReadFromTheApp(t *testing.T) {
 	stub := sequenceStub(t, cannedResponse{200, `{"items":[{"id":"inst-1","app_id":"app-1","external_id":"T123"}]}`})
 	installed, err := stubClient(t, stub).AgentAppInstallations(context.Background(), "app-1")
-	if err != nil || !reflect.DeepEqual(installed, []AgentAuthAppInstallation{{ExternalID: "T123"}}) {
+	if err != nil || !reflect.DeepEqual(installed, []AgentAuthAppInstallation{{ID: "inst-1", ExternalID: "T123"}}) {
 		t.Fatalf("installations = %+v, err = %v", installed, err)
 	}
 	sent := stub.recorded()[0]
@@ -151,5 +151,16 @@ func TestDeletingAGoneAppIsNotAnError(t *testing.T) {
 	sent := stub.recorded()[0]
 	if sent.Method != "DELETE" || sent.Path != "/v1/agent-auth/apps/app-1" {
 		t.Fatalf("sent %s %s", sent.Method, sent.Path)
+	}
+}
+
+func TestAnInstallationsTokensAreListed(t *testing.T) {
+	stub := sequenceStub(t, cannedResponse{200, `{"items":[{"name":"bot","kind":"oauth2","status":"active","created_at":"2026-12-01T00:00:00Z","updated_at":"2026-12-01T00:00:00Z"}]}`})
+	tokens, err := stubClient(t, stub).AgentAppInstallationTokens(context.Background(), "app-1", "inst-1")
+	if err != nil || !reflect.DeepEqual(tokens, []AgentAuthInstallationToken{{Name: "bot", Kind: "oauth2", Status: "active"}}) {
+		t.Fatalf("tokens = %+v, err = %v", tokens, err)
+	}
+	if sent := stub.recorded()[0]; sent.Method != "GET" || sent.Path != "/v1/agent-auth/apps/app-1/installations/inst-1/tokens" {
+		t.Fatalf("request = %s %s", sent.Method, sent.Path)
 	}
 }

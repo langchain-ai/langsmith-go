@@ -129,3 +129,13 @@ func TestTheReportNamesAnUnreachableAgentAuth(t *testing.T) {
 		t.Errorf("outcome = %+v", outcome)
 	}
 }
+
+func TestAnInstallationWithoutRepositoriesListsNoneRatherThanZero(t *testing.T) {
+	var unlisted, none GitHubInstallation
+	if err := decodeInto(map[string]any{}, &unlisted); err != nil || unlisted.Repositories != nil {
+		t.Fatalf("unlisted = %#v, %v", unlisted.Repositories, err)
+	}
+	if err := decodeInto(map[string]any{"repositories": []any{}}, &none); err != nil || none.Repositories == nil {
+		t.Fatalf("none = %#v, %v", none.Repositories, err)
+	}
+}

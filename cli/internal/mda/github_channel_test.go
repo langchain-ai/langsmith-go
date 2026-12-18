@@ -1,7 +1,9 @@
 package mda
 
 import (
+	"context"
 	"fmt"
+	"net/http"
 	"reflect"
 	"slices"
 	"strconv"
@@ -119,9 +121,13 @@ type githubServiceFake struct {
 	providerScopes []string
 	// failing are the installations whose recording fails.
 	failing []uint64
-	// only is MDA_GITHUB_APP_INSTALLATION_ID, "" when unset.
-	only string
-	log  []string
+	// accounts are the App's installations GitHub has, by account.
+	accounts map[string]uint64
+	// tokenless are the recorded installations without a token.
+	tokenless []string
+	// reportedRepositories is whether each report listed repositories.
+	reportedRepositories []bool
+	log                  []string
 }
 
 func newGitHubServiceFake(interactive bool, app *AgentAuthApp, reports ...GitHubSyncOutcome) *githubServiceFake {
@@ -252,7 +258,8 @@ func (f *githubServiceFake) nextSession(string) (OAuthAuthorizationSession, erro
 	return githubServiceTestSession("completed"), nil
 }
 
-func (f *githubServiceFake) report(string) GitHubSyncOutcome {
+func (f *githubServiceFake) report(_ string, repositories bool) GitHubSyncOutcome {
+	f.reportedRepositories = append(f.reportedRepositories, repositories)
 	if len(f.reports) == 0 {
 		panic("a report for each call the test expects")
 	}
@@ -266,8 +273,44 @@ func (f *githubServiceFake) confirmWebhookReplace(current, _ string) (bool, erro
 	return f.replace, nil
 }
 
-func (f *githubServiceFake) recordedInstallations(string) ([]string, error) {
-	return slices.Clone(f.recorded), nil
+// recordedInstallations names each row after its installation: row-9.
+func (f *githubServiceFake) recordedInstallations(string) ([]AgentAuthAppInstallation, error) {
+	rows := []AgentAuthAppInstallation{}
+	for _, externalID := range f.recorded {
+		rows = append(rows, AgentAuthAppInstallation{ID: "row-" + externalID, ExternalID: externalID})
+	}
+	return rows, nil
+}
+
+func (f *githubServiceFake) addInstallation(_, account string) (AgentAuthAppInstallation, GitHubInstallation, error) {
+	f.record("add %s", account)
+	id, ok := f.accounts[account]
+	if !ok {
+		return AgentAuthAppInstallation{}, GitHubInstallation{}, userInput("The GitHub App is not installed in %s.", account)
+	}
+	externalID := strconv.FormatUint(id, 10)
+	if !slices.Contains(f.recorded, externalID) {
+		f.recorded = append(f.recorded, externalID)
+		f.tokenless = append(f.tokenless, externalID)
+	}
+	// The add route lists no repositories.
+	return AgentAuthAppInstallation{ID: "row-" + externalID, ExternalID: externalID}, GitHubInstallation{
+		ID:                  id,
+		Account:             GitHubAccount{Login: account, Kind: "Organization"},
+		RepositorySelection: "selected",
+		Permissions:         map[string]string{"issues": "write", "metadata": "read"},
+	}, nil
+}
+
+func (f *githubServiceFake) hasToken(_, installationID string) (bool, error) {
+	externalID := strings.TrimPrefix(installationID, "row-")
+	return slices.Contains(f.recorded, externalID) && !slices.Contains(f.tokenless, externalID), nil
+}
+
+func (f *githubServiceFake) deleteInstallation(_, installationID string) error {
+	f.record("prune %s", installationID)
+	f.recorded = slices.DeleteFunc(f.recorded, func(externalID string) bool { return "row-"+externalID == installationID })
+	return nil
 }
 
 func (f *githubServiceFake) tokenScopes(string) ([]string, error) {
@@ -285,9 +328,11 @@ func (f *githubServiceFake) recordInstallation(_ string, installationID uint64, 
 	if slices.Contains(f.failing, installationID) {
 		return OAuthAuthorizationSession{}, fmt.Errorf("GitHub refused installation %d", installationID)
 	}
-	if id := strconv.FormatUint(installationID, 10); !slices.Contains(f.recorded, id) {
+	id := strconv.FormatUint(installationID, 10)
+	if !slices.Contains(f.recorded, id) {
 		f.recorded = append(f.recorded, id)
 	}
+	f.tokenless = slices.DeleteFunc(f.tokenless, func(tokenless string) bool { return tokenless == id })
 	f.tokenScoped = append(f.tokenScoped, githubServiceTestTokenScopes{installationID, slices.Clone(scopes)})
 	return githubServiceTestSession("completed"), nil
 }
@@ -307,8 +352,6 @@ func (f *githubServiceFake) wait(time.Duration) waitTick { return waitElapsed }
 func (f *githubServiceFake) webhookURL() string { return githubServiceTestWebhook }
 
 func (f *githubServiceFake) newRevisionLive() bool { return f.revisionLive }
-
-func (f *githubServiceFake) installation() string { return f.only }
 
 // githubServiceRun runs setup, which the test expects to finish.
 func githubServiceRun(t *testing.T, env *githubServiceFake, channel *githubChannel) {
@@ -425,41 +468,214 @@ func TestGitHubServiceEveryActiveInstallationIsRecordedAndSubscribed(t *testing.
 	githubServiceAssertCalls(t, env, "subscribe", "subscribe 9", "subscribe 11")
 }
 
-func TestGitHubServiceTheNamedInstallationIsTheOnlyOneRecordedAndSubscribed(t *testing.T) {
-	env := newGitHubServiceFake(false, githubServiceTestAgentApp(), githubServiceTestReport(githubServiceTestWebhook,
-		githubServiceTestInstallation{id: 9}, githubServiceTestInstallation{id: 11}, githubServiceTestInstallation{id: 12}))
-	// An earlier deploy recorded others; they are not subscribed.
+func TestGitHubServiceASuspendedInstallationKeepsItsRecord(t *testing.T) {
+	env := newGitHubServiceFake(false, githubServiceTestAgentApp(), githubServiceTestReport(githubServiceTestEvents,
+		githubServiceTestInstallation{id: 9}, githubServiceTestInstallation{id: 12, suspended: true}))
 	env.recorded = []string{"9", "12"}
-	env.only = "11"
 	githubServiceRun(t, env, githubServiceTestChannel())
-	githubServiceAssertCalls(t, env, "record", "record 11")
-	githubServiceAssertCalls(t, env, "subscribe", "subscribe 11")
-	githubServiceAssertCalls(t, env, "webhook", fmt.Sprintf("webhook %s %s", githubServiceTestApp, githubServiceTestEvents))
+	githubServiceAssertCalls(t, env, "prune")
+	githubServiceAssertCalls(t, env, "record", "record 9")
 }
 
-func TestGitHubServiceANamedInstallationPastATruncatedReportIsRecordedByID(t *testing.T) {
-	report := githubServiceTestReport(githubServiceTestWebhook, githubServiceTestInstallation{id: 9})
-	// The report lists only the newest installations; 11 is older.
+func TestGitHubServiceAnInstallationGitHubNoLongerListsIsPruned(t *testing.T) {
+	env := newGitHubServiceFake(false, githubServiceTestAgentApp(),
+		githubServiceTestReport(githubServiceTestEvents, githubServiceTestInstallation{id: 9}))
+	env.recorded = []string{"9", "11"}
+	githubServiceRun(t, env, githubServiceTestChannel())
+	githubServiceAssertCalls(t, env, "prune", "prune row-11")
+	githubServiceAssertCalls(t, env, "subscribe", "subscribe 9")
+}
+
+func TestGitHubServiceACutShortReportPrunesOnlyATokenlessInstallationItDoesNotList(t *testing.T) {
+	for _, tokenless := range []bool{true, false} {
+		report := githubServiceTestReport(githubServiceTestEvents, githubServiceTestInstallation{id: 9})
+		// 20 may be past the report.
+		report.Status.InstallationsTruncated = true
+		env := newGitHubServiceFake(false, githubServiceTestAgentApp(), report)
+		env.recorded = []string{"9", "20"}
+		if tokenless {
+			// A failed accounts deploy left it.
+			env.tokenless = []string{"20"}
+		}
+		githubServiceRun(t, env, githubServiceTestChannel())
+		githubServiceAssertCalls(t, env, "record", "record 9")
+		if tokenless {
+			githubServiceAssertCalls(t, env, "prune", "prune row-20")
+			githubServiceAssertCalls(t, env, "subscribe", "subscribe 9")
+		} else {
+			githubServiceAssertCalls(t, env, "prune")
+			githubServiceAssertCalls(t, env, "subscribe", "subscribe 9", "subscribe 20")
+		}
+	}
+}
+
+func TestGitHubServiceAnAppUninstalledEverywhereLosesItsRecordsBeforeAskingForAnInstallation(t *testing.T) {
+	env := newGitHubServiceFake(false, githubServiceTestAgentApp(), githubServiceTestReport(githubServiceTestEvents))
+	env.recorded = []string{"9"}
+	err := githubServiceFail(t, env, githubServiceTestChannel())
+	if !strings.Contains(err.Error(), "not installed anywhere") {
+		t.Fatal(err)
+	}
+	githubServiceAssertCalls(t, env, "prune", "prune row-9")
+	githubServiceAssertCalls(t, env, "subscribe")
+}
+
+func TestGitHubServiceACutShortReportPrunesNothing(t *testing.T) {
+	report := githubServiceTestReport(githubServiceTestEvents, githubServiceTestInstallation{id: 9})
+	// The report lists only the newest installations; 11 may be older.
 	report.Status.InstallationsTruncated = true
 	env := newGitHubServiceFake(false, githubServiceTestAgentApp(), report)
-	env.only = "11"
+	env.recorded = []string{"9", "11"}
 	githubServiceRun(t, env, githubServiceTestChannel())
-	githubServiceAssertCalls(t, env, "record", "record 11")
-	githubServiceAssertCalls(t, env, "subscribe", "subscribe 11")
-	githubServiceAssertCalls(t, env, "webhook", fmt.Sprintf("webhook %s %s", githubServiceTestApp, githubServiceTestEvents))
+	githubServiceAssertCalls(t, env, "prune")
+	githubServiceAssertCalls(t, env, "record", "record 9")
+	// Agent Auth's record of 11 still follows the channel's events path.
+	githubServiceAssertCalls(t, env, "subscribe", "subscribe 9", "subscribe 11")
 }
 
-func TestGitHubServiceANamedInstallationGitHubDoesNotReportFailsBeforeAnythingChanges(t *testing.T) {
-	env := newGitHubServiceFake(false, githubServiceTestAgentApp(), githubServiceTestReport(githubServiceTestWebhook,
-		githubServiceTestInstallation{id: 9}, githubServiceTestInstallation{id: 11, suspended: true}))
-	env.only = "11"
-	err := githubServiceFail(t, env, githubServiceTestChannel())
-	if !strings.Contains(err.Error(), "no active installation 11") {
+// githubServiceAccountsChannel names the accounts its App is recorded in.
+func githubServiceAccountsChannel(accounts ...string) *githubChannel {
+	channel := githubServiceTestChannel()
+	channel.accounts = accounts
+	return channel
+}
+
+func TestGitHubServiceOnlyTheNamedAccountsAreRecordedSubscribedAndKept(t *testing.T) {
+	// The report lists other accounts' installations, which stay unrecorded.
+	report := func() GitHubSyncOutcome {
+		return githubServiceTestReport(githubServiceTestEvents, githubServiceTestInstallation{id: 9}, githubServiceTestInstallation{id: 11})
+	}
+	env := newGitHubServiceFake(false, githubServiceTestAgentApp(), report(), report())
+	env.accounts = map[string]uint64{"langchain-ai": 20, "acme": 9}
+	// An earlier deploy recorded every installation.
+	env.recorded = []string{"9", "11"}
+	githubServiceRun(t, env, githubServiceAccountsChannel("langchain-ai"))
+	githubServiceAssertCalls(t, env, "add", "add langchain-ai")
+	githubServiceAssertCalls(t, env, "record", "record 20")
+	githubServiceAssertCalls(t, env, "prune", "prune row-9", "prune row-11")
+	githubServiceAssertCalls(t, env, "subscribe", "subscribe 20")
+	if !slices.Equal(env.recorded, []string{"20"}) {
+		t.Fatalf("recorded = %q", env.recorded)
+	}
+
+	// The next deploy records and subscribes it again, and prunes nothing.
+	env.log = nil
+	githubServiceRun(t, env, githubServiceAccountsChannel("langchain-ai"))
+	githubServiceAssertCalls(t, env, "record", "record 20")
+	githubServiceAssertCalls(t, env, "prune")
+	githubServiceAssertCalls(t, env, "subscribe", "subscribe 20")
+}
+
+func TestGitHubServiceAnAccountTheAppIsNotInstalledInFailsBeforeAnythingChanges(t *testing.T) {
+	env := newGitHubServiceFake(false, githubServiceTestAgentApp(),
+		githubServiceTestReport(githubServiceTestWebhook, githubServiceTestInstallation{id: 9}))
+	env.accounts = map[string]uint64{"acme": 9, "langsmith": 21}
+	env.recorded = []string{"9", "11"}
+	err := githubServiceFail(t, env, githubServiceAccountsChannel("acme", "langsmith", "langchain-ai"))
+	if !strings.Contains(err.Error(), "not installed in langchain-ai") {
 		t.Fatal(err)
 	}
 	githubServiceAssertCalls(t, env, "record")
+	githubServiceAssertCalls(t, env, "prune")
 	githubServiceAssertCalls(t, env, "subscribe")
 	githubServiceAssertCalls(t, env, "webhook")
+}
+
+func TestGitHubServiceATokenlessAccountFromAnEarlierRunFailsTheNextDeploy(t *testing.T) {
+	env := newGitHubServiceFake(false, githubServiceTestAgentApp(),
+		githubServiceTestReport(githubServiceTestEvents, githubServiceTestInstallation{id: 9}))
+	env.accounts = map[string]uint64{"langchain-ai": 20}
+	// An earlier run recorded it and stopped before its token.
+	env.recorded, env.tokenless = []string{"20"}, []string{"20"}
+	env.failing = []uint64{20}
+	err := githubServiceFail(t, env, githubServiceAccountsChannel("langchain-ai"))
+	if !strings.Contains(err.Error(), "failed to record GitHub App installation 20") {
+		t.Fatal(err)
+	}
+	githubServiceAssertCalls(t, env, "warning Could not renew")
+	githubServiceAssertCalls(t, env, "subscribe")
+}
+
+func TestGitHubServiceAnAccountWithATokenOnlyWarnsWhenItFailsToRenew(t *testing.T) {
+	env := newGitHubServiceFake(false, githubServiceTestAgentApp(),
+		githubServiceTestReport(githubServiceTestEvents, githubServiceTestInstallation{id: 9}))
+	env.accounts = map[string]uint64{"langchain-ai": 20}
+	env.recorded = []string{"20"}
+	env.failing = []uint64{20}
+	githubServiceRun(t, env, githubServiceAccountsChannel("langchain-ai"))
+	if got := env.called("warning Could not renew the token of GitHub App installation 20"); len(got) != 1 {
+		t.Fatalf("log = %q", env.log)
+	}
+	githubServiceAssertCalls(t, env, "subscribe", "subscribe 20")
+}
+
+func TestGitHubServiceAccountsWithRepositoriesSkipTheReportsRepositories(t *testing.T) {
+	channel := githubServiceAccountsChannel("langchain-ai")
+	channel.repositories = []string{"langchain-ai/api"}
+	env := newGitHubServiceFake(false, githubServiceTestAgentApp(),
+		githubServiceTestReport(githubServiceTestEvents, githubServiceTestInstallation{id: 9}))
+	env.accounts = map[string]uint64{"langchain-ai": 20}
+	githubServiceRun(t, env, channel)
+	if !slices.Equal(env.reportedRepositories, []bool{false}) {
+		t.Fatalf("reported repositories = %v", env.reportedRepositories)
+	}
+	// The add route lists no repositories, so none is called missing.
+	githubServiceAssertCalls(t, env, "warning")
+	githubServiceAssertCalls(t, env, "subscribe", "subscribe 20")
+
+	// Without accounts, the report lists them.
+	channel.accounts = nil
+	env = newGitHubServiceFake(false, githubServiceTestAgentApp(),
+		githubServiceTestReport(githubServiceTestEvents, githubServiceTestInstallation{id: 9}))
+	githubServiceRun(t, env, channel)
+	if !slices.Equal(env.reportedRepositories, []bool{true}) {
+		t.Fatalf("reported repositories = %v", env.reportedRepositories)
+	}
+}
+
+func TestGitHubServiceMovingOffAConnectionChecksTheAccountsBeforeDeletingTheOldApp(t *testing.T) {
+	env := newGitHubServiceFake(false, githubServiceTestAgentApp(githubServiceOnConnection))
+	env.existingFromEnv()
+	env.accounts = map[string]uint64{"acme": 9}
+	err := githubServiceFail(t, env, githubServiceAccountsChannel("acme", "langchain-ai"))
+	if !strings.Contains(err.Error(), "not installed in langchain-ai") {
+		t.Fatal(err)
+	}
+	githubServiceAssertCalls(t, env, "add", "add acme", "add langchain-ai")
+	githubServiceAssertCalls(t, env, "delete")
+	githubServiceAssertCalls(t, env, "bring")
+}
+
+func TestGitHubServiceStatusWithAccountsOnlyReadsAgentAuth(t *testing.T) {
+	app := cannedResponse{http.StatusOK, `[{"id":"app-1","provider":"github","source":"existing","slug":"mda/github-app/dep-1","status":"active","app_id":"42"}]`}
+	recorded := cannedResponse{http.StatusOK, `{"items":[{"id":"row-20","app_id":"app-1","external_id":"20"}],"next_cursor":null}`}
+	subscriptions := func(items string) cannedResponse {
+		return cannedResponse{http.StatusOK, `{"items":` + items + `}`}
+	}
+	channel := githubServiceAccountsChannel("langchain-ai")
+	status := func(responses ...cannedResponse) (channelStatus, []recordedRequest) {
+		t.Helper()
+		stub := sequenceStub(t, responses...)
+		status, err := newGitHubServiceChannel(channel).status(context.Background(), stubClient(t, stub), "dep-1", fileEnv())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return status, stub.recorded()
+	}
+
+	ready, requests := status(app, recorded, subscriptions(`[{"id":"sub-1","destination":{"url":"`+githubServiceTestWebhook+`"}}]`))
+	if ready != channelReady {
+		t.Fatalf("status = %+v", ready)
+	}
+	for _, request := range requests {
+		if request.Method != http.MethodGet {
+			t.Fatalf("status sent %s %s", request.Method, request.Path)
+		}
+	}
+
+	if unsubscribed, _ := status(app, recorded, subscriptions(`[]`)); unsubscribed.state != channelStateNeedsSetup {
+		t.Fatalf("status = %+v", unsubscribed)
+	}
 }
 
 func TestGitHubServiceAnUninstalledAppIsInstalledFirstInATerminal(t *testing.T) {

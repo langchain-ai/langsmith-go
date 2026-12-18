@@ -55,9 +55,28 @@ type appMetadata struct {
 
 // AgentAuthAppInstallation is one provider account an app is installed in.
 type AgentAuthAppInstallation struct {
+	// ID is Agent Auth's ID for the installation.
+	ID string `json:"id"`
 	// ExternalID is the provider account, such as a Slack team ID.
 	ExternalID string `json:"external_id"`
 }
+
+// AgentAuthInstallationToken is a token an installation keeps, without its
+// value.
+type AgentAuthInstallationToken struct {
+	Name string `json:"name"`
+	// Kind is secret or oauth2.
+	Kind string `json:"kind"`
+	// Status is an oauth2 token's: active when usable.
+	Status string `json:"status"`
+}
+
+// Agent Auth's problem types for an account the GitHub App can't be recorded
+// in.
+const (
+	githubInstallationNotFound  = "github-installation-not-found"
+	githubInstallationSuspended = "github-installation-suspended"
+)
 
 // agentAppInstallationsPageSize is the installations route's largest page.
 const agentAppInstallationsPageSize = "100"
@@ -91,6 +110,10 @@ func pathAgentAuthAppExisting(appID string) string {
 
 func pathAgentAuthAppInstallations(appID string) string {
 	return pathAgentAuthApp(appID) + "/installations"
+}
+
+func pathAgentAuthAppInstallation(appID, installationID string) string {
+	return pathAgentAuthAppInstallations(appID) + "/" + installationID
 }
 
 func githubPage(url string) (string, bool) {
@@ -215,6 +238,75 @@ func (c *Client) AgentAppInstallations(ctx context.Context, appID string) ([]Age
 		}
 		cursor = page.NextCursor
 	}
+}
+
+// AddGitHubInstallation records the App's installation in account, an
+// organization or user login, without a token, and returns it with GitHub's
+// report of it. Recording one already recorded returns it unchanged.
+func (c *Client) AddGitHubInstallation(ctx context.Context, appID, account string) (AgentAuthAppInstallation, GitHubInstallation, error) {
+	base, err := c.PublicPlatformBase()
+	if err != nil {
+		return AgentAuthAppInstallation{}, GitHubInstallation{}, err
+	}
+	value, err := c.Request(ctx, base, http.MethodPost, pathAgentAuthAppInstallations(appID), nil, orderedObjectOf("account", account))
+	if err != nil {
+		var api *APIError
+		if errors.As(err, &api) {
+			switch api.Type {
+			case githubInstallationNotFound:
+				return AgentAuthAppInstallation{}, GitHubInstallation{}, userInput("The GitHub App is not installed in %s. Install it in that account on GitHub, then run `mda deploy` again.", account)
+			case githubInstallationSuspended:
+				return AgentAuthAppInstallation{}, GitHubInstallation{}, userInput("The GitHub App's installation in %s is suspended. Unsuspend it in the account's settings on GitHub, then run `mda deploy` again.", account)
+			}
+		}
+		return AgentAuthAppInstallation{}, GitHubInstallation{}, fmt.Errorf("failed to record the GitHub App's installation in %s: %w", account, err)
+	}
+	var added struct {
+		AgentAuthAppInstallation
+		Details *GitHubInstallation `json:"details"`
+	}
+	if err := decodeInto(value, &added); err != nil {
+		return AgentAuthAppInstallation{}, GitHubInstallation{}, fmt.Errorf("failed to decode the GitHub App's installation in %s: %w", account, err)
+	}
+	if added.Details == nil {
+		return AgentAuthAppInstallation{}, GitHubInstallation{}, fmt.Errorf("failed to decode the GitHub App's installation in %s: %w", account, errMissingField("details"))
+	}
+	return added.AgentAuthAppInstallation, *added.Details, nil
+}
+
+// AgentAppInstallationTokens are the tokens the app's installation
+// installationID, Agent Auth's ID for it, keeps.
+func (c *Client) AgentAppInstallationTokens(ctx context.Context, appID, installationID string) ([]AgentAuthInstallationToken, error) {
+	base, err := c.PublicPlatformBase()
+	if err != nil {
+		return nil, err
+	}
+	value, err := c.Request(ctx, base, http.MethodGet, pathAgentAuthAppInstallation(appID, installationID)+"/tokens", nil, nil)
+	if err != nil {
+		return nil, err
+	}
+	var listed struct {
+		Items *[]AgentAuthInstallationToken `json:"items"`
+	}
+	if err := decodeInto(value, &listed); err != nil {
+		return nil, fmt.Errorf("failed to decode the installation's tokens: %w", err)
+	}
+	if listed.Items == nil {
+		return nil, fmt.Errorf("failed to decode the installation's tokens: %w", errMissingField("items"))
+	}
+	return *listed.Items, nil
+}
+
+// DeleteAgentAppInstallation deletes the app's installation installationID,
+// Agent Auth's ID for it, with its token and Channel Service subscriptions.
+// Already gone counts as deleted.
+func (c *Client) DeleteAgentAppInstallation(ctx context.Context, appID, installationID string) error {
+	base, err := c.PublicPlatformBase()
+	if err != nil {
+		return err
+	}
+	_, _, err = c.RequestOptional(ctx, base, http.MethodDelete, pathAgentAuthAppInstallation(appID, installationID), nil, nil)
+	return err
 }
 
 // AgentAppsIfSupported lists the apps ownerID owns. supported is false when

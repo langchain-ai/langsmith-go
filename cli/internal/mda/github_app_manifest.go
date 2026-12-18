@@ -6,9 +6,9 @@ package mda
 //
 // `channels.github(...)` works out what its App needs, from the events it
 // handles and its `app` options, and puts it in `providerConfig`: the handled
-// events, the webhook events, the permissions and the repositories. The CLI
-// uses it as given. A new App is named after the agent, and the first deploy
-// asks where to create it.
+// events, the webhook events, the permissions, the repositories and the
+// accounts. The CLI uses it as given. A new App is named after the agent, and
+// the first deploy asks where to create it.
 
 import (
 	"bytes"
@@ -119,6 +119,10 @@ type githubChannel struct {
 	// by name; `metadata`, which every App has, is left out.
 	eventPermissions []githubEventPermission
 	transport        githubTransport
+	// accounts are the organization or user logins the App is recorded in,
+	// sorted and deduplicated. Empty means every account GitHub reports it
+	// installed in.
+	accounts []string
 }
 
 // permissionNames is the names of the channel's permissions, sorted.
@@ -170,6 +174,7 @@ type githubProviderConfig struct {
 	// transport is `channel_service` when the channel receives GitHub's
 	// webhooks through the Channel Service; absent for the webhook transport.
 	transport githubTransport
+	accounts  []string
 }
 
 func (c *githubProviderConfig) UnmarshalJSON(data []byte) error {
@@ -179,6 +184,7 @@ func (c *githubProviderConfig) UnmarshalJSON(data []byte) error {
 		{"permissions", true, &c.permissions},
 		{"repositories", false, &c.repositories},
 		{"transport", false, &c.transport},
+		{"accounts", false, &c.accounts},
 	})
 }
 
@@ -257,6 +263,7 @@ func prepareGitHubChannel(requirements ChannelRequirements, assistantID string) 
 		appName:      defaultGitHubAppName(assistantID),
 		repositories: config.repositories,
 		transport:    config.transport,
+		accounts:     config.accounts,
 	}
 	for _, permission := range config.permissions {
 		channel.permissions[permission.name] = permission.level

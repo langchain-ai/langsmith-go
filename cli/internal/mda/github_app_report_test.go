@@ -586,9 +586,17 @@ func TestInstallationScopeWording(t *testing.T) {
 	}
 }
 
-func TestAnUnlistedSelectionIsCalledSelected(t *testing.T) {
-	installation := &GitHubInstallation{Account: GitHubAccount{Login: "acme"}, RepositorySelection: "selected", RepositoriesTruncated: true}
+func TestAnUnlistedSelectionIsCalledSelectedAndCoversTheChannelsRepositories(t *testing.T) {
+	installation := &GitHubInstallation{Account: GitHubAccount{Login: "acme"}, RepositorySelection: "selected"}
 	if scope := githubInstallationScope(installation); scope != "selected repositories of acme" {
 		t.Errorf("scope = %q", scope)
+	}
+	channel := &githubChannel{repositories: []string{"acme/api"}}
+	if missing := githubMissingRepositories(channel, installation); len(missing) != 0 {
+		t.Errorf("missing = %q", missing)
+	}
+	installation.Repositories = []string{}
+	if missing := githubMissingRepositories(channel, installation); len(missing) != 1 {
+		t.Errorf("missing = %q", missing)
 	}
 }

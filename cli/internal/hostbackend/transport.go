@@ -205,6 +205,9 @@ type APIError struct {
 	// Detail is the server's explanation, humanized, falling back to the raw
 	// body and then to a stand-in when the response explained nothing.
 	Detail string
+	// Type is the last segment of an RFC 7807 problem type, such as
+	// github-installation-not-found; empty for any other response.
+	Type string
 }
 
 // NewAPIError is the error for an unsuccessful response.
@@ -219,7 +222,18 @@ func NewAPIError(status int, body []byte) error {
 		}
 	}
 	// WithHTTPStatus lets the langsmith exit codes see the status.
-	return client.WithHTTPStatus(&APIError{Status: status, Detail: detail}, status)
+	return client.WithHTTPStatus(&APIError{Status: status, Detail: detail, Type: problemType(body)}, status)
+}
+
+// problemType is the last segment of body's RFC 7807 type, or "".
+func problemType(body []byte) string {
+	var problem struct {
+		Type string `json:"type"`
+	}
+	if json.Unmarshal(body, &problem) != nil {
+		return ""
+	}
+	return problem.Type[strings.LastIndex(problem.Type, "/")+1:]
 }
 
 func (e *APIError) Error() string {

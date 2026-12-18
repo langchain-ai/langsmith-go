@@ -16,7 +16,6 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"time"
 )
 
 // GitHubAccount is a GitHub user or organization.
@@ -69,7 +68,7 @@ type GitHubChannelStatus struct {
 	App           GitHubApp            `json:"app"`
 	Installations []GitHubInstallation `json:"installations"`
 	// InstallationsTruncated is whether the App has more installations than
-	// Installations lists: Agent Auth reports only the first 100.
+	// Installations lists: Agent Auth reports only the first 5,000.
 	InstallationsTruncated bool                        `json:"installations_truncated"`
 	InstallationRequests   []GitHubInstallationRequest `json:"installation_requests"`
 	// InstallationRequestsTruncated is whether more installation requests are
@@ -111,10 +110,6 @@ func githubUnavailable(reason string) GitHubSyncOutcome {
 	return GitHubSyncOutcome{Kind: GitHubUnavailable, Reason: reason}
 }
 
-// githubAppReportTimeout bounds the App report, which lists every installation's
-// repositories and can take longer than requestTimeout.
-const githubAppReportTimeout = 5 * time.Minute
-
 // GitHubAppReport is the agent's App as GitHub reports it now. With
 // repositories, each installation limited to selected repositories also lists
 // them, which costs Agent Auth a GitHub token and listing per installation.
@@ -127,7 +122,7 @@ func (c *Client) GitHubAppReport(ctx context.Context, appID string, repositories
 	if repositories {
 		params = []Param{{Key: "include", Value: "repositories"}}
 	}
-	value, err := c.RequestWithTimeout(ctx, base, http.MethodGet, pathAgentAuthApp(appID), params, nil, githubAppReportTimeout)
+	value, err := c.Request(ctx, base, http.MethodGet, pathAgentAuthApp(appID), params, nil)
 	return classifyGitHubSyncResult(value, err)
 }
 
