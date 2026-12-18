@@ -41,8 +41,7 @@ func TestTerminationTakesDownRegisteredGroupsAndExitsWithTheSignalStatus(t *test
 	if status != 143 {
 		t.Fatalf("exit status = %d, want 143", status)
 	}
-	waitForNoRunningMembers(child.pid)
-	if running := runningMembersOf(t, child.pid); running != 0 {
+	if running := leftInGroup(t, child.pid); running != 0 {
 		t.Fatalf("group %d survived with %d running", child.pid, running)
 	}
 	registry.mu.Lock()
@@ -130,7 +129,7 @@ func TestTerminationSignalsExitWithTheirStatusAndLeaveNoChildren(t *testing.T) {
 			if code != tc.want {
 				t.Fatalf("exit code = %d, want %d", code, tc.want)
 			}
-			if running := runningMembersOf(t, group); running != 0 {
+			if running := leftInGroup(t, group); running != 0 {
 				t.Fatalf("group %d survived with %d running", group, running)
 			}
 		})
@@ -145,7 +144,7 @@ func TestInterruptASecondCtrlCTakesTheChildrenDownAndExits(t *testing.T) {
 	if code != 130 {
 		t.Fatalf("exit code = %d, want 130", code)
 	}
-	if running := runningMembersOf(t, group); running != 0 {
+	if running := leftInGroup(t, group); running != 0 {
 		t.Fatalf("group %d survived with %d running", group, running)
 	}
 }

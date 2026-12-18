@@ -69,16 +69,16 @@ func descendantsOf(t *testing.T, child *OwnedChild) int {
 // leftInGroup counts the group's members still running once the kill has had
 // time to land. SIGKILL is asynchronous, and an orphaned worker stays a zombie
 // until init reaps it, which a container's init can take a while to do.
-func leftInGroup(t *testing.T, child *OwnedChild) int {
+func leftInGroup(t *testing.T, group int) int {
 	t.Helper()
-	left := 0
-	for range 50 {
-		if left = runningMembersOf(t, child.pid); left == 0 {
-			return 0
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		left := runningMembersOf(t, group)
+		if left == 0 || !time.Now().Before(deadline) {
+			return left
 		}
-		time.Sleep(100 * time.Millisecond)
+		time.Sleep(ownedPollInterval)
 	}
-	return left
 }
 
 // runningMembersOf counts the members of the group still running. A killed
@@ -100,14 +100,6 @@ func runningMembersOf(t *testing.T, group int) int {
 	return count
 }
 
-// waitForNoRunningMembers gives the groups up to three seconds to empty.
-func waitForNoRunningMembers(groups ...int) {
-	deadline := time.Now().Add(3 * time.Second)
-	for time.Now().Before(deadline) && anyGroupExists(groups) {
-		time.Sleep(ownedPollInterval)
-	}
-}
-
 func TestChildStopTakesDownTheWholeTree(t *testing.T) {
 	child := stubbornTree(t)
 	time.Sleep(300 * time.Millisecond)
@@ -123,7 +115,7 @@ func TestChildStopTakesDownTheWholeTree(t *testing.T) {
 		t.Fatal("it was still running")
 	}
 
-	if left := leftInGroup(t, child); left != 0 {
+	if left := leftInGroup(t, child.pid); left != 0 {
 		t.Fatalf("%d processes left in the group", left)
 	}
 }
@@ -146,7 +138,7 @@ func TestChildPollTakesDownAWorkerThatOutlivesItsLeader(t *testing.T) {
 	if outcome == nil || outcome.Stopped || outcome.State == nil {
 		t.Fatalf("outcome = %+v, want the leader's own exit", outcome)
 	}
-	if left := leftInGroup(t, child); left != 0 {
+	if left := leftInGroup(t, child.pid); left != 0 {
 		t.Fatalf("%d processes left in the group", left)
 	}
 }
@@ -175,7 +167,7 @@ func TestChildPollSeesALeaderExitBehindAPipeItsWorkerHolds(t *testing.T) {
 	if elapsed := time.Since(started); elapsed >= StopGracePeriod+3*time.Second {
 		t.Fatalf("took %s to see the leader exit", elapsed)
 	}
-	if left := leftInGroup(t, child); left != 0 {
+	if left := leftInGroup(t, child.pid); left != 0 {
 		t.Fatalf("%d processes left in the group", left)
 	}
 }
@@ -290,7 +282,7 @@ func TestChildAnInterruptDuringTheWaitStopsTheChild(t *testing.T) {
 	if !outcome.Stopped {
 		t.Fatalf("outcome = %+v, want stopped", outcome)
 	}
-	if left := leftInGroup(t, child); left != 0 {
+	if left := leftInGroup(t, child.pid); left != 0 {
 		t.Fatalf("%d processes left in the group", left)
 	}
 }
