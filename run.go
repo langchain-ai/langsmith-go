@@ -31,6 +31,7 @@ type RunService struct {
 	Options   []option.RequestOption
 	Streaming *RunStreamingService
 	Share     *RunShareService
+	Users     *RunUserService
 }
 
 // NewRunService generates a new service that applies the given options to each
@@ -41,6 +42,7 @@ func NewRunService(opts ...option.RequestOption) (r *RunService) {
 	r.Options = opts
 	r.Streaming = NewRunStreamingService(opts...)
 	r.Share = NewRunShareService(opts...)
+	r.Users = NewRunUserService(opts...)
 	return
 }
 

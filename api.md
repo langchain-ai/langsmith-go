@@ -416,6 +416,16 @@ Methods:
 - <code title="post /api/v2/runs/{run_id}/share">client.Runs.Share.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#RunShareService.New">New</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, runID <a href="https://pkg.go.dev/builtin#string">string</a>, body <a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go">langsmith</a>.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#RunShareNewParams">RunShareNewParams</a>) (\*<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go">langsmith</a>.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#RunShareNewResponse">RunShareNewResponse</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
 - <code title="delete /api/v2/runs/{trace_id}/share">client.Runs.Share.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#RunShareService.Delete">Delete</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, traceID <a href="https://pkg.go.dev/builtin#string">string</a>, body <a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go">langsmith</a>.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#RunShareDeleteParams">RunShareDeleteParams</a>) <a href="https://pkg.go.dev/builtin#error">error</a></code>
 
+## Users
+
+Response Types:
+
+- <a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go">langsmith</a>.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#RunUserQueryResponse">RunUserQueryResponse</a>
+
+Methods:
+
+- <code title="post /api/v2/runs/users/query">client.Runs.Users.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#RunUserService.Query">Query</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, body <a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go">langsmith</a>.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#RunUserQueryParams">RunUserQueryParams</a>) (\*<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go">langsmith</a>.<a href="https://pkg.go.dev/github.com/langchain-ai/langsmith-go#RunUserQueryResponse">RunUserQueryResponse</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+
 # Threads
 
 Response Types:

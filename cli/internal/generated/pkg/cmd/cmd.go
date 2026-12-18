@@ -259,6 +259,14 @@ func init() {
 				},
 			},
 			{
+				Name:     "runs:users",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&runsUsersQuery,
+				},
+			},
+			{
 				Name:     "threads",
 				Category: "API RESOURCE",
 				Suggest:  true,
