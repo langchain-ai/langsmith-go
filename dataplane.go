@@ -388,12 +388,15 @@ func (r AzureDataPlaneCreateRequestByoiamParam) MarshalJSON() (data []byte, err 
 }
 
 type DataPlane struct {
-	ID                   string                        `json:"id"`
-	APIURL               string                        `json:"api_url"`
-	CreatedAt            string                        `json:"created_at"`
-	CustomDomain         DataPlaneCustomDomain         `json:"custom_domain"`
-	Firewall             DataPlaneFirewall             `json:"firewall"`
-	FleetOidc            DataPlaneFleetOidc            `json:"fleet_oidc"`
+	ID           string                `json:"id"`
+	APIURL       string                `json:"api_url"`
+	CreatedAt    string                `json:"created_at"`
+	CustomDomain DataPlaneCustomDomain `json:"custom_domain"`
+	Firewall     DataPlaneFirewall     `json:"firewall"`
+	FleetOidc    DataPlaneFleetOidc    `json:"fleet_oidc"`
+	// ImageRegistry is the customer's repository a GCP data plane pulls LangSmith's
+	// images from. Omitted when it pulls them from LangSmith's registry.
+	ImageRegistry        DataPlaneImageRegistry        `json:"image_registry"`
 	Ingress              DataPlaneIngress              `json:"ingress"`
 	MaintenanceWindow    string                        `json:"maintenance_window"`
 	Name                 string                        `json:"name"`
@@ -417,6 +420,7 @@ type dataPlaneJSON struct {
 	CustomDomain         apijson.Field
 	Firewall             apijson.Field
 	FleetOidc            apijson.Field
+	ImageRegistry        apijson.Field
 	Ingress              apijson.Field
 	MaintenanceWindow    apijson.Field
 	Name                 apijson.Field
@@ -589,6 +593,34 @@ func (r *DataPlaneFleetOidc) UnmarshalJSON(data []byte) (err error) {
 }
 
 func (r dataPlaneFleetOidcJSON) RawJSON() string {
+	return r.raw
+}
+
+// ImageRegistry is the customer's repository a GCP data plane pulls LangSmith's
+// images from. Omitted when it pulls them from LangSmith's registry.
+type DataPlaneImageRegistry struct {
+	// Location is the repository's location, such as us-central1.
+	Location string `json:"location" api:"required"`
+	// RepositoryID is the repository's ID: 1 to 63 lowercase letters, digits or
+	// hyphens, starting with a letter and ending with a letter or digit.
+	RepositoryID string                     `json:"repository_id" api:"required"`
+	JSON         dataPlaneImageRegistryJSON `json:"-"`
+}
+
+// dataPlaneImageRegistryJSON contains the JSON metadata for the struct
+// [DataPlaneImageRegistry]
+type dataPlaneImageRegistryJSON struct {
+	Location     apijson.Field
+	RepositoryID apijson.Field
+	raw          string
+	ExtraFields  map[string]apijson.Field
+}
+
+func (r *DataPlaneImageRegistry) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r dataPlaneImageRegistryJSON) RawJSON() string {
 	return r.raw
 }
 
@@ -943,6 +975,15 @@ type GcpDataPlaneCreateRequestParam struct {
 	// LangSmith makes no public DNS records and no certificate for it. It cannot
 	// change after creation. Omit it for <data plane ID>.<LangSmith BYOC zone>.
 	CustomHostname param.Field[string] `json:"custom_hostname"`
+	// ImageRegistry is an Artifact Registry Docker repository in gcp_project_id that
+	// LangSmith copies its images into, for the data plane to pull them from. The
+	// customer creates it. With byoiam_enabled, the customer also creates the
+	// langsmith-image-mirror service account and gives it
+	// roles/artifactregistry.writer on the repository; otherwise LangSmith grants
+	// that. LangSmith never deletes images from it. Until a rollout first copies the
+	// images, the data plane pulls them from LangSmith's registry. Omit it to always
+	// pull from LangSmith's registry.
+	ImageRegistry param.Field[GcpDataPlaneCreateRequestImageRegistryParam] `json:"image_registry"`
 	// MTUBytes is the VPC network's MTU, 1300 to 8896, for example 1440 to match a
 	// peered network or interconnect. Defaults to GCP's 1460.
 	MtuBytes param.Field[int64] `json:"mtu_bytes"`
@@ -958,6 +999,26 @@ func (r GcpDataPlaneCreateRequestParam) MarshalJSON() (data []byte, err error) {
 }
 
 func (r GcpDataPlaneCreateRequestParam) implementsDataPlaneNewParamsBodyUnion() {}
+
+// ImageRegistry is an Artifact Registry Docker repository in gcp_project_id that
+// LangSmith copies its images into, for the data plane to pull them from. The
+// customer creates it. With byoiam_enabled, the customer also creates the
+// langsmith-image-mirror service account and gives it
+// roles/artifactregistry.writer on the repository; otherwise LangSmith grants
+// that. LangSmith never deletes images from it. Until a rollout first copies the
+// images, the data plane pulls them from LangSmith's registry. Omit it to always
+// pull from LangSmith's registry.
+type GcpDataPlaneCreateRequestImageRegistryParam struct {
+	// Location is the repository's location, such as us-central1.
+	Location param.Field[string] `json:"location" api:"required"`
+	// RepositoryID is the repository's ID: 1 to 63 lowercase letters, digits or
+	// hyphens, starting with a letter and ending with a letter or digit.
+	RepositoryID param.Field[string] `json:"repository_id" api:"required"`
+}
+
+func (r GcpDataPlaneCreateRequestImageRegistryParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
 
 type DataPlaneListResponse struct {
 	DataPlanes []DataPlane               `json:"data_planes"`
@@ -1024,8 +1085,9 @@ type DataPlaneNewParamsBody struct {
 	// instead of creating a managed PrivateLink endpoint service. Defaults to false.
 	EksAPIPrivatelinkDisabled param.Field[bool] `json:"eks_api_privatelink_disabled"`
 	// ProjectID is the customer project that hosts the data plane.
-	GcpProjectID param.Field[string]      `json:"gcp_project_id"`
-	Ingress      param.Field[interface{}] `json:"ingress"`
+	GcpProjectID  param.Field[string]      `json:"gcp_project_id"`
+	ImageRegistry param.Field[interface{}] `json:"image_registry"`
+	Ingress       param.Field[interface{}] `json:"ingress"`
 	// SandboxesEnabled turns on sandboxes when the data plane is created. Defaults to
 	// false.
 	IsSandboxesEnabled param.Field[bool] `json:"is_sandboxes_enabled"`
