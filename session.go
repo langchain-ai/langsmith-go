@@ -30,6 +30,7 @@ import (
 // the [NewSessionService] method instead.
 type SessionService struct {
 	Options  []option.RequestOption
+	Views    *SessionViewService
 	Users    *SessionUserService
 	Insights *SessionInsightService
 }
@@ -40,6 +41,7 @@ type SessionService struct {
 func NewSessionService(opts ...option.RequestOption) (r *SessionService) {
 	r = &SessionService{}
 	r.Options = opts
+	r.Views = NewSessionViewService(opts...)
 	r.Users = NewSessionUserService(opts...)
 	r.Insights = NewSessionInsightService(opts...)
 	return
