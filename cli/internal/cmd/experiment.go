@@ -56,33 +56,17 @@ func newExperimentListCmd() *cobra.Command {
 			c := MustGetClient()
 			ctx := context.Background()
 
-			pageSize := int64(20)
-			if limit > 0 && int64(limit) < pageSize {
-				pageSize = int64(limit)
-			}
-			params := langsmith.SessionListParams{
-				Limit:         langsmith.F(pageSize),
-				ReferenceFree: langsmith.F(false),
-				IncludeStats:  langsmith.F(true),
-			}
-
+			q := sessionQuery{Experiments: true}
 			if datasetName != "" {
 				ds, err := resolveDataset(ctx, c, datasetName)
 				if err != nil {
 					ExitErrorf("%v", err)
 				}
-				params.ReferenceDataset = langsmith.F([]string{ds.ID})
+				q.DatasetID = ds.ID
 			}
 
-			var projects []langsmith.TracerSession
-			pager := c.SDK.Sessions.ListAutoPaging(ctx, params)
-			for pager.Next() {
-				projects = append(projects, pager.Current())
-				if limit > 0 && len(projects) >= limit {
-					break
-				}
-			}
-			if err := pager.Err(); err != nil {
+			projects, err := listSessions(ctx, c, q, limit)
+			if err != nil {
 				ExitErrorf("listing experiments: %v", err)
 			}
 			fmt_ := GetFormat()
@@ -218,34 +202,29 @@ func fetchExperiment(ctx context.Context, c *client.Client, nameOrID string) (ex
 		}
 		return exp, nil
 	}
-	resp, err := c.SDK.Sessions.List(ctx, langsmith.SessionListParams{
-		Name:          langsmith.F(nameOrID),
-		Limit:         langsmith.F(int64(1)),
-		ReferenceFree: langsmith.F(false),
-		IncludeStats:  langsmith.F(true),
-	})
+	rows, err := listSessions(ctx, c, sessionQuery{Experiments: true, Name: nameOrID}, 1)
 	if err != nil {
 		return experimentSummary{}, fmt.Errorf("fetching experiment: %w", err)
 	}
-	if len(resp.Items) == 0 {
+	if len(rows) == 0 {
 		return experimentSummary{}, notFoundf("experiment not found: %s (run `langsmith experiments list`)", nameOrID)
 	}
-	p := resp.Items[0]
+	p := rows[0]
 	exp := experimentSummary{
 		ID:            p.ID,
 		Name:          p.Name,
 		DatasetID:     p.ReferenceDatasetID,
 		FeedbackStats: p.FeedbackStats,
 		LatencyP50:    p.LatencyP50,
-		HasLatencyP50: !p.JSON.LatencyP50.IsNull() && !p.JSON.LatencyP50.IsMissing(),
+		HasLatencyP50: p.HasLatencyP50,
 		TotalTokens:   p.TotalTokens,
-		HasTokens:     !p.JSON.TotalTokens.IsNull() && !p.JSON.TotalTokens.IsMissing(),
+		HasTokens:     p.HasTokens,
 		ErrorRate:     p.ErrorRate,
-		HasErrorRate:  !p.JSON.ErrorRate.IsNull() && !p.JSON.ErrorRate.IsMissing(),
+		HasErrorRate:  p.HasErrorRate,
 		RunCount:      p.RunCount,
-		TotalCost:     projectTotalCost(p),
+		TotalCost:     p.TotalCost,
 	}
-	if !p.JSON.LatencyP99.IsNull() && !p.JSON.LatencyP99.IsMissing() {
+	if p.HasLatencyP99 {
 		exp.LatencyP99 = p.LatencyP99
 	}
 	return exp, nil

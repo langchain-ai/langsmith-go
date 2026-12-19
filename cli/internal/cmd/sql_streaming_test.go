@@ -90,10 +90,10 @@ func TestSQLStreamingProjectSelection(t *testing.T) {
 						w.WriteHeader(http.StatusBadRequest)
 						return
 					}
-					if r.URL.Path == "/api/v1/sessions" {
+					if r.URL.Path == "/api/v2/sessions" {
 						assert.Equal(t, tc.wantLookup, r.URL.Query().Get("name"))
 						w.Header().Set("Content-Type", "application/json")
-						fmt.Fprintf(w, `[{"id":%q}]`, generatedProjectID)
+						fmt.Fprintf(w, `{"items":[{"id":%q}],"next_cursor":null}`, generatedProjectID)
 						return
 					}
 					assert.Equal(t, "/v2/sql/query", r.URL.Path)

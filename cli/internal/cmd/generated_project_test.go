@@ -12,15 +12,20 @@ import (
 
 const generatedProjectID = "11111111-2222-3333-4444-555555555555"
 
-// fakeProjectAPI answers a project lookup by name with generatedProjectID and
-// records every other request as "METHOD path?query".
+// fakeProjectAPI answers a project lookup by name, and the /info read that
+// picks its endpoint, with generatedProjectID and records every other request
+// as "METHOD path?query".
 func fakeProjectAPI(t *testing.T, lookups, requests *[]string) *httptest.Server {
 	t.Helper()
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		if r.Method == http.MethodGet && r.URL.Path == "/api/v1/sessions" {
+		if r.URL.Path == "/api/v1/info" {
+			_, _ = w.Write([]byte(`{"version":"dev"}`))
+			return
+		}
+		if r.Method == http.MethodGet && r.URL.Path == "/api/v2/sessions" {
 			*lookups = append(*lookups, r.URL.Query().Get("name"))
-			_, _ = w.Write([]byte(`[{"id":"` + generatedProjectID + `","name":"` + r.URL.Query().Get("name") + `"}]`))
+			_, _ = w.Write([]byte(`{"items":[{"id":"` + generatedProjectID + `","name":"` + r.URL.Query().Get("name") + `"}],"next_cursor":null}`))
 			return
 		}
 		*requests = append(*requests, r.Method+" "+r.URL.RequestURI())

@@ -164,3 +164,8 @@ func captureNotices(t *testing.T) *bytes.Buffer {
 	t.Cleanup(func() { cmdutil.ResetNotices(os.Stderr) })
 	return &buf
 }
+
+// sessionsPage wraps sessions in the GET /api/v2/sessions response envelope.
+func sessionsPage(items []map[string]any) map[string]any {
+	return map[string]any{"items": items, "next_cursor": nil}
+}

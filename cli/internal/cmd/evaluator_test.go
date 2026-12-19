@@ -684,10 +684,10 @@ func TestEvaluatorUploadReplacePatchesExistingCodeEvaluator(t *testing.T) {
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
-		case r.URL.Path == "/api/v1/sessions" && r.Method == "GET":
-			_ = json.NewEncoder(w).Encode([]map[string]any{
+		case r.URL.Path == "/api/v2/sessions" && r.Method == "GET":
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{
 				{"id": "project-1", "name": "my-project"},
-			})
+			}))
 		case r.URL.Path == "/api/v2/runs/rules" && r.Method == "GET":
 			_ = writeRulePage(w, []testRule{
 				{
@@ -788,10 +788,10 @@ func TestEvaluatorCreateLLMReplacePatchesExistingEvaluator(t *testing.T) {
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
-		case r.URL.Path == "/api/v1/sessions" && r.Method == "GET":
-			_ = json.NewEncoder(w).Encode([]map[string]any{
+		case r.URL.Path == "/api/v2/sessions" && r.Method == "GET":
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{
 				{"id": "project-1", "name": "my-project"},
-			})
+			}))
 		case r.URL.Path == "/api/v2/runs/rules" && r.Method == "GET":
 			_ = writeRulePage(w, []testRule{
 				{

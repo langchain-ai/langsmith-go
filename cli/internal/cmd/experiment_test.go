@@ -158,32 +158,80 @@ func TestExperimentGet_TotalCostOutput(t *testing.T) {
 	}
 }
 
-func TestExperimentGet_FeedbackStatTypeLowerCase(t *testing.T) {
+// TestExperimentFeedbackStatTypeLowerCase covers get by ID, and the v2 sessions
+// list behind get by name and list --dataset, which must ask for experiments of
+// that dataset only.
+func TestExperimentFeedbackStatTypeLowerCase(t *testing.T) {
 	const id = "019a0000-0000-7000-8000-000000000001"
-	srv := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"id":"`+id+`","tenant_id":"019a0000-0000-7000-8000-000000000002","name":"e","start_time":"2026-10-26T00:00:00Z","type":"EXPERIMENT",`+
-			`"feedback_stats":{"correctness":{"n":2,"avg":0.5,"errors":0,"type":"NUMERIC","contains_thread_feedback":false}}}`)
-	})
-	defer setupTestEnv(t, srv.URL)()
-	flagOutputFormat = "json"
-
-	out := captureStdout(t, func() {
-		cmd := newExperimentCmd()
-		cmd.SetArgs([]string{"get", id})
-		if err := cmd.Execute(); err != nil {
-			t.Fatalf("execute: %v", err)
-		}
-	})
-
-	var experiment struct {
-		FeedbackStats map[string]map[string]any `json:"feedback_stats"`
+	const datasetID = "019a0000-0000-7000-8000-000000000003"
+	session := `{"id":"` + id + `","tenant_id":"019a0000-0000-7000-8000-000000000002","name":"e","start_time":"2026-10-26T00:00:00Z","type":"EXPERIMENT","reference_dataset_id":"` + datasetID + `",` +
+		`"feedback_stats":{"correctness":{"n":2,"avg":0.5,"errors":0,"type":"NUMERIC","contains_thread_feedback":false}}}`
+	tests := []struct {
+		name        string
+		args        []string
+		wantQuery   map[string]string // query params of GET /api/v2/sessions; nil means no list call
+		wantListRow bool
+	}{
+		{"get by id", []string{"get", id}, nil, false},
+		{"get by name", []string{"get", "e"}, map[string]string{"type": "EXPERIMENT", "name": "e"}, false},
+		{"list by dataset", []string{"list", "--dataset", datasetID}, map[string]string{"type": "EXPERIMENT", "reference_dataset_id": datasetID}, true},
 	}
-	if err := json.Unmarshal([]byte(out), &experiment); err != nil {
-		t.Fatalf("output is not a JSON object: %v\n%s", err, out)
-	}
-	stat := experiment.FeedbackStats["correctness"]
-	if stat["type"] != "numeric" || stat["avg"] != 0.5 || stat["n"] != 2.0 {
-		t.Errorf("feedback_stats.correctness = %v, want type numeric with the API's values", stat)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			withDeploymentVersion(t, "dev")
+			listed := false
+			srv := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch r.URL.Path {
+				case "/api/v2/sessions/" + id:
+					_, _ = io.WriteString(w, session)
+				case "/api/v1/datasets/" + datasetID:
+					_, _ = io.WriteString(w, `{"id":"`+datasetID+`","name":"ds"}`)
+				case "/api/v2/sessions":
+					listed = true
+					for k, want := range tt.wantQuery {
+						if got := r.URL.Query()[k]; len(got) != 1 || got[0] != want {
+							t.Errorf("%s = %v, want [%s]", k, got, want)
+						}
+					}
+					_, _ = io.WriteString(w, `{"items":[`+session+`],"next_cursor":null}`)
+				default:
+					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+					w.WriteHeader(http.StatusNotFound)
+				}
+			})
+			defer setupTestEnv(t, srv.URL)()
+			flagOutputFormat = "json"
+
+			out := captureStdout(t, func() {
+				cmd := newExperimentCmd()
+				cmd.SetArgs(tt.args)
+				if err := cmd.Execute(); err != nil {
+					t.Fatalf("execute: %v", err)
+				}
+			})
+			if listed != (tt.wantQuery != nil) {
+				t.Errorf("listed sessions = %v, want %v", listed, tt.wantQuery != nil)
+			}
+
+			var experiment struct {
+				FeedbackStats map[string]map[string]any `json:"feedback_stats"`
+			}
+			raw := []byte(out)
+			if tt.wantListRow {
+				var rows []json.RawMessage
+				if err := json.Unmarshal(raw, &rows); err != nil || len(rows) != 1 {
+					t.Fatalf("output is not a one-row JSON array: %v\n%s", err, out)
+				}
+				raw = rows[0]
+			}
+			if err := json.Unmarshal(raw, &experiment); err != nil {
+				t.Fatalf("output is not a JSON object: %v\n%s", err, out)
+			}
+			stat := experiment.FeedbackStats["correctness"]
+			if stat["type"] != "numeric" || stat["avg"] != 0.5 || stat["n"] != 2.0 {
+				t.Errorf("feedback_stats.correctness = %v, want type numeric with the API's values", stat)
+			}
+		})
 	}
 }

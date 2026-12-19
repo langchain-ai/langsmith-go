@@ -54,28 +54,8 @@ func newProjectListCmd() *cobra.Command {
 			c := MustGetClient()
 			ctx := context.Background()
 
-			pageSize := int64(20)
-			if limit > 0 && int64(limit) < pageSize {
-				pageSize = int64(limit)
-			}
-			params := langsmith.SessionListParams{
-				Limit:         langsmith.F(pageSize),
-				ReferenceFree: langsmith.F(true),
-				IncludeStats:  langsmith.F(true),
-			}
-			if nameContains != "" {
-				params.NameContains = langsmith.F(nameContains)
-			}
-
-			var projects []langsmith.TracerSession
-			pager := c.SDK.Sessions.ListAutoPaging(ctx, params)
-			for pager.Next() {
-				projects = append(projects, pager.Current())
-				if limit > 0 && len(projects) >= limit {
-					break
-				}
-			}
-			if err := pager.Err(); err != nil {
+			projects, err := listSessions(ctx, c, sessionQuery{NameContains: nameContains}, limit)
+			if err != nil {
 				ExitErrorf("listing projects: %v", err)
 			}
 			fmt_ := GetFormat()
@@ -115,7 +95,7 @@ func newProjectListCmd() *cobra.Command {
 						"latency_p50":         nilFloat(p.LatencyP50),
 						"latency_p99":         nilFloat(p.LatencyP99),
 						"total_tokens":        p.TotalTokens,
-						"total_cost":          projectTotalCost(p),
+						"total_cost":          p.TotalCost,
 						"error_rate":          nilFloat(p.ErrorRate),
 						"last_run_start_time": formatTimeISO(p.LastRunStartTime),
 						"start_time":          formatTimeISO(p.StartTime),

@@ -121,19 +121,43 @@ func (c *Client) ResolveSessionID(ctx context.Context, projectName string) (stri
 	if id, ok := c.sessionCache[projectName]; ok {
 		return id, nil
 	}
-	resp, err := c.SDK.Sessions.List(ctx, langsmith.SessionListParams{
-		Name:  langsmith.F(projectName),
-		Limit: langsmith.F(int64(1)),
-	})
+	id, err := c.findSessionIDByName(ctx, projectName)
 	if err != nil {
 		return "", fmt.Errorf("resolving project %q: %w", projectName, err)
 	}
-	if len(resp.Items) == 0 {
+	if id == "" {
 		return "", fmt.Errorf("project %w: %s (run `langsmith projects list`)", ErrNotFound, projectName)
 	}
-	id := resp.Items[0].ID
 	c.sessionCache[projectName] = id
 	return id, nil
+}
+
+// findSessionIDByName returns the ID of the project or experiment named name,
+// or "" when there is none. It reads GET /api/v2/sessions, and the v1 list on
+// self-hosted versions that don't serve v2.
+func (c *Client) findSessionIDByName(ctx context.Context, name string) (string, error) {
+	v2, err := c.SupportsSessionsListV2(ctx)
+	if err != nil {
+		return "", err
+	}
+	if v2 {
+		resp, err := c.SDK.Sessions.ListV2(ctx, langsmith.SessionListV2Params{
+			Name:     langsmith.F(name),
+			PageSize: langsmith.F(int64(1)),
+		})
+		if err != nil || len(resp.Items) == 0 {
+			return "", err
+		}
+		return resp.Items[0].ID, nil
+	}
+	resp, err := c.SDK.Sessions.List(ctx, langsmith.SessionListParams{ //nolint:staticcheck // self-hosted before 0.18.23 has no v2 list
+		Name:  langsmith.F(name),
+		Limit: langsmith.F(int64(1)),
+	})
+	if err != nil || len(resp.Items) == 0 {
+		return "", err
+	}
+	return resp.Items[0].ID, nil
 }
 
 // Self-hosted gains the v2 (SmithDB) run-query API at 0.16.

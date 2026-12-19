@@ -90,11 +90,11 @@ func TestTraceMessages_Success(t *testing.T) {
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		callCount++
 		switch {
-		case r.URL.Path == "/api/v1/sessions" && r.Method == "GET":
+		case r.URL.Path == "/api/v2/sessions" && r.Method == "GET":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode([]map[string]any{
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{
 				{"id": "sess-123", "name": "my-project"},
-			})
+			}))
 		case r.URL.Path == "/api/v2/traces/messages" && r.Method == "POST":
 			var body map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&body)
@@ -162,11 +162,11 @@ func TestTraceMessages_PassesFilterAndRunType(t *testing.T) {
 	var receivedBody map[string]any
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.URL.Path == "/api/v1/sessions":
+		case r.URL.Path == "/api/v2/sessions":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode([]map[string]any{
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{
 				{"id": "sess-456", "name": "test-proj"},
-			})
+			}))
 		case r.URL.Path == "/api/v2/traces/messages":
 			_ = json.NewDecoder(r.Body).Decode(&receivedBody)
 			w.Header().Set("Content-Type", "application/json")
@@ -210,11 +210,11 @@ func TestTraceMessages_PassesFilterAndRunType(t *testing.T) {
 func TestTraceMessages_PrettyFormat(t *testing.T) {
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.URL.Path == "/api/v1/sessions":
+		case r.URL.Path == "/api/v2/sessions":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode([]map[string]any{
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{
 				{"id": "sess-pretty", "name": "my-project"},
-			})
+			}))
 		case r.URL.Path == "/api/v2/traces/messages":
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]any{
@@ -310,11 +310,11 @@ func TestTraceMessages_Pagination(t *testing.T) {
 	pageCount := 0
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.URL.Path == "/api/v1/sessions":
+		case r.URL.Path == "/api/v2/sessions":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode([]map[string]any{
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{
 				{"id": "sess-pag", "name": "pag-proj"},
-			})
+			}))
 		case r.URL.Path == "/api/v2/traces/messages":
 			var body map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&body)
@@ -407,9 +407,9 @@ func TestTraceMessages_PagesOf20FallBackTo10(t *testing.T) {
 			var sizes []int
 			ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
-				case "/api/v1/sessions":
+				case "/api/v2/sessions":
 					w.Header().Set("Content-Type", "application/json")
-					_ = json.NewEncoder(w).Encode([]map[string]any{{"id": "sess-20", "name": "p20"}})
+					_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{{"id": "sess-20", "name": "p20"}}))
 				case "/api/v2/traces/messages":
 					var body map[string]any
 					_ = json.NewDecoder(r.Body).Decode(&body)
@@ -470,9 +470,9 @@ func TestTraceMessages_RetriesRateLimitedPage(t *testing.T) {
 	calls := 0
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/api/v1/sessions":
+		case "/api/v2/sessions":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode([]map[string]any{{"id": "sess-rl", "name": "rl-proj"}})
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{{"id": "sess-rl", "name": "rl-proj"}}))
 		case "/api/v2/traces/messages":
 			var body map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&body)
@@ -531,11 +531,11 @@ func TestTraceMessages_PaginationStopsAtLimit(t *testing.T) {
 	pageCount := 0
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.URL.Path == "/api/v1/sessions":
+		case r.URL.Path == "/api/v2/sessions":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode([]map[string]any{
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{
 				{"id": "sess-lim", "name": "lim-proj"},
-			})
+			}))
 		case r.URL.Path == "/api/v2/traces/messages":
 			var body map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&body)
@@ -589,11 +589,11 @@ func TestTraceMessages_CursorFlag_SinglePage(t *testing.T) {
 	var receivedBody map[string]any
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.URL.Path == "/api/v1/sessions":
+		case r.URL.Path == "/api/v2/sessions":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode([]map[string]any{
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{
 				{"id": "sess-cur", "name": "cur-proj"},
-			})
+			}))
 		case r.URL.Path == "/api/v2/traces/messages":
 			callCount++
 			_ = json.NewDecoder(r.Body).Decode(&receivedBody)
@@ -647,11 +647,11 @@ func TestTraceMessages_CursorFlag_EmptyCursorIsFirstPage(t *testing.T) {
 	var receivedBody map[string]any
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.URL.Path == "/api/v1/sessions":
+		case r.URL.Path == "/api/v2/sessions":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode([]map[string]any{
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{
 				{"id": "sess-first", "name": "first-proj"},
-			})
+			}))
 		case r.URL.Path == "/api/v2/traces/messages":
 			callCount++
 			_ = json.NewDecoder(r.Body).Decode(&receivedBody)
@@ -697,11 +697,11 @@ func TestTraceMessages_BeforeFlag(t *testing.T) {
 	var receivedBody map[string]any
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.URL.Path == "/api/v1/sessions":
+		case r.URL.Path == "/api/v2/sessions":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode([]map[string]any{
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{
 				{"id": "sess-bef", "name": "bef-proj"},
-			})
+			}))
 		case r.URL.Path == "/api/v2/traces/messages":
 			_ = json.NewDecoder(r.Body).Decode(&receivedBody)
 			w.Header().Set("Content-Type", "application/json")
@@ -768,11 +768,11 @@ func TestTraceMessages_FeedbackWindowFlags(t *testing.T) {
 func TestTraceMessages_FeedbackStats(t *testing.T) {
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.URL.Path == "/api/v1/sessions" && r.Method == "GET":
+		case r.URL.Path == "/api/v2/sessions" && r.Method == "GET":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode([]map[string]any{
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{
 				{"id": "sess-fb", "name": "fb-proj"},
-			})
+			}))
 		case r.URL.Path == "/api/v2/traces/messages" && r.Method == "POST":
 			// API returns feedback_stats directly on each trace
 			w.Header().Set("Content-Type", "application/json")
@@ -841,11 +841,11 @@ func TestTraceMessages_FeedbackStats(t *testing.T) {
 func TestTraceMessages_EmptyResult(t *testing.T) {
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.URL.Path == "/api/v1/sessions":
+		case r.URL.Path == "/api/v2/sessions":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode([]map[string]any{
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{
 				{"id": "sess-789", "name": "empty-proj"},
-			})
+			}))
 		case r.URL.Path == "/api/v2/traces/messages":
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]any{
@@ -879,9 +879,9 @@ func TestTraceMessages_KeepsFractionalWindow(t *testing.T) {
 	var receivedBody map[string]any
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/api/v1/sessions":
+		case "/api/v2/sessions":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode([]map[string]any{{"id": "sess-456", "name": "test-proj"}})
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{{"id": "sess-456", "name": "test-proj"}}))
 		case "/api/v2/traces/messages":
 			_ = json.NewDecoder(r.Body).Decode(&receivedBody)
 			w.Header().Set("Content-Type", "application/json")
@@ -914,11 +914,11 @@ func TestTraceMessages_PassesSkippedThrough(t *testing.T) {
 	pageCount := 0
 	ts := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/api/v1/sessions":
+		case "/api/v2/sessions":
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode([]map[string]any{
+			_ = json.NewEncoder(w).Encode(sessionsPage([]map[string]any{
 				{"id": "sess-skip", "name": "skip-proj"},
-			})
+			}))
 		case "/api/v2/traces/messages":
 			pageCount++
 			w.Header().Set("Content-Type", "application/json")
