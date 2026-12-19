@@ -71,8 +71,9 @@ func (r *FleetAgentService) Get(ctx context.Context, agentID string, query Fleet
 // `access_level=read`. The alternate `audience=tenant` view returns only the
 // workspace-shared agents (those whose `permissions.visibility` is `tenant`). The
 // `audience=workspace_admin` view returns every agent in the workspace, including
-// private agents the caller can't otherwise see, and requires workspace admin.
-// System-created defaults are always excluded.
+// private agents the caller can't otherwise see. It requires `fleet-agents:read`
+// and `workspaces:resources:read-metadata`. This access is audited. System-created
+// defaults are always excluded.
 //
 // Each item carries two caller-relative fields that describe the authenticated
 // user's relationship to that agent:
@@ -117,8 +118,9 @@ func (r *FleetAgentService) List(ctx context.Context, query FleetAgentListParams
 // `access_level=read`. The alternate `audience=tenant` view returns only the
 // workspace-shared agents (those whose `permissions.visibility` is `tenant`). The
 // `audience=workspace_admin` view returns every agent in the workspace, including
-// private agents the caller can't otherwise see, and requires workspace admin.
-// System-created defaults are always excluded.
+// private agents the caller can't otherwise see. It requires `fleet-agents:read`
+// and `workspaces:resources:read-metadata`. This access is audited. System-created
+// defaults are always excluded.
 //
 // Each item carries two caller-relative fields that describe the authenticated
 // user's relationship to that agent:
@@ -1443,7 +1445,8 @@ type FleetAgentListParams struct {
 	ID param.Field[[]string] `query:"id"`
 	// Scope of agents to return. `user` (default) returns owned + directly-shared.
 	// `tenant` returns workspace-shared only. `workspace_admin` returns every agent in
-	// the workspace and requires workspace admin.
+	// the workspace and requires `workspaces:resources:read-metadata` in addition to
+	// `fleet-agents:read`.
 	Audience param.Field[FleetAgentListParamsAudience] `query:"audience"`
 	// Opaque pagination cursor returned by the previous list call.
 	Cursor param.Field[string] `query:"cursor"`
@@ -1474,7 +1477,8 @@ func (r FleetAgentListParams) URLQuery() (v url.Values) {
 
 // Scope of agents to return. `user` (default) returns owned + directly-shared.
 // `tenant` returns workspace-shared only. `workspace_admin` returns every agent in
-// the workspace and requires workspace admin.
+// the workspace and requires `workspaces:resources:read-metadata` in addition to
+// `fleet-agents:read`.
 type FleetAgentListParamsAudience string
 
 const (
