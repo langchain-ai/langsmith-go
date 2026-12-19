@@ -81,7 +81,11 @@ func (r *DatasetVersionService) ListV2(ctx context.Context, datasetID string, qu
 		err = errors.New("missing required dataset_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v2/datasets/%s/versions", datasetID)
+	pathParam0, err := requestconfig.PathParam("dataset_id", datasetID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v2/datasets/%s/versions", pathParam0)
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err

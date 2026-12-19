@@ -51,7 +51,11 @@ func (r *AnnotationQueueReviewerService) New(ctx context.Context, queueID string
 		err = errors.New("missing required queue_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("api/v1/platform/annotation-queues/%s/reviewers", queueID)
+	pathParam0, err := requestconfig.PathParam("queue_id", queueID)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("api/v1/platform/annotation-queues/%s/reviewers", pathParam0)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -114,7 +118,15 @@ func (r *AnnotationQueueReviewerService) Delete(ctx context.Context, queueID str
 		err = errors.New("missing required identity_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("api/v1/platform/annotation-queues/%s/reviewers/%s", queueID, identityID)
+	pathParam0, err := requestconfig.PathParam("queue_id", queueID)
+	if err != nil {
+		return err
+	}
+	pathParam1, err := requestconfig.PathParam("identity_id", identityID)
+	if err != nil {
+		return err
+	}
+	path := fmt.Sprintf("api/v1/platform/annotation-queues/%s/reviewers/%s", pathParam0, pathParam1)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
