@@ -41,7 +41,10 @@ func NewFleetAgentService(opts ...option.RequestOption) (r *FleetAgentService) {
 // Returns the specified agent: its metadata (name, description, permissions,
 // runtime, extras) plus the parsed file tree (system prompt, tools, subagents,
 // skills) at the latest commit. Pass `include=owner` to resolve `owner_id` into an
-// `owner` object, and/or `include=files` to also receive the raw file map.
+// `owner` object, and/or `include=files` to also receive the raw file map. For
+// agents shared from another workspace, the response is read-only and contains
+// only files stored directly in the home workspace's agent repository, not linked
+// files.
 //
 // Responses include `system_prompt` and `instructions` with the same value;
 // `instructions` is deprecated.
@@ -62,12 +65,14 @@ func (r *FleetAgentService) Get(ctx context.Context, agentID string, query Fleet
 
 // Returns the agents the authenticated user has access to. The default
 // `audience=user` view returns the agents the caller owns plus any agents that
-// have been directly shared with the caller via `permissions.shared_users`. The
-// alternate `audience=tenant` view returns only the workspace-shared agents (those
-// whose `permissions.visibility` is `tenant`). The `audience=workspace_admin` view
-// returns every agent in the workspace, including private agents the caller can't
-// otherwise see, and requires workspace admin. System-created defaults are always
-// excluded.
+// have been directly shared with the caller via `permissions.shared_users`. With
+// per-resource grants enabled, this view also includes available agents shared
+// from other workspaces in the same organization; these appear with
+// `access_level=read`. The alternate `audience=tenant` view returns only the
+// workspace-shared agents (those whose `permissions.visibility` is `tenant`). The
+// `audience=workspace_admin` view returns every agent in the workspace, including
+// private agents the caller can't otherwise see, and requires workspace admin.
+// System-created defaults are always excluded.
 //
 // Each item carries two caller-relative fields that describe the authenticated
 // user's relationship to that agent:
@@ -85,7 +90,8 @@ func (r *FleetAgentService) Get(ctx context.Context, agentID string, query Fleet
 // Known limit: a list returns at most 500 agents across all pages and scans at
 // most 5,000 agents in the workspace to find them. Agents past those limits are
 // not returned, even when the caller has access to them. Narrow the list with
-// `name` or `id`.
+// `name` or `id`. Cross-workspace discovery is best effort and checks at most
+// 5,000 shared agents for list details.
 func (r *FleetAgentService) List(ctx context.Context, query FleetAgentListParams, opts ...option.RequestOption) (res *pagination.ItemsCursorGetPagination[FleetAgentListResponse], err error) {
 	var raw *http.Response
 	opts = slices.Concat(r.Options, opts)
@@ -105,12 +111,14 @@ func (r *FleetAgentService) List(ctx context.Context, query FleetAgentListParams
 
 // Returns the agents the authenticated user has access to. The default
 // `audience=user` view returns the agents the caller owns plus any agents that
-// have been directly shared with the caller via `permissions.shared_users`. The
-// alternate `audience=tenant` view returns only the workspace-shared agents (those
-// whose `permissions.visibility` is `tenant`). The `audience=workspace_admin` view
-// returns every agent in the workspace, including private agents the caller can't
-// otherwise see, and requires workspace admin. System-created defaults are always
-// excluded.
+// have been directly shared with the caller via `permissions.shared_users`. With
+// per-resource grants enabled, this view also includes available agents shared
+// from other workspaces in the same organization; these appear with
+// `access_level=read`. The alternate `audience=tenant` view returns only the
+// workspace-shared agents (those whose `permissions.visibility` is `tenant`). The
+// `audience=workspace_admin` view returns every agent in the workspace, including
+// private agents the caller can't otherwise see, and requires workspace admin.
+// System-created defaults are always excluded.
 //
 // Each item carries two caller-relative fields that describe the authenticated
 // user's relationship to that agent:
@@ -128,7 +136,8 @@ func (r *FleetAgentService) List(ctx context.Context, query FleetAgentListParams
 // Known limit: a list returns at most 500 agents across all pages and scans at
 // most 5,000 agents in the workspace to find them. Agents past those limits are
 // not returned, even when the caller has access to them. Narrow the list with
-// `name` or `id`.
+// `name` or `id`. Cross-workspace discovery is best effort and checks at most
+// 5,000 shared agents for list details.
 func (r *FleetAgentService) ListAutoPaging(ctx context.Context, query FleetAgentListParams, opts ...option.RequestOption) *pagination.ItemsCursorGetPaginationAutoPager[FleetAgentListResponse] {
 	return pagination.NewItemsCursorGetPaginationAutoPager(r.List(ctx, query, opts...))
 }
