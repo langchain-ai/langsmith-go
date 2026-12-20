@@ -407,7 +407,7 @@ func TestChannelTeardownFindsAndDeletesAppsAndConnections(t *testing.T) {
 	const linearSecret = "11111111-1111-4111-8111-111111111111"
 	const linearApp = "22222222-2222-4222-8222-222222222222"
 	apps := `[{"id":"gh-app","provider":"github","slug":"mda/github-app/dep-1","app_metadata":{"html_url":"https://github.com/apps/acme"}},
-		{"id":"slack-app","provider":"slack","slug":"mda/slack-app/dep-1"}]`
+		{"id":"slack-app","provider":"slack","source":"manifest","slug":"mda/slack-app/dep-1"}]`
 	// An earlier mda's Linear channel: two workspace connections, no app.
 	connections := `{"items":[
 		{"connection_id":"` + linearApp + `","slug":"mda/linear-app/dep-1","kind":"oauth2"},
@@ -443,10 +443,14 @@ func TestChannelTeardownFindsAndDeletesAppsAndConnections(t *testing.T) {
 	}
 	var writes []string
 	for _, request := range stub.recorded()[before:] {
-		writes = append(writes, request.Method+" "+request.Path)
+		write := request.Method + " " + request.Path
+		if request.Query != "" {
+			write += "?" + request.Query
+		}
+		writes = append(writes, write)
 	}
 	want := []string{
-		"DELETE /v1/agent-auth/apps/gh-app", "DELETE /v1/agent-auth/apps/slack-app",
+		"DELETE /v1/agent-auth/apps/gh-app", "DELETE /v1/agent-auth/apps/slack-app?local=true",
 		"DELETE /v1/agent-auth/connections/" + linearSecret, "DELETE /v1/agent-auth/connections/" + linearApp,
 	}
 	if !reflect.DeepEqual(writes, want) {

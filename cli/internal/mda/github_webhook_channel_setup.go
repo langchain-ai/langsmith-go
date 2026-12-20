@@ -95,7 +95,7 @@ func (s *githubWebhookLiveSetup) releaseApp(appID string) error {
 	if !moved {
 		return fmt.Errorf("GitHub App %s stays connected to Agent Server %s. Use another App for this Agent Server.", appID, holder)
 	}
-	if _, err := s.agentAuth.DeleteAgentApp(s.ctx, app.ID); err != nil {
+	if _, err := s.agentAuth.DeleteAgentApp(s.ctx, app.ID, false); err != nil {
 		return fmt.Errorf("failed to release GitHub App %s from Agent Server %s: %w", appID, holder, err)
 	}
 	logInfo(s.term.Stderr, fmt.Sprintf("Released GitHub App %s from Agent Server %s.", appID, holder))

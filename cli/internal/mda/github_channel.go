@@ -864,7 +864,7 @@ func (s *githubServiceLiveSetup) storeApp(app githubExistingAppEnv) (AgentAuthAp
 }
 
 func (s *githubServiceLiveSetup) deleteApp(appID string) error {
-	if _, err := s.agentAuth.DeleteAgentApp(s.ctx, appID); err != nil {
+	if _, err := s.agentAuth.DeleteAgentApp(s.ctx, appID, false); err != nil {
 		return fmt.Errorf("failed to remove the GitHub App from Agent Auth: %w", err)
 	}
 	return nil

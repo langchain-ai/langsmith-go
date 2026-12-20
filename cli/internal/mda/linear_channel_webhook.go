@@ -905,7 +905,7 @@ func (s *linearWebhookLiveSetup) nextInstallStatus(sessionID string) (string, er
 }
 
 func (s *linearWebhookLiveSetup) deleteApp(appID string) error {
-	if _, err := s.agentAuth.DeleteAgentApp(s.ctx, appID); err != nil {
+	if _, err := s.agentAuth.DeleteAgentApp(s.ctx, appID, false); err != nil {
 		return fmt.Errorf("failed to delete the Agent Server's Linear app from Agent Auth: %w", err)
 	}
 	return nil

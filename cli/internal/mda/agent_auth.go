@@ -306,14 +306,17 @@ func (c *Client) CreateOAuthWorkspaceConnection(ctx context.Context, options Cre
 // CreateAgentOAuthAuthorizationSession starts OAuth for an agent-owned
 // credential.
 func (c *Client) CreateAgentOAuthAuthorizationSession(ctx context.Context, connectionID, ownerID string) (OAuthAuthorizationSession, error) {
-	base, err := c.PublicPlatformBase()
-	if err != nil {
-		return OAuthAuthorizationSession{}, err
-	}
-	payload := map[string]any{
+	return c.startAuthorizationSession(ctx, map[string]any{
 		"connection_id": connectionID,
 		"owner_type":    "agent",
 		"owner_id":      ownerID,
+	})
+}
+
+func (c *Client) startAuthorizationSession(ctx context.Context, payload any) (OAuthAuthorizationSession, error) {
+	base, err := c.PublicPlatformBase()
+	if err != nil {
+		return OAuthAuthorizationSession{}, err
 	}
 	value, err := c.Request(ctx, base, http.MethodPost, pathAgentAuthOAuthAuthorizationSessions, nil, payload)
 	if err != nil {

@@ -34,6 +34,80 @@ func TestAnAppIsCreatedWithTheBodyItsProviderBuilt(t *testing.T) {
 	}
 }
 
+func TestManagedSlackCallsSendTheBodyAgentAuthTakes(t *testing.T) {
+	const session = `{"id":"s-1","status":"completed"}`
+	for _, tc := range []struct {
+		name     string
+		response cannedResponse
+		call     func(*Client) error
+		wantPath string
+		wantBody string
+	}{
+		{
+			name:     "create",
+			response: cannedResponse{201, `{"app":{"id":"app-1","source":"manifest","status":"active"}}`},
+			call: func(c *Client) error {
+				app, err := c.CreateManagedSlackApp(context.Background(), "dep-1", "mda/slack-app/dep-1", orderedObjectOf("display_information", orderedObjectOf("name", "agent")))
+				if err == nil && app.ID != "app-1" {
+					t.Errorf("app = %+v", app)
+				}
+				return err
+			},
+			wantPath: "/v1/agent-auth/apps",
+			wantBody: `{"provider":"slack","source":"manifest","owner_id":"dep-1","slug":"mda/slack-app/dep-1","slack":{"manifest":{"display_information":{"name":"agent"}}}}`,
+		},
+		{
+			name:     "install without approval",
+			response: cannedResponse{201, session},
+			call: func(c *Client) error {
+				_, err := c.InstallManagedSlackApp(context.Background(), "app-1", "")
+				return err
+			},
+			wantPath: "/v1/agent-auth/oauth-authorization-sessions",
+			wantBody: `{"agent_auth_app_id":"app-1","slack":{"install":"managed"}}`,
+		},
+		{
+			name:     "install asking for approval",
+			response: cannedResponse{201, session},
+			call: func(c *Client) error {
+				_, err := c.InstallManagedSlackApp(context.Background(), "app-1", "why")
+				return err
+			},
+			wantPath: "/v1/agent-auth/oauth-authorization-sessions",
+			wantBody: `{"agent_auth_app_id":"app-1","slack":{"install":"managed","request_approval":true,"approval_request_reason":"why"}}`,
+		},
+		{
+			name:     "slack manager sign-in",
+			response: cannedResponse{201, `{"id":"s-1","status":"pending","verification_url":"https://ls.example/auth"}`},
+			call: func(c *Client) error {
+				_, err := c.StartSlackManagerSignIn(context.Background())
+				return err
+			},
+			wantPath: "/v1/agent-auth/oauth-authorization-sessions",
+			wantBody: `{"managed":"slack-manager"}`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stub := sequenceStub(t, tc.response)
+			if err := tc.call(stubClient(t, stub)); err != nil {
+				t.Fatal(err)
+			}
+			sent := stub.recorded()[0]
+			if sent.Method != "POST" || sent.Path != tc.wantPath || sent.Body != tc.wantBody {
+				t.Fatalf("sent %s %s %s", sent.Method, sent.Path, sent.Body)
+			}
+		})
+	}
+}
+
+func TestAgentAuthProblemTypesAreRecognized(t *testing.T) {
+	stub := sequenceStub(t, cannedResponse{409, `{"type":"https://langsmith.com/problems/agent-auth-manager-sign-in-required","title":"Sign in","detail":"sign in to Slack"}`})
+	_, err := stubClient(t, stub).CreateManagedSlackApp(context.Background(), "dep-1", "slug", orderedObjectOf())
+	if !isProblem(err, problemManagerSignInRequired) || isProblem(err, problemSlackApprovalRequired) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
 func TestCreatingAnAppNeverLeaksItsSecretsInErrors(t *testing.T) {
 	stub := sequenceStub(t, cannedResponse{422, `{"detail":"Slack rejected xoxb-secret and sign-secret"}`})
 	_, err := stubClient(t, stub).CreateAgentApp(context.Background(), testNewAgentApp("xoxb-secret", "sign-secret"))
@@ -143,14 +217,22 @@ func TestAppsAreListedByOwner(t *testing.T) {
 }
 
 func TestDeletingAGoneAppIsNotAnError(t *testing.T) {
-	stub := sequenceStub(t, cannedResponse{404, `{}`})
-	existed, err := stubClient(t, stub).DeleteAgentApp(context.Background(), "app-1")
-	if err != nil || existed {
-		t.Fatalf("existed = %v, err = %v", existed, err)
-	}
-	sent := stub.recorded()[0]
-	if sent.Method != "DELETE" || sent.Path != "/v1/agent-auth/apps/app-1" {
-		t.Fatalf("sent %s %s", sent.Method, sent.Path)
+	for _, tc := range []struct {
+		local     bool
+		wantQuery string
+	}{
+		{local: false, wantQuery: ""},
+		{local: true, wantQuery: "local=true"},
+	} {
+		stub := sequenceStub(t, cannedResponse{404, `{}`})
+		existed, err := stubClient(t, stub).DeleteAgentApp(context.Background(), "app-1", tc.local)
+		if err != nil || existed {
+			t.Fatalf("existed = %v, err = %v", existed, err)
+		}
+		sent := stub.recorded()[0]
+		if sent.Method != "DELETE" || sent.Path != "/v1/agent-auth/apps/app-1" || sent.Query != tc.wantQuery {
+			t.Fatalf("sent %s %s?%s", sent.Method, sent.Path, sent.Query)
+		}
 	}
 }
 

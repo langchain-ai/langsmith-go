@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 const (
@@ -303,10 +304,17 @@ func TestEnvCredentialsAreTrimmedAndNeverPrint(t *testing.T) {
 
 type fakeSlackSetup struct {
 	isInteractive  bool
+	isSelfHosted   bool
 	current        *AgentAuthApp
 	envCredentials *slackCredentials
-	source         *slackChannelAppSource
+	source         *slackAppSource
+	offeredManaged []bool
 	completeError  error
+	createErrors   []error
+	installErrors  []error
+	signInError    error
+	approve        bool
+	installedTeam  string
 	team           string
 	dir            string
 	calls          []string
@@ -314,7 +322,7 @@ type fakeSlackSetup struct {
 }
 
 func newFakeSlackSetup(t *testing.T, app *AgentAuthApp) *fakeSlackSetup {
-	source := slackChannelAppNew
+	source := slackAppSourceManifest
 	return &fakeSlackSetup{
 		isInteractive: true,
 		current:       app,
@@ -325,6 +333,8 @@ func newFakeSlackSetup(t *testing.T, app *AgentAuthApp) *fakeSlackSetup {
 }
 
 func (f *fakeSlackSetup) interactive() bool { return f.isInteractive }
+
+func (f *fakeSlackSetup) selfHosted() bool { return f.isSelfHosted }
 
 func (f *fakeSlackSetup) retryOrSkip(error) (bool, error) { return false, nil }
 
@@ -358,12 +368,64 @@ func (f *fakeSlackSetup) credentialsFromEnv() (*slackCredentials, error) {
 	return f.envCredentials, nil
 }
 
-func (f *fakeSlackSetup) chooseAppSource() (slackChannelAppSource, error) {
+func (f *fakeSlackSetup) chooseAppSource(managed bool) (slackAppSource, error) {
 	f.calls = append(f.calls, "choose")
+	f.offeredManaged = append(f.offeredManaged, managed)
 	if f.source == nil {
 		return 0, errors.New("no answer")
 	}
+	if *f.source == slackAppSourceManaged && !managed {
+		return 0, errors.New("the managed app was not offered")
+	}
 	return *f.source, nil
+}
+
+func popError(errs *[]error) error {
+	if len(*errs) == 0 {
+		return nil
+	}
+	err := (*errs)[0]
+	*errs = (*errs)[1:]
+	return err
+}
+
+func (f *fakeSlackSetup) createManagedApp(manifest any) (AgentAuthApp, error) {
+	f.calls = append(f.calls, "create_managed")
+	if _, ok := slackManifestAt(manifest, "settings", "event_subscriptions", "request_url"); ok {
+		return AgentAuthApp{}, errors.New("managed manifest carries a request URL")
+	}
+	if err := popError(&f.createErrors); err != nil {
+		return AgentAuthApp{}, err
+	}
+	return AgentAuthApp{ID: "app-2", Provider: "slack", Source: "manifest", Status: "active"}, nil
+}
+
+func (f *fakeSlackSetup) installManaged(appID string, requestApproval bool) error {
+	f.calls = append(f.calls, fmt.Sprintf("install_managed %s approval=%t", appID, requestApproval))
+	if err := popError(&f.installErrors); err != nil {
+		return err
+	}
+	f.team = f.installedTeam
+	return nil
+}
+
+func (f *fakeSlackSetup) signIn() error {
+	f.calls = append(f.calls, "sign_in")
+	return f.signInError
+}
+
+func (f *fakeSlackSetup) recreateStranded(appID, cleanup string) error {
+	f.calls = append(f.calls, "recreate "+appID)
+	f.shown = append(f.shown, "stranded: "+cleanup)
+	if !f.isInteractive {
+		return errors.New(cleanup)
+	}
+	return nil
+}
+
+func (f *fakeSlackSetup) confirmApprovalRequest() (bool, error) {
+	f.calls = append(f.calls, "confirm_approval")
+	return f.approve || !f.isInteractive, nil
 }
 
 func (f *fakeSlackSetup) showCreateSteps(steps, open string) error {
@@ -409,12 +471,233 @@ func (f *fakeSlackSetup) manifestDir() string { return f.dir }
 
 func (f *fakeSlackSetup) webhookURL() string { return slackTestWebhook }
 
+func agentAuthProblem(problemType string) error {
+	return &APIError{Status: 409, Detail: problemType, Type: problemType}
+}
+
+func managedSlackApp(status string, age time.Duration, stranded ...string) *AgentAuthApp {
+	app := &AgentAuthApp{ID: "app-1", Provider: "slack", Source: "manifest", Status: status, CreatedAt: time.Now().Add(-age).Format(time.RFC3339)}
+	for _, url := range stranded {
+		app.StrandedApps = append(app.StrandedApps, appMetadata{HTMLURL: url})
+	}
+	return app
+}
+
+func TestManagedSlackAppSetup(t *testing.T) {
+	managed := slackAppSourceManaged
+	signIn := agentAuthProblem(problemManagerSignInRequired)
+	required := agentAuthProblem(problemSlackApprovalRequired)
+	pending := agentAuthProblem(problemSlackApprovalPending)
+	denied := agentAuthProblem(problemSlackApprovalDenied)
+	for _, tc := range []struct {
+		name          string
+		current       *AgentAuthApp
+		unattended    bool
+		selfHosted    bool
+		approve       bool
+		createErrors  []error
+		installErrors []error
+		wantCalls     []string
+		wantErr       string
+		wantOffered   []bool
+	}{
+		{
+			name:        "a new app is created and installed by LangSmith",
+			wantCalls:   []string{"choose", "create_managed", "install_managed app-2 approval=false", "subscribe app-2 T9"},
+			wantOffered: []bool{true},
+		},
+		{
+			name:        "self-hosted LangSmith is not offered the managed app",
+			selfHosted:  true,
+			wantCalls:   []string{"choose"},
+			wantErr:     "the managed app was not offered",
+			wantOffered: []bool{false},
+		},
+		{
+			name:         "sign-in comes before creating",
+			createErrors: []error{signIn},
+			wantCalls:    []string{"choose", "create_managed", "sign_in", "create_managed", "install_managed app-2 approval=false", "subscribe app-2 T9"},
+			wantOffered:  []bool{true},
+		},
+		{
+			name:          "sign-in comes before installing",
+			installErrors: []error{signIn},
+			wantCalls:     []string{"choose", "create_managed", "install_managed app-2 approval=false", "sign_in", "install_managed app-2 approval=false", "subscribe app-2 T9"},
+			wantOffered:   []bool{true},
+		},
+		{
+			name:          "approval is requested once the user agrees",
+			approve:       true,
+			installErrors: []error{required, pending},
+			wantCalls:     []string{"choose", "create_managed", "install_managed app-2 approval=false", "confirm_approval", "install_managed app-2 approval=true"},
+			wantErr:       "Asked your Slack admins to approve the Slack app. Run `mda deploy` again once one does. " + slackAutoApprovalTip,
+			wantOffered:   []bool{true},
+		},
+		{
+			name:          "declining approval stops setup",
+			installErrors: []error{required},
+			wantCalls:     []string{"choose", "create_managed", "install_managed app-2 approval=false", "confirm_approval"},
+			wantErr:       "Slack app not installed: your Slack workspace needs an admin to approve it.",
+			wantOffered:   []bool{true},
+		},
+		{
+			name:          "a workspace without approval requests says so",
+			approve:       true,
+			installErrors: []error{required, required},
+			wantCalls:     []string{"choose", "create_managed", "install_managed app-2 approval=false", "confirm_approval", "install_managed app-2 approval=true"},
+			wantErr:       "Your Slack workspace takes no approval requests.",
+			wantOffered:   []bool{true},
+		},
+		{
+			name:          "a pending approval waits for the admins",
+			current:       managedSlackApp("active", time.Hour),
+			installErrors: []error{pending},
+			wantCalls:     []string{"install_managed app-1 approval=false"},
+			wantErr:       "Your Slack admins haven't approved the Slack app yet.",
+		},
+		{
+			name:          "a denied app says to ask an admin",
+			current:       managedSlackApp("active", time.Hour),
+			installErrors: []error{denied},
+			wantCalls:     []string{"install_managed app-1 approval=false"},
+			wantErr:       "Slack refused the app: an admin denied it",
+		},
+		{
+			name:       "an app LangSmith created is installed without a terminal",
+			current:    managedSlackApp("active", time.Hour),
+			unattended: true,
+			wantCalls:  []string{"install_managed app-1 approval=false", "subscribe app-1 T9"},
+		},
+		{
+			name:          "unattended runs request approval without asking",
+			current:       managedSlackApp("active", time.Hour),
+			unattended:    true,
+			installErrors: []error{required, pending},
+			wantCalls:     []string{"install_managed app-1 approval=false", "confirm_approval", "install_managed app-1 approval=true"},
+			wantErr:       "Asked your Slack admins",
+		},
+		{
+			name:      "an old-style app is never installed by LangSmith",
+			current:   testSlackApp("active"),
+			wantCalls: nil,
+			wantErr:   "Install the app to your workspace in Slack",
+		},
+		{
+			name:        "a pending app of the user's own is not offered the managed path",
+			current:     testSlackApp("pending"),
+			wantCalls:   []string{"choose"},
+			wantErr:     "the managed app was not offered",
+			wantOffered: []bool{false},
+		},
+		{
+			name:    "an app Agent Auth is still creating stops setup",
+			current: managedSlackApp("pending", 30*time.Second),
+			wantErr: "Agent Auth is still creating the Slack app; run `mda deploy` again shortly.",
+		},
+		{
+			name:    "an app Agent Auth is deleting stops setup",
+			current: managedSlackApp("deleting", time.Hour),
+			wantErr: "Agent Auth is still deleting the Slack app",
+		},
+		{
+			name:      "an unfinished app is deleted and created again",
+			current:   managedSlackApp("pending", time.Hour, "https://api.slack.com/apps/A1"),
+			wantCalls: []string{"recreate app-1", "create_managed", "install_managed app-2 approval=false", "subscribe app-2 T9"},
+		},
+		{
+			name:       "an unfinished app without a terminal shows where to clean up",
+			current:    managedSlackApp("pending", time.Hour, "https://api.slack.com/apps/A1"),
+			unattended: true,
+			wantCalls:  []string{"recreate app-1"},
+			wantErr:    "Delete it at https://api.slack.com/apps/A1 if it's there.",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env := newFakeSlackSetup(t, tc.current)
+			env.source = &managed
+			env.team = ""
+			env.installedTeam = "T9"
+			env.isInteractive = !tc.unattended
+			env.isSelfHosted = tc.selfHosted
+			env.approve = tc.approve
+			env.createErrors = tc.createErrors
+			env.installErrors = tc.installErrors
+			err := setUpSlackApp(env, testSlackChannel(t), tc.current)
+			if tc.wantErr == "" && err != nil {
+				t.Fatalf("err = %v", err)
+			}
+			if tc.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tc.wantErr)) {
+				t.Fatalf("err = %v, want %q", err, tc.wantErr)
+			}
+			if !reflect.DeepEqual(env.calls, tc.wantCalls) {
+				t.Fatalf("calls = %q, want %q", env.calls, tc.wantCalls)
+			}
+			if !reflect.DeepEqual(env.offeredManaged, tc.wantOffered) {
+				t.Fatalf("offered managed = %v, want %v", env.offeredManaged, tc.wantOffered)
+			}
+		})
+	}
+}
+
+func TestPreflightWithoutATerminalStopsOnAnAppLangSmithIsNotDoneWith(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		app     *AgentAuthApp
+		want    string
+		wantNil bool
+	}{
+		{name: "no app", app: nil, wantNil: true},
+		{name: "still creating", app: managedSlackApp("pending", 30*time.Second), want: "still creating"},
+		{name: "unfinished", app: managedSlackApp("pending", time.Hour), want: "Delete it at https://api.slack.com/apps if it's there. Then run `mda deploy` in a terminal"},
+		{name: "created, not installed", app: managedSlackApp("active", time.Hour), wantNil: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			problem, ok := slackUnattendedAppProblem(tc.app, time.Now())
+			if tc.wantNil != !ok || !strings.Contains(problem, tc.want) {
+				t.Fatalf("problem = %q, ok = %t", problem, ok)
+			}
+		})
+	}
+}
+
+func TestTheManagedChoiceIsOfferedOnlyForANewApp(t *testing.T) {
+	sources := func(options []slackAppOption) []slackAppSource {
+		var got []slackAppSource
+		for _, option := range options {
+			got = append(got, option.source)
+		}
+		return got
+	}
+	withManaged := slackChannelAppOptions(true)
+	if got := sources(withManaged); !reflect.DeepEqual(got, []slackAppSource{slackAppSourceManaged, slackAppSourceManifest, slackAppSourceExisting}) {
+		t.Fatalf("sources = %v", got)
+	}
+	if withManaged[0].label != "Let LangSmith create and manage a new Slack app" {
+		t.Fatalf("label = %q", withManaged[0].label)
+	}
+	if got := sources(slackChannelAppOptions(false)); !reflect.DeepEqual(got, []slackAppSource{slackAppSourceManifest, slackAppSourceExisting}) {
+		t.Fatalf("sources = %v", got)
+	}
+}
+
+func TestTheManagedManifestLeavesTheRequestURLsToAgentAuth(t *testing.T) {
+	manifest := slackManagedAppManifest("agent")
+	for _, setting := range []string{"event_subscriptions", "interactivity"} {
+		if _, ok := slackManifestAt(manifest, "settings", setting, "request_url"); ok {
+			t.Errorf("%s keeps its request_url", setting)
+		}
+	}
+	if got, _ := slackManifestAt(manifest, "settings", "interactivity", "is_enabled"); got != true {
+		t.Fatalf("interactivity.is_enabled = %v", got)
+	}
+}
+
 func TestANewAppIsCreatedPendingThenCompletedVerifiedAndSubscribed(t *testing.T) {
 	env := newFakeSlackSetup(t, nil)
 	if err := runSlackSetup(env, testSlackChannel(t)); err != nil {
 		t.Fatal(err)
 	}
-	wantCalls := []string{"create_pending", "choose", "ask", "complete app-1 xoxb-secret", "verified", "subscribe app-1 T123"}
+	wantCalls := []string{"choose", "create_pending", "ask", "complete app-1 xoxb-secret", "verified", "subscribe app-1 T123"}
 	if !reflect.DeepEqual(env.calls, wantCalls) {
 		t.Fatalf("calls = %v", env.calls)
 	}
@@ -550,6 +833,26 @@ func TestUpdateStepsAskForCredentialsOnlyWhenDeployAsks(t *testing.T) {
 	}
 	if steps := slackUpdateSteps("f.json", true); !strings.Contains(steps, "reinstall it.\n  4. Copy its Bot User OAuth Token") {
 		t.Fatalf("steps = %s", steps)
+	}
+}
+
+func TestTheSlackTeardownNoteLinksTheAppWhenSlackNamedIt(t *testing.T) {
+	for _, tc := range []struct {
+		appID string
+		want  string
+	}{
+		{appID: "A0123ABC", want: "delete it at https://api.slack.com/apps/A0123ABC."},
+		{appID: "", want: "delete it at https://api.slack.com/apps."},
+		{appID: "A1/../x", want: "delete it at https://api.slack.com/apps."},
+	} {
+		stub := sequenceStub(t, cannedResponse{200, `[{"id":"app-1","provider":"slack","source":"manifest","slug":"mda/slack-app/dep-1","app_id":"` + tc.appID + `"}]`})
+		found, err := findSlackTeardown(context.Background(), stubClient(t, stub), slackTestDeployment)
+		if err != nil || found == nil {
+			t.Fatalf("found = %+v, err = %v", found, err)
+		}
+		if !strings.HasSuffix(found.notes[0].message, tc.want) {
+			t.Errorf("app_id %q: note = %q", tc.appID, found.notes[0].message)
+		}
 	}
 }
 

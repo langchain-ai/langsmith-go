@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 )
 
 // AgentAuthApp is an Agent Auth app, as the CLI needs it.
@@ -34,11 +35,28 @@ type AgentAuthApp struct {
 	// OAuthProviderID is the OAuth provider that mints a GitHub App's
 	// installation tokens.
 	OAuthProviderID string `json:"oauth_provider_id"`
+	CreatedAt       string `json:"created_at"`
 }
 
 // IsPending reports whether the provider's app doesn't exist yet, or its
 // credentials aren't stored.
 func (a AgentAuthApp) IsPending() bool { return a.Status == "pending" }
+
+func (a AgentAuthApp) age(now time.Time) (time.Duration, bool) {
+	created, err := time.Parse(time.RFC3339, a.CreatedAt)
+	if err != nil {
+		return 0, false
+	}
+	return max(now.Sub(created), 0), true
+}
+
+func (a AgentAuthApp) inProgress() (string, bool) {
+	switch a.Status {
+	case "creating", "deleting":
+		return a.Status, true
+	}
+	return "", false
+}
 
 // storedManifest is what the CLI reads back from an app's manifest.
 type storedManifest struct {
@@ -328,13 +346,61 @@ func (c *Client) AgentAppsIfSupported(ctx context.Context, ownerID string) (apps
 
 // DeleteAgentApp deletes an app with everything Agent Auth stored for it,
 // reporting false when it was already gone.
-func (c *Client) DeleteAgentApp(ctx context.Context, appID string) (bool, error) {
+func (c *Client) DeleteAgentApp(ctx context.Context, appID string, local bool) (bool, error) {
 	base, err := c.PublicPlatformBase()
 	if err != nil {
 		return false, err
 	}
-	_, found, err := c.RequestOptional(ctx, base, http.MethodDelete, pathAgentAuthApp(appID), nil, nil)
+	var params []Param
+	if local {
+		params = []Param{{Key: "local", Value: "true"}}
+	}
+	_, found, err := c.RequestOptional(ctx, base, http.MethodDelete, pathAgentAuthApp(appID), params, nil)
 	return found, err
+}
+
+const (
+	problemManagerSignInRequired = "agent-auth-manager-sign-in-required"
+	problemSlackApprovalRequired = "slack-app-approval-required"
+	problemSlackApprovalPending  = "slack-app-approval-pending"
+	problemSlackApprovalDenied   = "slack-app-approval-denied"
+)
+
+func isProblem(err error, problemType string) bool {
+	var api *APIError
+	return errors.As(err, &api) && api.Type == problemType
+}
+
+func (c *Client) CreateManagedSlackApp(ctx context.Context, ownerID, slug string, manifest any) (AgentAuthApp, error) {
+	base, err := c.PublicPlatformBase()
+	if err != nil {
+		return AgentAuthApp{}, err
+	}
+	payload := orderedObjectOf(
+		"provider", slackAppProvider,
+		"source", "manifest",
+		"owner_id", ownerID,
+		"slug", slug,
+		"slack", orderedObjectOf("manifest", manifest),
+	)
+	value, err := c.Request(ctx, base, http.MethodPost, pathAgentAuthApps, nil, payload)
+	if err != nil {
+		return AgentAuthApp{}, err
+	}
+	return decodeAgentApp(value, slackAppDisplayName)
+}
+
+func (c *Client) InstallManagedSlackApp(ctx context.Context, appID, approvalReason string) (OAuthAuthorizationSession, error) {
+	slack := orderedObjectOf("install", "managed")
+	if approvalReason != "" {
+		slack.Set("request_approval", true)
+		slack.Set("approval_request_reason", approvalReason)
+	}
+	return c.startAuthorizationSession(ctx, orderedObjectOf("agent_auth_app_id", appID, "slack", slack))
+}
+
+func (c *Client) StartSlackManagerSignIn(ctx context.Context) (OAuthAuthorizationSession, error) {
+	return c.startAuthorizationSession(ctx, orderedObjectOf("managed", "slack-manager"))
 }
 
 // decodeAgentApp reads the `app` Agent Auth answers with.

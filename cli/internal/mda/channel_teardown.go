@@ -9,7 +9,9 @@ package mda
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
 )
@@ -68,7 +70,8 @@ type teardownNote struct{ title, message string }
 type ChannelTeardown struct {
 	// apps are Agent Auth apps. Deleting an app removes its connection,
 	// credentials and webhook secret.
-	apps []teardownItem
+	apps      []teardownItem
+	localApps []string
 	// connections are Agent Auth connections, in deletion order.
 	connections []teardownItem
 	// notes are what only the user can remove.
@@ -147,6 +150,7 @@ func findChannelTeardown(ctx context.Context, c *Client, env Env, deploymentID s
 			all = found
 		default:
 			all.apps = append(all.apps, found.apps...)
+			all.localApps = append(all.localApps, found.localApps...)
 			all.connections = append(all.connections, found.connections...)
 			all.notes = append(all.notes, found.notes...)
 		}
@@ -163,7 +167,7 @@ func tearDownChannels(ctx context.Context, c *Client, env Env, teardown *Channel
 	}
 	deleted := 0
 	for _, app := range teardown.apps {
-		existed, err := agentAuth.DeleteAgentApp(ctx, app.id)
+		existed, err := agentAuth.DeleteAgentApp(ctx, app.id, slices.Contains(teardown.localApps, app.id))
 		if err != nil {
 			return deleted, err
 		}
@@ -289,11 +293,20 @@ func findSlackTeardown(ctx context.Context, agentAuth *Client, deploymentID stri
 	if err != nil || app == nil {
 		return nil, err
 	}
+	var localApps []string
+	if app.Source == "manifest" {
+		localApps = []string{app.ID}
+	}
+	page := slackAppsURL
+	if app.AppID != "" && !strings.ContainsFunc(app.AppID, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		page = slackAppsURL + "/" + app.AppID
+	}
 	return &ChannelTeardown{
-		apps: []teardownItem{{app.ID, app.Slug}},
+		apps:      []teardownItem{{app.ID, app.Slug}},
+		localApps: localApps,
 		notes: []teardownNote{{
 			"Delete the Slack app in Slack",
-			"Agent Auth no longer keeps the agent's Slack app, but Slack still has it. If nothing else uses it, delete it at https://api.slack.com/apps.",
+			"Agent Auth no longer keeps the agent's Slack app, but Slack still has it. If nothing else uses it, delete it at " + page + ".",
 		}},
 	}, nil
 }

@@ -25,6 +25,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -186,6 +187,17 @@ func slackExistingAppUpdate(ingress string) *OrderedObject {
 	)
 }
 
+func slackManagedAppManifest(appName string) *OrderedObject {
+	manifest := slackNewAppManifest(appName, "")
+	settings, _ := manifest.object("settings")
+	for _, setting := range []string{"event_subscriptions", "interactivity"} {
+		if object, ok := settings.object(setting); ok {
+			object.SwapRemove("request_url")
+		}
+	}
+	return manifest
+}
+
 // slackManifestLink is Slack's link that creates an app from manifest.
 func slackManifestLink(manifest any) (string, error) {
 	serialized, err := serdeJSONCompact(manifest)
@@ -293,19 +305,6 @@ func (slackCredentials) Format(state fmt.State, _ rune) {
 	fmt.Fprint(state, "SlackCredentials { .. }")
 }
 
-// slackChannelAppSource is where the Slack app comes from when the
-// deployment's app is pending.
-type slackChannelAppSource int
-
-const (
-	// slackChannelAppNew is one the user creates from the manifest deploy
-	// writes.
-	slackChannelAppNew slackChannelAppSource = iota
-	// slackChannelAppExisting is one the user has, pointed at the Channel
-	// Service.
-	slackChannelAppExisting
-)
-
 // slackCredentialsEnv is the bot token and signing secret from the CLI-only
 // env vars: both, or neither (nil).
 func slackCredentialsEnv(env Env) (*slackCredentials, error) {
@@ -392,7 +391,13 @@ type slackSetupEnv interface {
 	// credentialsFromEnv is the app's credentials from the CLI-only env vars,
 	// or nil.
 	credentialsFromEnv() (*slackCredentials, error)
-	chooseAppSource() (slackChannelAppSource, error)
+	selfHosted() bool
+	chooseAppSource(managed bool) (slackAppSource, error)
+	createManagedApp(manifest any) (AgentAuthApp, error)
+	installManaged(appID string, requestApproval bool) error
+	signIn() error
+	recreateStranded(appID, cleanup string) error
+	confirmApprovalRequest() (bool, error)
 	// showCreateSteps shows the steps that create the app, and opens open in
 	// the browser.
 	showCreateSteps(steps, open string) error
@@ -442,10 +447,9 @@ func (s *slackChannel) preflight(ctx context.Context, target *preflightTarget) e
 	if err != nil {
 		return err
 	}
-	if credentials != nil || target.interactive {
+	if target.interactive {
 		return nil
 	}
-	// An app with its credentials stored only needs its subscription.
 	if target.deploymentID != "" {
 		agentAuth, err := agentAuth(target.client, target.env)
 		if err != nil {
@@ -455,9 +459,15 @@ func (s *slackChannel) preflight(ctx context.Context, target *preflightTarget) e
 		if err != nil {
 			return fmt.Errorf("failed to check the Slack app before deploying: %w", err)
 		}
+		if problem, ok := slackUnattendedAppProblem(app, time.Now()); ok {
+			return userInput("%s", problem)
+		}
 		if app != nil && !app.IsPending() {
 			return nil
 		}
+	}
+	if credentials != nil {
+		return nil
 	}
 	return userInput("%s", slackChannelUnattendedMessage())
 }
@@ -479,6 +489,7 @@ func (s *slackChannel) setUp(ctx context.Context, target *setupTarget) error {
 		webhook:      webhook,
 		manifests:    filepath.Join(target.projectRoot, ".mda", "slack"),
 		isTerminal:   isInteractive(target.term),
+		isSelfHosted: target.client.IsSelfHosted(),
 		env:          target.env,
 	}, s)
 }
@@ -535,24 +546,24 @@ func runSlackSetup(env slackSetupEnv, channel *slackChannel) error {
 // setUpSlackApp creates the app if there is none, completes it if it is
 // pending, then subscribes its installation. Each step is skipped once done.
 func setUpSlackApp(env slackSetupEnv, channel *slackChannel, current *AgentAuthApp) error {
-	var app AgentAuthApp
-	if current != nil {
-		app = *current
-	} else {
-		created, err := env.createPendingApp()
-		if err != nil {
-			return err
-		}
-		app = created
-	}
-	if app.IsPending() {
-		if err := installSlackApp(env, channel, app.ID); err != nil {
-			return err
-		}
+	app, err := slackAppToInstall(env, channel, current)
+	if err != nil {
+		return err
 	}
 	externalID, ok, err := env.installation(app.ID)
 	if err != nil {
 		return err
+	}
+	if !ok && app.Source == "manifest" {
+		if err := installManagedSlackApp(env, app.ID); err != nil {
+			return err
+		}
+		if externalID, ok, err = env.installation(app.ID); err != nil {
+			return err
+		}
+		if !ok {
+			return errors.New("Slack installed the app in no workspace")
+		}
 	}
 	if !ok {
 		return errors.New("Agent Auth has this Agent Server's Slack app but no Slack workspace it is installed in. Install the app to your workspace in Slack, then run `mda deploy` again.")
@@ -560,30 +571,174 @@ func setUpSlackApp(env slackSetupEnv, channel *slackChannel, current *AgentAuthA
 	return env.subscribe(app.ID, externalID)
 }
 
-// installSlackApp has the user create or update the Slack app, then completes
-// the pending app with its credentials.
-func installSlackApp(env slackSetupEnv, channel *slackChannel, appID string) error {
+func slackAppToInstall(env slackSetupEnv, channel *slackChannel, current *AgentAuthApp) (AgentAuthApp, error) {
+	now := time.Now()
+	switch {
+	case current == nil:
+		source, credentials, err := chooseSlackChannelAppSource(env, true)
+		if err != nil {
+			return AgentAuthApp{}, err
+		}
+		if source == slackAppSourceManaged {
+			return createManagedSlackApp(env, channel)
+		}
+		app, err := env.createPendingApp()
+		if err != nil {
+			return AgentAuthApp{}, err
+		}
+		return app, installSlackApp(env, channel, app.ID, source, credentials)
+	case slackAppBusy(*current, now) != "":
+		return AgentAuthApp{}, errors.New(slackBusyMessage(*current, now))
+	case slackAppStranded(*current, now):
+		if err := env.recreateStranded(current.ID, slackStrandedCleanup(*current)); err != nil {
+			return AgentAuthApp{}, err
+		}
+		return createManagedSlackApp(env, channel)
+	case current.IsPending():
+		source, credentials, err := chooseSlackChannelAppSource(env, false)
+		if err != nil {
+			return AgentAuthApp{}, err
+		}
+		return *current, installSlackApp(env, channel, current.ID, source, credentials)
+	}
+	return *current, nil
+}
+
+const slackManagedCreateWindow = 2 * time.Minute
+
+func slackAppReserved(app AgentAuthApp, now time.Time) bool {
+	if !app.IsPending() || app.Source != "manifest" || len(app.StrandedApps) > 0 {
+		return false
+	}
+	age, ok := app.age(now)
+	return ok && age < slackManagedCreateWindow
+}
+
+func slackAppStranded(app AgentAuthApp, now time.Time) bool {
+	return app.IsPending() && app.Source == "manifest" && !slackAppReserved(app, now)
+}
+
+func slackAppBusy(app AgentAuthApp, now time.Time) string {
+	if slackAppReserved(app, now) {
+		return "creating"
+	}
+	work, _ := app.inProgress()
+	return work
+}
+
+func slackBusyMessage(app AgentAuthApp, now time.Time) string {
+	return fmt.Sprintf("Agent Auth is still %s the Slack app; run `mda deploy` again shortly.", slackAppBusy(app, now))
+}
+
+func slackUnattendedAppProblem(app *AgentAuthApp, now time.Time) (string, bool) {
+	switch {
+	case app == nil:
+		return "", false
+	case slackAppBusy(*app, now) != "":
+		return slackBusyMessage(*app, now), true
+	case slackAppStranded(*app, now):
+		return slackStrandedCleanup(*app) + " Then run `mda deploy` in a terminal to create it again.", true
+	}
+	return "", false
+}
+
+func slackStrandedCleanup(app AgentAuthApp) string {
+	var pages []string
+	for _, stranded := range app.StrandedApps {
+		if strings.HasPrefix(stranded.HTMLURL, "https://") {
+			pages = append(pages, stranded.HTMLURL)
+		}
+	}
+	where := slackAppsURL
+	if len(pages) > 0 {
+		where = strings.Join(pages, ", ")
+	}
+	return fmt.Sprintf("LangSmith couldn't finish creating the Slack app, and Slack may have kept a copy. Delete it at %s if it's there.", where)
+}
+
+func chooseSlackChannelAppSource(env slackSetupEnv, managed bool) (slackAppSource, *slackCredentials, error) {
+	credentials, err := env.credentialsFromEnv()
+	switch {
+	case err != nil:
+		return 0, nil, err
+	case credentials != nil:
+		return slackAppSourceExisting, credentials, nil
+	case !env.interactive():
+		return 0, nil, errors.New(slackChannelUnattendedMessage())
+	}
+	source, err := env.chooseAppSource(managed && !env.selfHosted())
+	return source, nil, err
+}
+
+func slackChannelAppOptions(managed bool) []slackAppOption {
+	return slackAppOptions(!managed, nil)
+}
+
+func createManagedSlackApp(env slackSetupEnv, channel *slackChannel) (AgentAuthApp, error) {
+	manifest := slackManagedAppManifest(channel.appName)
+	app, err := env.createManagedApp(manifest)
+	if isProblem(err, problemManagerSignInRequired) {
+		if err := env.signIn(); err != nil {
+			return AgentAuthApp{}, err
+		}
+		app, err = env.createManagedApp(manifest)
+	}
+	if err != nil {
+		return AgentAuthApp{}, fmt.Errorf("failed to have Agent Auth create the Slack app: %w", err)
+	}
+	return app, nil
+}
+
+const (
+	slackAutoApprovalTip = "An admin who approves the LangSmith Slack app with \"Allow this app to install managed agent apps\" approves later agents' apps too."
+	slackApprovalReason  = "A LangSmith agent deployed with mda needs this app to read and reply in Slack."
+)
+
+func installManagedSlackApp(env slackSetupEnv, appID string) error {
+	err := env.installManaged(appID, false)
+	if isProblem(err, problemManagerSignInRequired) {
+		if err := env.signIn(); err != nil {
+			return err
+		}
+		err = env.installManaged(appID, false)
+	}
+	if isProblem(err, problemSlackApprovalRequired) {
+		request, confirmErr := env.confirmApprovalRequest()
+		if confirmErr != nil {
+			return confirmErr
+		}
+		if !request {
+			return userInput("Slack app not installed: your Slack workspace needs an admin to approve it. Run `mda deploy` again to ask for approval.")
+		}
+		err = env.installManaged(appID, true)
+		switch {
+		case isProblem(err, problemSlackApprovalPending):
+			return userInput("Asked your Slack admins to approve the Slack app. Run `mda deploy` again once one does. %s", slackAutoApprovalTip)
+		case isProblem(err, problemSlackApprovalRequired):
+			return userInput("Your Slack workspace takes no approval requests. Ask a Slack admin to approve the Slack app in Slack, then run `mda deploy` again.")
+		}
+	}
+	switch {
+	case err == nil:
+		return nil
+	case isProblem(err, problemSlackApprovalPending):
+		return userInput("Your Slack admins haven't approved the Slack app yet. Run `mda deploy` again once one does. %s", slackAutoApprovalTip)
+	case isProblem(err, problemSlackApprovalDenied):
+		return userInput("Slack refused the app: an admin denied it, or your Slack workspace takes no approval requests. Ask a Slack admin to approve it in Slack, then run `mda deploy` again.")
+	}
+	return fmt.Errorf("failed to have Agent Auth install the Slack app: %w", err)
+}
+
+func installSlackApp(env slackSetupEnv, channel *slackChannel, appID string, source slackAppSource, envCredentials *slackCredentials) error {
 	ingress, err := env.ingressURL(appID)
 	if err != nil {
 		return err
 	}
-	envCredentials, err := env.credentialsFromEnv()
-	if err != nil {
-		return err
-	}
-	source := slackChannelAppExisting
-	switch {
-	case envCredentials != nil:
-	case env.interactive():
-		if source, err = env.chooseAppSource(); err != nil {
-			return err
-		}
-	default:
-		return errors.New(slackChannelUnattendedMessage())
-	}
 	ask := envCredentials == nil
 	switch source {
-	case slackChannelAppNew:
+	case slackAppSourceManaged:
+		return errors.New("a pending Slack app takes its credentials from you")
+	case slackAppSourceManifest:
 		manifest := slackNewAppManifest(channel.appName, ingress)
 		file, err := writeSlackManifest(env.manifestDir(), slackNewAppManifestFile, manifest)
 		if err != nil {
@@ -596,7 +751,7 @@ func installSlackApp(env slackSetupEnv, channel *slackChannel, appID string) err
 		if err := env.showCreateSteps(slackCreateSteps(link, file), link); err != nil {
 			return err
 		}
-	case slackChannelAppExisting:
+	case slackAppSourceExisting:
 		manifest := slackExistingAppUpdate(ingress)
 		file, err := writeSlackManifest(env.manifestDir(), slackExistingAppUpdateFile, manifest)
 		if err != nil {
@@ -696,10 +851,13 @@ type slackLiveSetup struct {
 	webhook      string
 	manifests    string
 	isTerminal   bool
+	isSelfHosted bool
 	env          Env
 }
 
 func (s *slackLiveSetup) interactive() bool { return s.isTerminal }
+
+func (s *slackLiveSetup) selfHosted() bool { return s.isSelfHosted }
 
 func (s *slackLiveSetup) retryOrSkip(err error) (bool, error) {
 	return askRetryOrSkip(s.term, "Slack app setup", "Slack", err)
@@ -747,15 +905,87 @@ func (s *slackLiveSetup) credentialsFromEnv() (*slackCredentials, error) {
 	return credentials, nil
 }
 
-func (s *slackLiveSetup) chooseAppSource() (slackChannelAppSource, error) {
-	choice, err := s.term.selectOne("This agent's Slack channel needs a Slack app", []selectOption{
-		{label: "Create a new Slack app", hint: "recommended: deploy opens Slack's create page, filled in"},
-		{label: "Use a Slack app you already have", hint: "enter its bot token and signing secret"},
-	})
+func (s *slackLiveSetup) chooseAppSource(managed bool) (slackAppSource, error) {
+	options := slackChannelAppOptions(managed)
+	offered := make([]selectOption, 0, len(options))
+	for _, option := range options {
+		offered = append(offered, selectOption{label: option.label, hint: option.hint})
+	}
+	choice, err := s.term.selectOne("This agent's Slack channel needs a Slack app", offered)
 	if err != nil {
 		return 0, fmt.Errorf("failed to choose a Slack app: %w", err)
 	}
-	return []slackChannelAppSource{slackChannelAppNew, slackChannelAppExisting}[choice], nil
+	return options[choice].source, nil
+}
+
+func (s *slackLiveSetup) createManagedApp(manifest any) (AgentAuthApp, error) {
+	return s.agentAuth.CreateManagedSlackApp(s.ctx, s.deploymentID, slackAppSlugs.connection(s.deploymentID), manifest)
+}
+
+func (s *slackLiveSetup) installManaged(appID string, requestApproval bool) error {
+	reason := ""
+	if requestApproval {
+		reason = slackApprovalReason
+	}
+	_, err := s.agentAuth.InstallManagedSlackApp(s.ctx, appID, reason)
+	return err
+}
+
+var slackSignInMessages = oauthWaitMessages{
+	failed:     "The Slack sign-in failed; run `mda deploy` again.",
+	expired:    "The Slack sign-in expired; run `mda deploy` again.",
+	unexpected: "The Slack sign-in ended",
+}
+
+func (s *slackLiveSetup) signIn() error {
+	if !s.isTerminal {
+		return userInput("Sign in to Slack for LangSmith first: run `mda deploy` in a terminal.")
+	}
+	session, err := s.agentAuth.StartSlackManagerSignIn(s.ctx)
+	if err != nil {
+		return fmt.Errorf("failed to start the Slack sign-in: %w", err)
+	}
+	if session.Status != "completed" {
+		logStepText(s.term.Stderr, "Sign in to Slack so LangSmith can create and install the app:\n"+session.VerificationURL)
+		s.term.openBrowser(session.VerificationURL)
+	}
+	return pollOAuthSession(session.Status, func() (string, error) {
+		interrupt := InstallInterrupt(s.ctx)
+		defer interrupt.Stop()
+		next, err := waitForOAuthSession(s.ctx, s.agentAuth, session.ID, interrupt)
+		return next.Status, err
+	}, slackSignInMessages)
+}
+
+func (s *slackLiveSetup) recreateStranded(appID, cleanup string) error {
+	if !s.isTerminal {
+		return userInput("%s Then run `mda deploy` in a terminal to create it again.", cleanup)
+	}
+	if err := showWarning(s.term, cleanup); err != nil {
+		return err
+	}
+	recreate, err := s.term.confirmWithDefault("Delete the unfinished Slack app from LangSmith and create it again?", true)
+	if err != nil {
+		return fmt.Errorf("failed to confirm creating the Slack app again: %w", err)
+	}
+	if !recreate {
+		return errors.New("the Slack app is still unfinished; run `mda deploy` again to create it")
+	}
+	if _, err := s.agentAuth.DeleteAgentApp(s.ctx, appID, false); err != nil {
+		return fmt.Errorf("failed to delete the unfinished Slack app from Agent Auth: %w", err)
+	}
+	return nil
+}
+
+func (s *slackLiveSetup) confirmApprovalRequest() (bool, error) {
+	if !s.isTerminal {
+		return true, nil
+	}
+	request, err := s.term.confirmWithDefault("Your Slack workspace needs an admin to approve the Slack app. Ask your Slack admins to approve it?", true)
+	if err != nil {
+		return false, fmt.Errorf("failed to confirm the approval request: %w", err)
+	}
+	return request, nil
 }
 
 func (s *slackLiveSetup) showCreateSteps(steps, open string) error {
