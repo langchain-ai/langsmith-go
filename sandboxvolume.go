@@ -200,7 +200,11 @@ func (r volumeResponseJSON) RawJSON() string {
 }
 
 type VolumeResponseAttachment struct {
-	MountPath   string                       `json:"mount_path"`
+	MountPath string `json:"mount_path"`
+	// ReadOnly reports whether the volume is mounted read-only. Deprecated:
+	// multi-sandbox access is moving to volume-level access_mode.
+	//
+	// Deprecated: deprecated
 	ReadOnly    bool                         `json:"read_only"`
 	SandboxID   string                       `json:"sandbox_id"`
 	SandboxName string                       `json:"sandbox_name"`

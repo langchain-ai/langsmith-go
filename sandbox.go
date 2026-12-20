@@ -5320,7 +5320,11 @@ type SandboxResponseStartupCommandArray []string
 func (r SandboxResponseStartupCommandArray) ImplementsSandboxResponseStartupCommandUnion() {}
 
 type SandboxResponseVolume struct {
-	MountPath  string                    `json:"mount_path"`
+	MountPath string `json:"mount_path"`
+	// ReadOnly reports whether the volume is mounted read-only. Deprecated:
+	// multi-sandbox access is moving to volume-level access_mode.
+	//
+	// Deprecated: deprecated
 	ReadOnly   bool                      `json:"read_only"`
 	VolumeID   string                    `json:"volume_id"`
 	VolumeName string                    `json:"volume_name"`

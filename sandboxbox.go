@@ -618,6 +618,9 @@ type SandboxBoxNewParamsVolume struct {
 	// Volume is the volume's ID or name.
 	Volume param.Field[string] `json:"volume" api:"required"`
 	// ReadOnly mounts the volume read-only; many sandboxes may do so at once.
+	// Deprecated: multi-sandbox access is moving to volume-level access_mode.
+	//
+	// Deprecated: deprecated
 	ReadOnly param.Field[bool] `json:"read_only"`
 }
 

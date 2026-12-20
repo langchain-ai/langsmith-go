@@ -323,6 +323,7 @@ func sandboxCreateParams(name string, in *sandboxCreateInput) (langsmith.Sandbox
 				MountPath: langsmith.F(v.MountPath),
 			}
 			if v.ReadOnly {
+				//nolint:staticcheck // SA1019: CLI keeps accepting :ro volume mounts for backward compatibility.
 				p.ReadOnly = langsmith.F(true)
 			}
 			attach = append(attach, p)
