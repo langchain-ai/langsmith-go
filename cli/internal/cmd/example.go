@@ -177,8 +177,9 @@ example that keeps the run as its source. --from-run is repeatable;
 --from-run - reads run IDs from stdin, one per line. --skip-duplicates skips runs whose inputs already
 match an example in the dataset (or an earlier run in the same call). For
 chat and LLM datasets the server converts each run to the dataset's format.
-Pass --project or --project-id to read the runs through the v2 runs API,
-which deployments without v1 run reads require.
+Without --project or --project-id, each run's project is looked up among the
+workspace's recently active projects; pass one to skip the lookup, or when the
+run is older than the lookup reaches.
 
 Examples:
   langsmith examples create --dataset my-dataset --inputs '{"question": "What is LangSmith?"}'
@@ -224,9 +225,11 @@ Examples:
 						return err
 					}
 				}
-				if sessionID == "" {
-					// The warning is advisory: when /info fails, skip it and still
-					// try the v1 read.
+				if sessionID == "" && !canLookUpRunProjects(ctx, c) {
+					// Self-hosted deployments with the v2 runs API but no v2
+					// project list still read runs through v1 here. The warning
+					// is advisory: when /info fails, skip it and still try the
+					// v1 read.
 					if useV2, err := c.UseV2API(ctx); err == nil && useV2 {
 						warnFromRunWithoutProject(cmd.ErrOrStderr(), GetFormat() == "json")
 					}
@@ -278,8 +281,8 @@ Examples:
 	cmd.Flags().StringVar(&split, "split", "", "Assign to a split (train, test, validation)")
 	cmd.Flags().StringArrayVar(&fromRuns, "from-run", nil, "Run ID to copy into a new example (repeatable; - reads IDs from stdin, one per line)")
 	cmd.Flags().BoolVar(&skipDuplicates, "skip-duplicates", false, "With --from-run, skip runs whose inputs already match an example in the dataset")
-	cmd.Flags().StringVar(&project, "project", "", "With --from-run, name of the project the runs belong to; reads them through the v2 runs API")
-	cmd.Flags().StringVar(&projectID, "project-id", "", "With --from-run, UUID of the project the runs belong to; reads them through the v2 runs API")
+	cmd.Flags().StringVar(&project, "project", "", "With --from-run, name of the project the runs belong to (skips looking it up)")
+	cmd.Flags().StringVar(&projectID, "project-id", "", "With --from-run, UUID of the project the runs belong to (skips looking it up)")
 	cmd.MarkFlagsMutuallyExclusive("project", "project-id")
 	_ = cmd.MarkFlagRequired("dataset")
 

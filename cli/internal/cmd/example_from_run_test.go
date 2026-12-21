@@ -9,7 +9,9 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 const (
@@ -42,13 +44,41 @@ type fromRunServer struct {
 	// converted maps a source run ID to the inputs /examples/validate/bulk
 	// returns for it.
 	converted map[string]any
+	// lookups holds each POST /api/v2/runs/query body, sent to find runs'
+	// projects when no project is given.
+	lookups []map[string]any
+	// listForbidden answers the project list with 403, as for a role without
+	// projects:read.
+	listForbidden bool
+	// v1Reads counts GET /api/v1/runs/{run_id} requests.
+	v1Reads atomic.Int32
 }
 
 func (f *fromRunServer) handler(t *testing.T) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		path := r.URL.Path
+		if r.Method == http.MethodGet && strings.HasPrefix(path, "/api/v1/runs/") {
+			f.v1Reads.Add(1)
+		}
 		switch {
+		case r.Method == http.MethodGet && path == "/api/v2/sessions" && f.listForbidden:
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"detail":"Forbidden"}`))
+		case r.Method == http.MethodGet && path == "/api/v2/sessions":
+			recent := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)
+			_ = json.NewEncoder(w).Encode(map[string]any{"items": []map[string]any{{"id": fromRunSession, "last_run_start_time": recent}}})
+		case r.Method == http.MethodPost && path == "/api/v2/runs/query":
+			var body map[string]any
+			decodeBody(t, r.Body, &body)
+			f.lookups = append(f.lookups, body)
+			items := []map[string]any{}
+			for _, id := range body["ids"].([]any) {
+				if run, ok := f.runs[id.(string)]; ok && slices.Contains(body["project_ids"].([]any), run["session_id"]) {
+					items = append(items, map[string]any{"id": id, "project_id": run["session_id"]})
+				}
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"items": items})
 		case r.Method == http.MethodGet && path == "/api/v1/datasets/"+fromRunDatasetID:
 			ds := map[string]any{"id": fromRunDatasetID, "name": "regressions"}
 			if f.dataType != "" {
@@ -262,16 +292,18 @@ func TestExampleCreateFromRuns_SingleRunUsesCreateEndpoint(t *testing.T) {
 	}
 }
 
-// Without a project, --from-run reads runs through the v1 single-run read,
-// which LangSmith Cloud browns out from Jan 11 and removes on Feb 15, 2027. Deployments with the v2 API
-// get a deprecation warning on stderr; older self-hosted ones, where v1 is the
-// only read, do not.
+// Without a project, deployments that list projects through /v2/sessions look
+// up each run's project and read it from v2, so they never touch the v1
+// single-run read and get no warning. Self-hosted deployments with the v2 runs
+// API but no v2 project list still read through v1, which they lose in v0.19,
+// and are warned; older ones, where v1 is the only read, are not.
 func TestExampleCreateFromRuns_WarnsWithoutProjectOnV2(t *testing.T) {
 	for _, tc := range []struct {
 		version  string
 		wantWarn bool
 	}{
-		{"dev", true},
+		{"dev", false},
+		{"0.18.0", true},
 		{"0.15.0", false},
 	} {
 		t.Run(tc.version, func(t *testing.T) {
@@ -438,7 +470,9 @@ func TestExampleCreateFromRuns_ReadsRunsFromV2WithProject(t *testing.T) {
 		t.Errorf("use_source_run_attachments = %s, want the run's attachment", got)
 	}
 
-	// Without a project there is no v2 read to fall back to.
+	// Without a project, a deployment that can't look one up has no v2 read
+	// to fall back to.
+	withDeploymentVersion(t, "0.18.0")
 	srv = &fromRunServer{v1Disabled: true, runs: srv.runs}
 	_, err := runFromRunCreate(t, srv, "", map[string][]string{
 		"dataset":  {fromRunDatasetID},
@@ -449,7 +483,80 @@ func TestExampleCreateFromRuns_ReadsRunsFromV2WithProject(t *testing.T) {
 	}
 }
 
+// Without a project, runs are found in the workspace's projects and read from
+// v2, so v1 brownouts and its removal don't affect --from-run.
+func TestExampleCreateFromRuns_LooksUpProjectsWithoutV1(t *testing.T) {
+	srv := &fromRunServer{v1Gone: true, runs: map[string]map[string]any{
+		runA: fakeRun(runA, map[string]any{"q": "a"}, nil),
+		runB: fakeRun(runB, map[string]any{"q": "b"}, nil),
+	}}
+	if _, err := runFromRunCreate(t, srv, "", map[string][]string{
+		"dataset":  {fromRunDatasetID},
+		"from-run": {runA, strings.ToUpper(runB), "{" + runA + "}"},
+	}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if n := srv.v1Reads.Load(); n != 0 {
+		t.Errorf("made %d v1 run reads, want none", n)
+	}
+	if len(srv.lookups) != 1 {
+		t.Fatalf("want one runs lookup, got %d", len(srv.lookups))
+	}
+	if ids, _ := json.Marshal(srv.lookups[0]["ids"]); string(ids) != `["`+runA+`","`+runB+`"]` {
+		t.Errorf("lookup ids = %s, want each run once", ids)
+	}
+	if len(srv.bulk) != 1 || len(srv.bulk[0]) != 3 {
+		t.Fatalf("want one bulk create of 3 examples, got %v", srv.bulk)
+	}
+	if srv.bulk[0][0]["source_session_id"] != fromRunSession {
+		t.Errorf("create body = %v, want the looked-up project", srv.bulk[0][0])
+	}
+
+	srv = &fromRunServer{runs: srv.runs}
+	_, err := runFromRunCreate(t, srv, "", map[string][]string{
+		"dataset":  {fromRunDatasetID},
+		"from-run": {runA, runC},
+	})
+	if err == nil || !strings.Contains(err.Error(), "run "+runC+" not found") || !strings.Contains(err.Error(), "pass --project or --project-id") {
+		t.Fatalf("error = %v, want one naming %s and suggesting --project", err, runC)
+	}
+
+	srv = &fromRunServer{listForbidden: true, runs: srv.runs}
+	_, err = runFromRunCreate(t, srv, "", map[string][]string{
+		"dataset":  {fromRunDatasetID},
+		"from-run": {runA},
+	})
+	if err == nil || !strings.Contains(err.Error(), "pass --project-id") {
+		t.Fatalf("error = %v, want a hint to pass --project-id when projects can't be listed", err)
+	}
+}
+
+// A UUIDv7 run ID carries its start time, so the lookup reaches back to just
+// before the earliest run when that is older than the default 7 days.
+func TestRunLookupStart(t *testing.T) {
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	v7 := func(t time.Time) string {
+		h := fmt.Sprintf("%012x70008000000000000000", t.UnixMilli())
+		return h[:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
+	}
+	oldest := now.Add(-30 * 24 * time.Hour)
+	older, newer := v7(oldest), v7(now.Add(-time.Hour))
+	if got, want := runLookupStart([]string{newer, older}, now), oldest.Add(-traceLookupActivityLag); !got.Equal(want) {
+		t.Errorf("v7 IDs: start = %v, want %v", got, want)
+	}
+	if got, want := runLookupStart([]string{newer, runA}, now), now.Add(-7*24*time.Hour); !got.Equal(want) {
+		t.Errorf("with a v4 ID: start = %v, want %v", got, want)
+	}
+	// A recent time never narrows the search below the default 7 days.
+	if got, want := runLookupStart([]string{newer}, now), now.Add(-7*24*time.Hour); !got.Equal(want) {
+		t.Errorf("recent v7 ID: start = %v, want %v", got, want)
+	}
+}
+
+// Deployments that can't look up a run's project read it through v1; a 410
+// brownout there points at --project.
 func TestExampleCreateFromRuns_BrownoutHintsAtTheProject(t *testing.T) {
+	withDeploymentVersion(t, "0.18.0")
 	srv := &fromRunServer{v1Gone: true, runs: map[string]map[string]any{runA: fakeRun(runA, map[string]any{"q": "hi"}, nil)}}
 	_, err := runFromRunCreate(t, srv, "", map[string][]string{
 		"dataset":  {fromRunDatasetID},
@@ -472,6 +579,8 @@ func TestExampleCreateFromRuns_ChatDatasetConvertsOnlyModelRuns(t *testing.T) {
 		"attachment.document.pdf": map[string]any{"s3_url": "s3://bucket/document.pdf"},
 		"inputs":                  map[string]any{"s3_url": "s3://bucket/inputs"},
 	}
+	// The same attachment as the v2 read returns it.
+	formatted["attachments"] = map[string]any{"document.pdf": "https://example.com/document.pdf"}
 	srv := &fromRunServer{
 		dataType: "chat",
 		runs: map[string]map[string]any{

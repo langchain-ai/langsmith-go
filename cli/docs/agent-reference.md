@@ -445,11 +445,11 @@ Usage: `langsmith examples create [flags]`
 | `--outputs string` | JSON string of output fields |
 | `--from-run stringArray` | Run ID to copy into a new example (repeatable; - reads IDs from stdin, one per line) |
 | `--skip-duplicates` | With --from-run, skip runs whose inputs already match an example in the dataset |
-| `--project-id string` | With --from-run, UUID of the project the runs belong to; reads them through the v2 runs API |
+| `--project-id string` | With --from-run, UUID of the project the runs belong to (skips looking it up) |
 | `--metadata string` | JSON string of metadata |
 | `--split string` | Assign to a split (train, test, validation) |
 
-`--from-run` copies a run's inputs, outputs and attachments into a new example linked to that run; repeat it, or pass `--from-run -` to read run IDs from stdin, one per line (for example piped from `runs list --error --format json --jq '.[].run_id'`). It can't be combined with `--inputs` or `--outputs`. `--skip-duplicates` skips runs whose inputs already match an example in the dataset; the JSON output lists `example_ids` and `skipped_run_ids`. For chat and LLM datasets the server converts each run to the dataset's format. Pass `--project`/`--project-id` to read the runs through the v2 API, which deployments without v1 run reads require.
+`--from-run` copies a run's inputs, outputs and attachments into a new example linked to that run; repeat it, or pass `--from-run -` to read run IDs from stdin, one per line (for example piped from `runs list --error --format json --jq '.[].run_id'`). It can't be combined with `--inputs` or `--outputs`. `--skip-duplicates` skips runs whose inputs already match an example in the dataset; the JSON output lists `example_ids` and `skipped_run_ids`. For chat and LLM datasets the server converts each run to the dataset's format. Without `--project`/`--project-id`, each run's project is looked up among the workspace's recently active projects; pass one to skip the lookup or for runs older than it reaches.
 
 ```bash
 langsmith examples create --dataset my-dataset --inputs '{"question":"What is LangSmith?"}' --outputs '{"answer":"An observability and evaluation platform"}'

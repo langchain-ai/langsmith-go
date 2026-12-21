@@ -335,17 +335,9 @@ const traceLookupMaxPages = 10
 const traceLookupActivityLag = time.Hour
 
 // traceProjectID returns the project (session) ID of traceID, searching the
-// current workspace; "" when no root run of traceID started at or after start.
-//
-// Every v2 runs and trace endpoint needs a project. Where the deployment lists
-// projects through /v2/sessions, the lookup searches, page by page:
-//  1. tracing projects, most recently active first, until their last run
-//     started more than traceLookupActivityLag before start;
-//  2. projects and experiments with no recorded activity yet (new projects,
-//     and experiments, which have none), newest first, until one was created
-//     more than traceLookupActivityLag before start.
-//
-// Older self-hosted deployments use the v1 runs query instead.
+// current workspace (see searchWorkspaceProjects); "" when no root run of
+// traceID started at or after start. Older self-hosted deployments use the v1
+// runs query instead.
 func traceProjectID(ctx context.Context, c *client.Client, traceID string, start time.Time) (string, error) {
 	ok, err := c.SupportsSessionsListV2(ctx)
 	if err != nil {
@@ -355,6 +347,36 @@ func traceProjectID(ctx context.Context, c *client.Client, traceID string, start
 		return traceProjectIDV1(ctx, c, traceID, start)
 	}
 
+	var id string
+	capped, err := searchWorkspaceProjects(ctx, c, "trace "+traceID, start, func(projectIDs []string) (bool, error) {
+		var err error
+		id, err = traceRootProjectID(ctx, c, traceID, projectIDs, start)
+		return id != "", err
+	})
+	if err != nil || id != "" {
+		return id, err
+	}
+	if capped {
+		return "", fmt.Errorf("trace %s not found in the %d most recently active projects; pass --project or --project-id",
+			traceID, traceLookupMaxPages*traceLookupPageSize)
+	}
+	return "", nil
+}
+
+// searchWorkspaceProjects calls find with batches of the current workspace's
+// projects that may hold runs started at or after start, until find reports
+// done. Every v2 runs and trace endpoint needs a project, so this is how a run
+// or trace is found without one. It needs the /v2/sessions list, and searches,
+// page by page:
+//  1. tracing projects, most recently active first, until their last run
+//     started more than traceLookupActivityLag before start;
+//  2. projects and experiments with no recorded activity yet (new projects,
+//     and experiments, which have none), newest first, until one was created
+//     more than traceLookupActivityLag before start.
+//
+// capped reports that a pass stopped at traceLookupMaxPages with projects
+// left. what names the target in errors, e.g. "trace <id>".
+func searchWorkspaceProjects(ctx context.Context, c *client.Client, what string, start time.Time, find func(projectIDs []string) (done bool, err error)) (capped bool, err error) {
 	cutoff := start.Add(-traceLookupActivityLag)
 	searched := map[string]bool{}
 	active := langsmith.SessionListV2Params{
@@ -364,14 +386,14 @@ func traceProjectID(ctx context.Context, c *client.Client, traceID string, start
 		}),
 		SortBy: langsmith.F(langsmith.SessionListV2ParamsSortByLastRunStartTime),
 	}
-	id, activeCapped, err := traceSearchProjects(ctx, c, traceID, start, active, searched, func(s langsmith.Session) (search, done bool) {
+	found, activeCapped, err := searchProjectPages(ctx, c, what, active, searched, find, func(s langsmith.Session) (search, done bool) {
 		if !s.LastRunStartTime.IsZero() && s.LastRunStartTime.Before(cutoff) {
 			return false, true
 		}
 		return true, false
 	})
-	if err != nil || id != "" {
-		return id, err
+	if err != nil || found {
+		return false, err
 	}
 	unrecorded := langsmith.SessionListV2Params{
 		Type: langsmith.F([]langsmith.SessionListV2ParamsType{
@@ -381,41 +403,38 @@ func traceProjectID(ctx context.Context, c *client.Client, traceID string, start
 		}),
 		SortBy: langsmith.F(langsmith.SessionListV2ParamsSortByStartTime),
 	}
-	id, newCapped, err := traceSearchProjects(ctx, c, traceID, start, unrecorded, searched, func(s langsmith.Session) (search, done bool) {
+	found, newCapped, err := searchProjectPages(ctx, c, what, unrecorded, searched, find, func(s langsmith.Session) (search, done bool) {
 		if s.StartTime.Before(cutoff) {
 			return false, true
 		}
 		return s.LastRunStartTime.IsZero(), false
 	})
-	if err != nil || id != "" {
-		return id, err
+	if err != nil || found {
+		return false, err
 	}
-	if activeCapped || newCapped {
-		return "", fmt.Errorf("trace %s not found in the %d most recently active projects; pass --project or --project-id",
-			traceID, traceLookupMaxPages*traceLookupPageSize)
-	}
-	return "", nil
+	return activeCapped || newCapped, nil
 }
 
-// traceSearchProjects pages through the projects params lists, newest first,
-// and searches each page's projects that pick selects and searched doesn't
-// hold yet. It stops at the first project pick marks done. capped reports that
-// it stopped at traceLookupMaxPages with more projects left.
-func traceSearchProjects(
+// searchProjectPages pages through the projects params lists, newest first,
+// and passes find each page's projects that pick selects and searched doesn't
+// hold yet. It stops when find reports done (found is then true) or at the
+// first project pick marks done. capped reports that it stopped at
+// traceLookupMaxPages with more projects left.
+func searchProjectPages(
 	ctx context.Context,
 	c *client.Client,
-	traceID string,
-	start time.Time,
+	what string,
 	params langsmith.SessionListV2Params,
 	searched map[string]bool,
+	find func(projectIDs []string) (done bool, err error),
 	pick func(langsmith.Session) (search, done bool),
-) (projectID string, capped bool, err error) {
+) (found, capped bool, err error) {
 	params.SortOrder = langsmith.F(langsmith.SessionListV2ParamsSortOrderDesc)
 	params.PageSize = langsmith.F(int64(traceLookupPageSize))
 	for page := 0; page < traceLookupMaxPages; page++ {
 		resp, err := c.SDK.Sessions.ListV2(ctx, params)
 		if err != nil {
-			return "", false, fmt.Errorf("looking up trace %s in the workspace: listing projects: %w", traceID, err)
+			return false, false, fmt.Errorf("looking up %s in the workspace: listing projects: %w", what, err)
 		}
 		var ids []string
 		done := false
@@ -431,17 +450,17 @@ func traceSearchProjects(
 			}
 		}
 		if len(ids) > 0 {
-			sessionID, err := traceRootProjectID(ctx, c, traceID, ids, start)
-			if err != nil || sessionID != "" {
-				return sessionID, false, err
+			found, err := find(ids)
+			if err != nil || found {
+				return found, false, err
 			}
 		}
 		if done || resp.NextCursor == "" {
-			return "", false, nil
+			return false, false, nil
 		}
 		params.Cursor = langsmith.F(resp.NextCursor)
 	}
-	return "", true, nil
+	return false, true, nil
 }
 
 // traceRootProjectID returns the project of traceID's root run among

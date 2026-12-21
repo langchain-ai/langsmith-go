@@ -51,10 +51,14 @@ func collectRunIDs(values []string, stdin io.Reader) ([]string, error) {
 			return nil, fmt.Errorf("reading run IDs from stdin: %w", err)
 		}
 	}
-	for _, id := range ids {
-		if _, err := uuid.Parse(id); err != nil {
+	// IDs are kept in canonical lowercase form, the form the API returns, so
+	// uppercase, braced or urn:uuid: input matches the runs it finds.
+	for i, id := range ids {
+		u, err := uuid.Parse(id)
+		if err != nil {
 			return nil, fmt.Errorf("invalid run ID %q for --from-run: must be a UUID", id)
 		}
+		ids[i] = u.String()
 	}
 	if len(ids) == 0 {
 		return nil, fmt.Errorf("--from-run got no run IDs")
@@ -139,24 +143,18 @@ func attachmentNames[V any](m map[string]V, onlyPrefixed bool) []string {
 	return names
 }
 
-// v1RunsRemovalDate is when LangSmith Cloud removes the v1 run reads
-// (GET /api/v1/runs/{run_id} and POST /api/v1/runs/query); self-hosted
-// deployments lose them in v0.19.
-const v1RunsRemovalDate = "2027-02-15"
-
 // warnFromRunWithoutProject warns that reading source runs without a project
-// uses the v1 single-run read, which is going away. The v2 read needs the
-// run's project.
+// uses the v1 single-run read, which self-hosted deployments lose in v0.19.
+// Only deployments that can't look up a run's project (before 0.18.23) take
+// that path.
 func warnFromRunWithoutProject(w io.Writer, asJSON bool) {
 	warning := deprecationWarning{
-		Deprecated:        true,
-		Kind:              "behavior",
-		Name:              "examples create --from-run without a project",
-		ServerRemovalDate: v1RunsRemovalDate,
-		Replacement:       "--project",
-		Message: "reading runs for --from-run without --project or --project-id uses GET /api/v1/runs/{run_id}, " +
-			"which LangSmith Cloud starts failing some calls to on Jan 11, 2027 and removes on Feb 15, 2027 (self-hosted in v0.19). " +
-			"Pass --project or --project-id now.",
+		Deprecated:  true,
+		Kind:        "behavior",
+		Name:        "examples create --from-run without a project",
+		Replacement: "--project",
+		Message: "reading runs for --from-run without --project or --project-id on this deployment uses GET /api/v1/runs/{run_id}, " +
+			"which self-hosted LangSmith removes in v0.19. Pass --project or --project-id.",
 	}
 	if asJSON {
 		b, _ := json.Marshal(warning)
@@ -217,6 +215,122 @@ func fetchSourceRun(ctx context.Context, c *client.Client, runID, sessionID stri
 		outputs:     rawField(run.JSON.Outputs.Raw()),
 		attachments: attachmentNames(run.S3URLs, true),
 	}, nil
+}
+
+// canLookUpRunProjects reports whether runs given without a project can be
+// read through the v2 API: the deployment has the v2 runs API and lists
+// projects through /v2/sessions. Older self-hosted deployments, and a failed
+// /info lookup, keep the v1 single-run read.
+func canLookUpRunProjects(ctx context.Context, c *client.Client) bool {
+	if useV2, err := c.UseV2API(ctx); err != nil || !useV2 {
+		return false
+	}
+	ok, err := c.SupportsSessionsListV2(ctx)
+	return err == nil && ok
+}
+
+// lookUpRunProjects maps each of runIDs to its project, searching the
+// workspace's projects as `traces get` does for a trace (see
+// searchWorkspaceProjects). It fails naming the first run it can't find.
+func lookUpRunProjects(ctx context.Context, c *client.Client, runIDs []string) (map[string]string, error) {
+	start := runLookupStart(runIDs, time.Now().UTC())
+	unique := slices.Compact(slices.Sorted(slices.Values(runIDs)))
+	projects := map[string]string{}
+	capped, err := searchWorkspaceProjects(ctx, c, "runs", start, func(projectIDs []string) (bool, error) {
+		var missing []string
+		for _, id := range unique {
+			if projects[id] == "" {
+				missing = append(missing, id)
+			}
+		}
+		for batch := range slices.Chunk(missing, maxV2PageSize) {
+			if err := findRunProjects(ctx, c, batch, projectIDs, start, projects); err != nil {
+				return false, fmt.Errorf("looking up runs in the workspace: %w", err)
+			}
+		}
+		return len(projects) == len(unique), nil
+	})
+	if isHTTPStatus(err, http.StatusForbidden) {
+		return nil, fmt.Errorf("%w\nhint: finding a run's project lists the workspace's projects, which your role can't do; pass --project-id with the project the runs belong to", err)
+	}
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range runIDs {
+		if projects[id] != "" {
+			continue
+		}
+		if capped {
+			return nil, fmt.Errorf("run %s not found in the %d most recently active projects; pass --project or --project-id",
+				id, traceLookupMaxPages*traceLookupPageSize)
+		}
+		return nil, fmt.Errorf("run %s not found in the current workspace among runs started since %s; pass --project or --project-id",
+			id, start.Format(time.RFC3339))
+	}
+	return projects, nil
+}
+
+// findRunProjects records in projects the project of each of runIDs that
+// started at or after start in one of projectIDs. The runs query rejects the
+// whole request when the caller can't read runs in any one project, so a
+// rejected batch is split in half and projects whose runs can't be read are
+// skipped.
+func findRunProjects(ctx context.Context, c *client.Client, runIDs, projectIDs []string, start time.Time, projects map[string]string) error {
+	params := langsmith.RunQueryV2Params{
+		ProjectIDs:   langsmith.F(projectIDs),
+		IDs:          langsmith.F(runIDs),
+		MinStartTime: langsmith.F(start),
+		PageSize:     langsmith.F(int64(len(runIDs))),
+		Selects:      langsmith.F([]langsmith.RunSelectField{langsmith.RunSelectFieldID, langsmith.RunSelectFieldProjectID}),
+	}
+	page, err := c.SDK.Runs.QueryV2(client.ExpectForbidden(ctx), params)
+	if shorter, ok := shortenV2Start(err, start, time.Time{}); ok {
+		start = shorter
+		params.MinStartTime = langsmith.F(start)
+		page, err = c.SDK.Runs.QueryV2(client.ExpectForbidden(ctx), params)
+	}
+	if isHTTPStatus(err, http.StatusForbidden) {
+		if len(projectIDs) == 1 {
+			return nil
+		}
+		mid := len(projectIDs) / 2
+		if err := findRunProjects(ctx, c, runIDs, projectIDs[:mid], start, projects); err != nil {
+			return err
+		}
+		return findRunProjects(ctx, c, runIDs, projectIDs[mid:], start, projects)
+	}
+	if err != nil {
+		return err
+	}
+	for _, run := range page.Items {
+		projects[run.ID] = run.ProjectID
+	}
+	return nil
+}
+
+// runLookupStart is how far back lookUpRunProjects searches: at least the 7
+// days `traces get` searches by default, and further back when every ID is a
+// UUIDv7 whose time is older. Tracers set a UUIDv7 run ID's time to the run's
+// start, so the search then starts traceLookupActivityLag before the earliest
+// of them. The time only widens the search: a replica's ID can carry a time
+// later than the run's start.
+func runLookupStart(runIDs []string, now time.Time) time.Time {
+	start := now.Add(-7 * 24 * time.Hour)
+	var earliest time.Time
+	for _, id := range runIDs {
+		u, err := uuid.Parse(id)
+		if err != nil || u.Version() != 7 {
+			return start
+		}
+		sec, nsec := u.Time().UnixTime()
+		if t := time.Unix(sec, nsec).UTC(); earliest.IsZero() || t.Before(earliest) {
+			earliest = t
+		}
+	}
+	if hinted := earliest.Add(-traceLookupActivityLag); hinted.Before(start) {
+		return hinted
+	}
+	return start
 }
 
 // needsConversion reports whether a run's inputs are a traced model call that
@@ -358,8 +472,8 @@ const sourceRunFetchConcurrency = 8
 // order of runIDs. After a read fails no new reads start, and the error
 // returned is that of the earliest failing run ID, so it doesn't depend on
 // scheduling.
-func fetchSourceRuns(ctx context.Context, c *client.Client, runIDs []string, sessionID string) ([]sourceRun, error) {
-	if sessionID != "" {
+func fetchSourceRuns(ctx context.Context, c *client.Client, runIDs []string, sessionFor func(runID string) string) ([]sourceRun, error) {
+	if slices.ContainsFunc(runIDs, func(id string) bool { return sessionFor(id) != "" }) {
 		// Resolve the deployment version once here: the client caches it
 		// without locking, so the concurrent reads below only read the cache.
 		if _, err := c.UseV2API(ctx); err != nil {
@@ -383,7 +497,7 @@ func fetchSourceRuns(ctx context.Context, c *client.Client, runIDs []string, ses
 		go func() {
 			defer wg.Done()
 			defer func() { <-sem }()
-			run, err := fetchSourceRun(ctx, c, runID, sessionID)
+			run, err := fetchSourceRun(ctx, c, runID, sessionFor(runID))
 			if err != nil {
 				errs[i] = fmt.Errorf("fetching run %s: %w", runID, err)
 				failed.Store(true)
@@ -404,13 +518,22 @@ func fetchSourceRuns(ctx context.Context, c *client.Client, runIDs []string, ses
 // createExamplesFromRuns fetches each run, then creates one example per run in
 // the dataset. All runs are fetched before anything is created, so a missing
 // run leaves the dataset unchanged. sessionID, when set, is the project the
-// runs belong to.
+// runs belong to; otherwise each run's project is looked up in the workspace
+// where the deployment supports it (see lookUpRunProjects).
 func createExamplesFromRuns(ctx context.Context, c *client.Client, datasetName string, runIDs []string, sessionID string, metadata map[string]any, split string, skipDuplicates bool) error {
 	ds, err := resolveDataset(ctx, c, datasetName)
 	if err != nil {
 		return err
 	}
-	runs, err := fetchSourceRuns(ctx, c, runIDs, sessionID)
+	sessionFor := func(string) string { return sessionID }
+	if sessionID == "" && canLookUpRunProjects(ctx, c) {
+		projects, err := lookUpRunProjects(ctx, c, runIDs)
+		if err != nil {
+			return err
+		}
+		sessionFor = func(runID string) string { return projects[runID] }
+	}
+	runs, err := fetchSourceRuns(ctx, c, runIDs, sessionFor)
 	if err != nil {
 		return err
 	}
