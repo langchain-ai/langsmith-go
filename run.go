@@ -1641,16 +1641,17 @@ type RunQueryV2Params struct {
 	// or `tree_filter` (for example feedback.correctness:\*). Requires at least one
 	// feedback condition. Runs must still fall within the `start_time` window.
 	MaxFeedbackModifiedAt param.Field[time.Time] `json:"max_feedback_modified_at" format:"date-time"`
-	// `max_start_time` is the upper bound for run `start_time` (RFC3339). Defaults to
-	// now.
+	// `max_start_time` is the exclusive upper bound for run `start_time` (RFC3339).
+	// Defaults to now.
 	MaxStartTime param.Field[time.Time] `json:"max_start_time" format:"date-time"`
 	// `min_feedback_modified_at` is the inclusive lower bound (RFC3339) on feedback
 	// `modified_at`, applied to the feedback conditions in `filter`, `trace_filter`,
 	// or `tree_filter` (for example feedback.correctness:\*). Requires at least one
 	// feedback condition. Runs must still fall within the `start_time` window.
 	MinFeedbackModifiedAt param.Field[time.Time] `json:"min_feedback_modified_at" format:"date-time"`
-	// `min_start_time` is the lower bound for run `start_time` (RFC3339). Defaults to
-	// 1 day ago.
+	// `min_start_time` is the inclusive lower bound for run `start_time` (RFC3339).
+	// Defaults to 1 day ago. The window from `min_start_time` to `max_start_time` can
+	// span at most 401 days.
 	MinStartTime param.Field[time.Time] `json:"min_start_time" format:"date-time"`
 	// `page_size` is the maximum number of runs to return in this response. Defaults
 	// to 100 when omitted; must be between 1 and 1000 inclusive when set.

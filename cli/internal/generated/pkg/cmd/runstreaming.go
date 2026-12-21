@@ -60,7 +60,7 @@ var runsStreamingQueryV2 = cli.Command{
 		},
 		&requestflag.Flag[any]{
 			Name:     "max-start-time",
-			Usage:    "`max_start_time` is the upper bound for run `start_time` (RFC3339). Defaults to now.",
+			Usage:    "`max_start_time` is the exclusive upper bound for run `start_time` (RFC3339). Defaults to now.",
 			BodyPath: "max_start_time",
 		},
 		&requestflag.Flag[any]{
@@ -70,7 +70,7 @@ var runsStreamingQueryV2 = cli.Command{
 		},
 		&requestflag.Flag[any]{
 			Name:     "min-start-time",
-			Usage:    "`min_start_time` is the lower bound for run `start_time` (RFC3339). Defaults to 1 day ago.",
+			Usage:    "`min_start_time` is the inclusive lower bound for run `start_time` (RFC3339). Defaults to 1 day ago.\nThe window from `min_start_time` to `max_start_time` can span at most 401 days.",
 			BodyPath: "min_start_time",
 		},
 		&requestflag.Flag[int64]{
