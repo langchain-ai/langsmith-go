@@ -187,9 +187,11 @@ type FleetAgentGetResponse struct {
 	// Agent system prompt parsed from `AGENTS.md`.
 	SystemPrompt string `json:"system_prompt"`
 	// Tool config parsed from `tools.json`.
-	Tools     FleetAgentGetResponseTools `json:"tools"`
-	UpdatedAt time.Time                  `json:"updated_at" format:"date-time"`
-	JSON      fleetAgentGetResponseJSON  `json:"-"`
+	Tools FleetAgentGetResponseTools `json:"tools"`
+	// The tracing project the agent's runs are traced to.
+	Tracing   FleetAgentGetResponseTracing `json:"tracing"`
+	UpdatedAt time.Time                    `json:"updated_at" format:"date-time"`
+	JSON      fleetAgentGetResponseJSON    `json:"-"`
 }
 
 // fleetAgentGetResponseJSON contains the JSON metadata for the struct
@@ -222,6 +224,7 @@ type fleetAgentGetResponseJSON struct {
 	Subagents        apijson.Field
 	SystemPrompt     apijson.Field
 	Tools            apijson.Field
+	Tracing          apijson.Field
 	UpdatedAt        apijson.Field
 	raw              string
 	ExtraFields      map[string]apijson.Field
@@ -960,6 +963,53 @@ func (r fleetAgentGetResponseToolsToolJSON) RawJSON() string {
 	return r.raw
 }
 
+// The tracing project the agent's runs are traced to.
+type FleetAgentGetResponseTracing struct {
+	// `dedicated` when the agent traces to its own project; `fleet` when it traces to
+	// the workspace's shared `fleet` project.
+	Mode FleetAgentGetResponseTracingMode `json:"mode"`
+	// The tracing project's ID. Set only in `dedicated` mode.
+	ProjectID string `json:"project_id" format:"uuid"`
+	// The tracing project's name.
+	ProjectName string                           `json:"project_name"`
+	JSON        fleetAgentGetResponseTracingJSON `json:"-"`
+}
+
+// fleetAgentGetResponseTracingJSON contains the JSON metadata for the struct
+// [FleetAgentGetResponseTracing]
+type fleetAgentGetResponseTracingJSON struct {
+	Mode        apijson.Field
+	ProjectID   apijson.Field
+	ProjectName apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *FleetAgentGetResponseTracing) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r fleetAgentGetResponseTracingJSON) RawJSON() string {
+	return r.raw
+}
+
+// `dedicated` when the agent traces to its own project; `fleet` when it traces to
+// the workspace's shared `fleet` project.
+type FleetAgentGetResponseTracingMode string
+
+const (
+	FleetAgentGetResponseTracingModeDedicated FleetAgentGetResponseTracingMode = "dedicated"
+	FleetAgentGetResponseTracingModeFleet     FleetAgentGetResponseTracingMode = "fleet"
+)
+
+func (r FleetAgentGetResponseTracingMode) IsKnown() bool {
+	switch r {
+	case FleetAgentGetResponseTracingModeDedicated, FleetAgentGetResponseTracingModeFleet:
+		return true
+	}
+	return false
+}
+
 type FleetAgentListResponse struct {
 	ID string `json:"id" format:"uuid"`
 	// The caller's access level on this agent.
@@ -989,8 +1039,10 @@ type FleetAgentListResponse struct {
 	Owner            FleetAgentListResponseOwner       `json:"owner"`
 	OwnerID          string                            `json:"owner_id" format:"uuid"`
 	Permissions      FleetAgentListResponsePermissions `json:"permissions"`
-	UpdatedAt        time.Time                         `json:"updated_at" format:"date-time"`
-	JSON             fleetAgentListResponseJSON        `json:"-"`
+	// The tracing project the agent's runs are traced to.
+	Tracing   FleetAgentListResponseTracing `json:"tracing"`
+	UpdatedAt time.Time                     `json:"updated_at" format:"date-time"`
+	JSON      fleetAgentListResponseJSON    `json:"-"`
 }
 
 // fleetAgentListResponseJSON contains the JSON metadata for the struct
@@ -1016,6 +1068,7 @@ type fleetAgentListResponseJSON struct {
 	Owner            apijson.Field
 	OwnerID          apijson.Field
 	Permissions      apijson.Field
+	Tracing          apijson.Field
 	UpdatedAt        apijson.Field
 	raw              string
 	ExtraFields      map[string]apijson.Field
@@ -1400,6 +1453,53 @@ const (
 func (r FleetAgentListResponsePermissionsVisibility) IsKnown() bool {
 	switch r {
 	case FleetAgentListResponsePermissionsVisibilityTenant, FleetAgentListResponsePermissionsVisibilityUser:
+		return true
+	}
+	return false
+}
+
+// The tracing project the agent's runs are traced to.
+type FleetAgentListResponseTracing struct {
+	// `dedicated` when the agent traces to its own project; `fleet` when it traces to
+	// the workspace's shared `fleet` project.
+	Mode FleetAgentListResponseTracingMode `json:"mode"`
+	// The tracing project's ID. Set only in `dedicated` mode.
+	ProjectID string `json:"project_id" format:"uuid"`
+	// The tracing project's name.
+	ProjectName string                            `json:"project_name"`
+	JSON        fleetAgentListResponseTracingJSON `json:"-"`
+}
+
+// fleetAgentListResponseTracingJSON contains the JSON metadata for the struct
+// [FleetAgentListResponseTracing]
+type fleetAgentListResponseTracingJSON struct {
+	Mode        apijson.Field
+	ProjectID   apijson.Field
+	ProjectName apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *FleetAgentListResponseTracing) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r fleetAgentListResponseTracingJSON) RawJSON() string {
+	return r.raw
+}
+
+// `dedicated` when the agent traces to its own project; `fleet` when it traces to
+// the workspace's shared `fleet` project.
+type FleetAgentListResponseTracingMode string
+
+const (
+	FleetAgentListResponseTracingModeDedicated FleetAgentListResponseTracingMode = "dedicated"
+	FleetAgentListResponseTracingModeFleet     FleetAgentListResponseTracingMode = "fleet"
+)
+
+func (r FleetAgentListResponseTracingMode) IsKnown() bool {
+	switch r {
+	case FleetAgentListResponseTracingModeDedicated, FleetAgentListResponseTracingModeFleet:
 		return true
 	}
 	return false
