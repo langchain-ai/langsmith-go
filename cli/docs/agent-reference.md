@@ -1198,6 +1198,11 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith traces setup codex` | Configure Codex to trace to LangSmith |
 | `langsmith traces stats` | Aggregate stats for traces in a project (token usage, latency, costs, feedback) |
 | `langsmith traces streaming query` | Returns the traces matching the query passed as the request payload. |
+| `langsmith tracing-views create` | Creates a tracing custom view in the workspace or in the agent selected by agent_id. |
+| `langsmith tracing-views delete` | Deletes a tracing custom view from the workspace or agent that owns it. *(confirms)* |
+| `langsmith tracing-views get` | Gets a saved workspace or agent view by ID. |
+| `langsmith tracing-views list` | Lists workspace tracing views. |
+| `langsmith tracing-views update` | Updates a tracing custom view in the workspace or agent that owns it. |
 | `langsmith tunnel connect` | Serve a private network tunnel from this machine |
 | `langsmith user-groups access-policies attach` | Attaches an existing access policy in the organization to a user group. |
 | `langsmith user-groups access-policies delete` | Detaches an access policy from a user group. *(confirms)* |

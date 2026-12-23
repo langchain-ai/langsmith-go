@@ -29,7 +29,7 @@ var (
 func liveBinary(t *testing.T) string {
 	t.Helper()
 	liveBinaryOnce.Do(func() {
-		dir, err := filepath.Abs(filepath.Join("..", ".."))
+		dir, err := filepath.Abs(filepath.Join("..", "..", ".."))
 		if err != nil {
 			liveBinaryErr = err
 			return

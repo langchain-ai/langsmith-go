@@ -555,6 +555,18 @@ func init() {
 				},
 			},
 			{
+				Name:     "tracing-views",
+				Category: "API RESOURCE",
+				Suggest:  true,
+				Commands: []*cli.Command{
+					&tracingViewsCreate,
+					&tracingViewsRetrieve,
+					&tracingViewsUpdate,
+					&tracingViewsList,
+					&tracingViewsDelete,
+				},
+			},
+			{
 				Name:     "custom-apps",
 				Category: "API RESOURCE",
 				Suggest:  true,

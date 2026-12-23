@@ -50,6 +50,7 @@ type Client struct {
 	Repos            *RepoService
 	Commits          *CommitService
 	Settings         *SettingService
+	TracingViews     *TracingViewService
 	Issues           *IssueService
 	CustomApps       *CustomAppService
 	Sandboxes        *SandboxService
@@ -130,6 +131,7 @@ func NewClient(opts ...option.RequestOption) (r *Client) {
 	r.Repos = NewRepoService(opts...)
 	r.Commits = NewCommitService(opts...)
 	r.Settings = NewSettingService(opts...)
+	r.TracingViews = NewTracingViewService(opts...)
 	r.Issues = NewIssueService(opts...)
 	r.CustomApps = NewCustomAppService(opts...)
 	r.Sandboxes = NewSandboxService(opts...)
