@@ -86,8 +86,8 @@ func TestProjectDigestMatchesTheRustCLI(t *testing.T) {
 		override optionalString
 		want     string
 	}{
-		{optionalString{}, "d5395843eb474338"},
-		{someString("openai:gpt-5.2"), "11eaef03738206f4"},
+		{optionalString{}, "a58ba8619b7e4f70"},
+		{someString("openai:gpt-5.2"), "d9af4720bbc27aee"},
 	} {
 		inputs.modelOverride = tc.override
 		got, err := projectDigest(project, inputs)

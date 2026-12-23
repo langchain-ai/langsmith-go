@@ -14,7 +14,7 @@ const (
 	generatedEvalDir = ".mda/evals"
 	// evalArtifactFormat is bumped when the eval artifact layout or compile
 	// contract changes, so cached builds invalidate.
-	evalArtifactFormat = "harbor-v9"
+	evalArtifactFormat = "harbor-v10"
 )
 
 // The Harbor host adapter, embedded so an install works without a separately

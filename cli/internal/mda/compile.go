@@ -13,6 +13,7 @@ package mda
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -341,6 +342,71 @@ func isTypeScriptSource(rel string) bool {
 	return false
 }
 
+const langgraphManifestFile = "langgraph.json"
+
+func (p *Project) threadTTL() (*OrderedObject, error) {
+	if !slices.Contains(p.Files, langgraphManifestFile) {
+		return nil, nil
+	}
+	contents, err := readUTF8File(filepath.Join(p.Root, langgraphManifestFile))
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", langgraphManifestFile, err)
+	}
+	parsed, err := parseSerdeJSON(contents)
+	if err != nil {
+		return nil, fmt.Errorf("parse %s: %w", langgraphManifestFile, err)
+	}
+	manifest, ok := parsed.(*OrderedObject)
+	if !ok {
+		return nil, fmt.Errorf("%s must be a JSON object", langgraphManifestFile)
+	}
+	section, present := manifest.Get("checkpointer")
+	if !present || section == nil {
+		return nil, nil
+	}
+	checkpointer, ok := section.(*OrderedObject)
+	if !ok {
+		return nil, errors.New("langgraph.json checkpointer must be a JSON object")
+	}
+	ttl, present := checkpointer.Get("ttl")
+	if !present || ttl == nil {
+		return nil, nil
+	}
+	policy, ok := ttl.(*OrderedObject)
+	if !ok {
+		return nil, errors.New("langgraph.json checkpointer.ttl must be a JSON object")
+	}
+	for _, field := range policy.keys {
+		value := policy.values[field]
+		if value == nil {
+			continue
+		}
+		var want string
+		switch field {
+		case "strategy":
+			if _, ok := value.(string); !ok {
+				want = "a JSON string"
+			}
+		case "default_ttl", "sweep_interval_minutes":
+			if number, ok := value.(json.Number); !ok {
+				want = "a JSON number"
+			} else if _, err := number.Float64(); err != nil {
+				want = "a finite JSON number"
+			}
+		case "sweep_limit", "batch_size", "batch_sleep_ms":
+			if number, ok := value.(json.Number); !ok {
+				want = "a JSON integer"
+			} else if _, err := number.Int64(); err != nil {
+				want = "a JSON integer"
+			}
+		}
+		if want != "" {
+			return nil, fmt.Errorf("langgraph.json checkpointer.ttl.%s must be %s", field, want)
+		}
+	}
+	return policy, nil
+}
+
 func compileInner(
 	ctx context.Context, project *Project, outDir string, runCtx runtimeContext, bundled Runtime,
 	memory MemoryDecision, mode CompileMode, apiVersion string, options CompileOptions,
@@ -372,7 +438,14 @@ func compileInner(
 			return nil, err
 		}
 	}
+	threadTTL, err := project.threadTTL()
+	if err != nil {
+		return nil, err
+	}
 	if agentRuntime == AgentRuntimeSandbox {
+		if threadTTL != nil {
+			return nil, errors.New("langgraph.json checkpointer.ttl requires the Agent Server runtime")
+		}
 		if err := CheckSandboxRuntimeSupported(project); err != nil {
 			return nil, err
 		}
@@ -402,7 +475,7 @@ func compileInner(
 
 	var copied, outsideImports []string
 	for _, rel := range project.Files {
-		if isBuildOwnedLockfile(rel, project, mode, outDir) {
+		if rel == langgraphManifestFile || isBuildOwnedLockfile(rel, project, mode, outDir) {
 			continue
 		}
 		src := filepath.Join(project.Root, rel)
@@ -703,6 +776,7 @@ func compileInner(
 		disableStudioAuth:         !isDeploy,
 		allowLoopbackWebhooks:     runCtx.kind == runtimeContextLocal && runCtx.loopbackWebhooks,
 		extraGraphs:               extraGraphs,
+		threadTTL:                 threadTTL,
 		threadProgram:             agentRuntime == AgentRuntimeSandbox,
 		vendoredDeploymentRuntime: vendoredDeploymentRuntime,
 	})
@@ -711,10 +785,10 @@ func compileInner(
 	}
 	// Avoid bumping mtime when the manifest is unchanged so `mda dev` watch
 	// does not restart LangGraph on every source-only refresh.
-	if _, err := writeIfChanged(filepath.Join(outDir, "langgraph.json"), []byte(langgraph)); err != nil {
-		return nil, fmt.Errorf("failed to write langgraph.json: %w", err)
+	if _, err := writeIfChanged(filepath.Join(outDir, langgraphManifestFile), []byte(langgraph)); err != nil {
+		return nil, fmt.Errorf("failed to write %s: %w", langgraphManifestFile, err)
 	}
-	keep["langgraph.json"] = true
+	keep[langgraphManifestFile] = true
 
 	if language == Python {
 		if err := configurePythonPackaging(outDir); err != nil {

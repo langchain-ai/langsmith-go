@@ -670,6 +670,7 @@ type langgraphManifestInputs struct {
 	allowLoopbackWebhooks bool
 	// extraGraphs has one pair per async subagent.
 	extraGraphs []graphExport
+	threadTTL   *OrderedObject
 	// threadProgram builds the image to run as a thread program.
 	threadProgram bool
 	// vendoredDeploymentRuntime says the build holds the deployment runtime
@@ -757,6 +758,11 @@ func generateLanggraphJSON(inputs langgraphManifestInputs) (string, error) {
 	}
 	value.Set("graphs", graphs)
 	value.Set("env", ".env")
+	if inputs.threadTTL != nil {
+		checkpointer := NewOrderedObject()
+		checkpointer.Set("ttl", inputs.threadTTL)
+		value.Set("checkpointer", checkpointer)
+	}
 
 	if inputs.authPath != "" || inputs.managedHTTPPath != "" {
 		http := NewOrderedObject()

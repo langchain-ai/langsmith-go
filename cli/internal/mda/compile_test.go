@@ -429,6 +429,53 @@ func TestCompileCopiesFilesVerbatimAndGeneratesAManagedEntry(t *testing.T) {
 	compileTestJSONEq(t, manifest, "./_mda_entry.ts:agent", "graphs", "agent")
 }
 
+func TestCompilePreservesThreadTTLWithoutReplacingManagedConfig(t *testing.T) {
+	root := compileTestRoot(t)
+	compileTestWrite(t, root, "agent.ts", compileTestAgentSource)
+	compileTestWrite(t, root, "langgraph.json", `{
+		"graphs": {"unmanaged": "./other.ts:graph"},
+		"checkpointer": {
+			"backend": "custom",
+			"path": "./other.ts:checkpointer",
+			"ttl": {"strategy": "delete", "default_ttl": 43200, "sweep_interval_minutes": 60}
+		}
+	}`)
+	project := compileTestProject(root, "agent.ts", "langgraph.json")
+	outDir := filepath.Join(root, ".mda", "build")
+
+	summary, err := compileTestCompile(project, outDir)
+	compileTestOK(t, summary, err)
+	path := filepath.Join(outDir, "langgraph.json")
+	manifest := compileTestJSON(t, path)
+	compileTestJSONEq(t, manifest, "./_mda_entry.ts:agent", "graphs", "agent")
+	if compileTestHas(manifest, "graphs", "unmanaged") {
+		t.Fatal("source graphs must not replace managed graphs")
+	}
+	compileTestJSONEq(t, manifest, map[string]any{
+		"ttl": map[string]any{"strategy": "delete", "default_ttl": float64(43200), "sweep_interval_minutes": float64(60)},
+	}, "checkpointer")
+
+	previous := compileTestRead(t, path)
+	compileTestWrite(t, root, "langgraph.json", `{"checkpointer":{"ttl":{"default_ttl":"60m"}}}`)
+	summary, err = compileTestRefresh(project, outDir)
+	compileTestWant(t, compileTestFail(t, summary, err), "checkpointer.ttl.default_ttl must be a JSON number")
+	if got := compileTestRead(t, path); got != previous {
+		t.Fatal("invalid TTL replaced the running build's manifest")
+	}
+
+	compileTestWrite(t, root, "langgraph.json", `{"checkpointer":{"ttl":{"default_ttl":10.5}}}`)
+	summary, err = compileTestRefresh(project, outDir)
+	compileTestOK(t, summary, err)
+	compileTestJSONEq(t, compileTestJSON(t, path), 10.5, "checkpointer", "ttl", "default_ttl")
+
+	compileTestWrite(t, root, "langgraph.json", `{}`)
+	summary, err = compileTestCompile(project, outDir)
+	compileTestOK(t, summary, err)
+	if compileTestHas(compileTestJSON(t, path), "checkpointer") {
+		t.Fatal("removing the project TTL must remove it from the compiled manifest")
+	}
+}
+
 func TestCompileNormalizesStaticNameAsAssistantId(t *testing.T) {
 	root := compileTestRoot(t)
 	compileTestWrite(t, root, "agent.ts", "export const agent = defineDeepAgent({\n"+

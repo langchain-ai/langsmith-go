@@ -144,6 +144,29 @@ func TestDevLanggraphGraphKeysReadsTheGraphsMap(t *testing.T) {
 	}
 }
 
+func TestDevManifestChangesWhenThreadTTLChanges(t *testing.T) {
+	without := []byte(`{"graphs":{"agent":"entry"}}`)
+	with := []byte(`{"graphs":{"agent":"entry"},"checkpointer":{"ttl":{"default_ttl":60,"strategy":"delete"}}}`)
+	updated := []byte(`{"graphs":{"agent":"entry"},"checkpointer":{"ttl":{"default_ttl":10,"strategy":"delete"}}}`)
+	reordered := []byte(`{"checkpointer":{"ttl":{"strategy":"delete","default_ttl":60}},"graphs":{"agent":"entry"}}`)
+	for _, tc := range []struct {
+		name          string
+		before, after []byte
+		want          bool
+	}{
+		{"added", without, with, true},
+		{"updated", with, updated, true},
+		{"removed", with, without, true},
+		{"reordered", with, reordered, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := devManifestChanged(tc.before, tc.after); got != tc.want {
+				t.Errorf("restart = %t, want %t", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestDevAStopWeSentSucceeds(t *testing.T) {
 	if err := classifyLangGraphOutcome(procutil.Outcome{Stopped: true}, devTestNoStderr()); err != nil {
 		t.Fatal(err)

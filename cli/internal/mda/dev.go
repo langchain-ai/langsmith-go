@@ -49,6 +49,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -499,8 +500,8 @@ func RunDev(ctx context.Context, opts DevOptions) error {
 		}
 		// The running server needs the newly staged developer principal.
 		gainedDeveloperPrincipal := !neededDeveloperPrincipal && session.features.needsDeveloperPrincipal
-		graphsChanged := session.features.graphsChanged
-		session.features.graphsChanged = false
+		manifestChanged := session.features.manifestChanged
+		session.features.manifestChanged = false
 		reason := ""
 		switch {
 		case gainedDeveloperPrincipal || restagedEnv:
@@ -508,8 +509,8 @@ func RunDev(ctx context.Context, opts DevOptions) error {
 			// Node's dotenv loader preserves that value across worker reloads,
 			// so an env restage must replace the parent too.
 			reason = "Restarting LangGraph server for updated .env"
-		case graphsChanged:
-			reason = "Restarting LangGraph server for updated graphs"
+		case manifestChanged:
+			reason = "Restarting LangGraph server for updated manifest"
 		}
 		if reason != "" {
 			logInfo(out, reason)
@@ -553,9 +554,8 @@ type devWatchFeatures struct {
 	// scheduleCrons is what the last successful compile produced from
 	// `schedules/`.
 	scheduleCrons ScheduleCrons
-	// graphsChanged is set when a rebuild added or removed a graph, which
-	// `langgraph dev` only reads at startup.
-	graphsChanged bool
+	// manifestChanged tracks graph keys and thread TTL read only at startup.
+	manifestChanged bool
 }
 
 // devWatchSession is the state the watch loop carries between changes.
@@ -584,6 +584,25 @@ func langgraphGraphKeys(manifest []byte) []string {
 	}
 	slices.Sort(keys)
 	return keys
+}
+
+func langgraphThreadTTL(manifest []byte) map[string]any {
+	var parsed struct {
+		Checkpointer struct {
+			TTL map[string]any `json:"ttl"`
+		} `json:"checkpointer"`
+	}
+	decoder := json.NewDecoder(bytes.NewReader(manifest))
+	decoder.UseNumber()
+	if decoder.Decode(&parsed) != nil {
+		return nil
+	}
+	return parsed.Checkpointer.TTL
+}
+
+func devManifestChanged(before, after []byte) bool {
+	return !slices.Equal(langgraphGraphKeys(before), langgraphGraphKeys(after)) ||
+		!reflect.DeepEqual(langgraphThreadTTL(before), langgraphThreadTTL(after))
 }
 
 // apply applies a classified watch action. Compile failures propagate so the
@@ -705,10 +724,8 @@ func (s *devWatchSession) recompile() error {
 	s.features.hasSkills = summary.HasSkills
 	s.features.scheduleCrons = summary.ScheduleCrons
 	s.hubFingerprint = hubInputsFingerprint(project.Root, s.classify)
-	// `langgraph dev` reads its graphs only at startup, so a new or removed
-	// async subagent graph needs a restart.
 	current, _ := os.ReadFile(langgraphPath)
-	s.features.graphsChanged = !slices.Equal(langgraphGraphKeys(priorLanggraph), langgraphGraphKeys(current))
+	s.features.manifestChanged = devManifestChanged(priorLanggraph, current)
 
 	// TypeScript: if deps are stale, stash the freshly written langgraph.json
 	// and restore the previous one immediately so chokidar does not restart
