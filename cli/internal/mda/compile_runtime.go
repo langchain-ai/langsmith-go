@@ -51,9 +51,9 @@ func vendorPythonRuntime(sourcePkg, target, version string) error {
 		"\"deepagents>=0.7.45,<1\",\n" +
 		"\"langchain>=1.4.6,<2\",\n" +
 		"\"langchain-core>=1.9.0,<2\",\n" +
-		"\"langgraph>=1.2.19,<2\",\n" +
+		"\"langgraph>=1.2.20,<2\",\n" +
 		"\"langgraph-prebuilt>=1.1.1,<2\",\n" +
-		"\"langgraph-sdk>=0.4.13,<0.5\",\n" +
+		"\"langgraph-sdk>=0.4.14,<0.5\",\n" +
 		"]\n" +
 		"\n" +
 		"[build-system]\n" +

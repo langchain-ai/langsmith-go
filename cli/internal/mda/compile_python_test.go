@@ -912,7 +912,7 @@ func TestCompileInjectsManagedStackAndProviderForPython(t *testing.T) {
 	// The managed runtime stack is injected, and so is the provider package
 	// implied by `anthropic:...`.
 	compileTestWant(t, pyproject,
-		"langgraph>=1.2.19,<2",
+		"langgraph>=1.2.20,<2",
 		"langgraph-prebuilt>=1.1.1,<2",
 		"langgraph-checkpoint>=4.2.0",
 		"langsmith>=0.10.17",

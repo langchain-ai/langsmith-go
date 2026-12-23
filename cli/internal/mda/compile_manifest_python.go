@@ -195,15 +195,7 @@ func rewritePyRuntimeDep(outDir string, mode runtimePathMode) error {
 	if err != nil {
 		return err
 	}
-	// A runtime source would win over the vendored copy, and its path is
-	// relative to the project, not the build.
-	if sources := tomlUvSourcesMut(doc); sources != nil {
-		for _, name := range sources.names() {
-			if canonicalRequirementName(name) == runtimePackage {
-				sources.remove(name)
-			}
-		}
-	}
+	removeRuntimeSources(doc)
 	fileURI := ""
 	switch mode {
 	case runtimePathAbsoluteDev:
@@ -291,12 +283,12 @@ func pointVendoredPyRequirements(contents string, pkg LocalPackage, mode runtime
 	return rewritten, nil
 }
 
-// removeRuntimeSources drops any uv source for the runtime package from a
-// vendored local package's manifest.
+// removeRuntimeSources drops any uv source for the runtime package.
 //
 // A runtime source would win over the vendored copy, and its path is relative
-// to the manifest's original directory, not the build. Unlike the project
-// manifest's edit, it reads through tomlUvSources, which adds no missing table.
+// to the manifest's original directory, not the build. It reads through
+// tomlUvSources, which, like toml_edit's TableLike::get_mut, adds no missing
+// table.
 func removeRuntimeSources(doc *tomlDocument) {
 	sources := tomlUvSources(doc)
 	if sources == nil {
