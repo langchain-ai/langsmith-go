@@ -33,8 +33,20 @@ func TestDatasetExperimentRunQueryWithOptionalParams(t *testing.T) {
 		langsmith.DatasetExperimentRunQueryParams{
 			ComparativeExperimentID: langsmith.F("comparative_experiment_id"),
 			Cursor:                  langsmith.F("cursor"),
-			ExampleIDs:              langsmith.F([]string{"string"}),
-			ExperimentIDs:           langsmith.F([]string{"string"}),
+			ExampleFilter: langsmith.F(langsmith.DatasetExperimentRunQueryParamsExampleFilter{
+				Outputs: langsmith.F([]langsmith.DatasetExperimentRunQueryParamsExampleFilterOutput{{
+					Key: langsmith.F(langsmith.DatasetExperimentRunQueryParamsExampleFilterOutputsKey{
+						Operator: langsmith.F(langsmith.DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperatorEq),
+						Value:    langsmith.F[any](map[string]interface{}{}),
+					}),
+					Value: langsmith.F(langsmith.DatasetExperimentRunQueryParamsExampleFilterOutputsValue{
+						Operator: langsmith.F(langsmith.DatasetExperimentRunQueryParamsExampleFilterOutputsValueOperatorContains),
+						Value:    langsmith.F("x"),
+					}),
+				}}),
+			}),
+			ExampleIDs:    langsmith.F([]string{"string"}),
+			ExperimentIDs: langsmith.F([]string{"string"}),
 			Filters: langsmith.F(map[string][]string{
 				"foo": {"string"},
 			}),

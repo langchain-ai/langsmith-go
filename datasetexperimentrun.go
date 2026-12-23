@@ -39,6 +39,13 @@ func NewDatasetExperimentRunService(opts ...option.RequestOption) (r *DatasetExp
 // Returns a paginated page of dataset examples with runs from the requested
 // experiments. Response uses the canonical `{items, next_cursor}` envelope.
 //
+// `example_filter` restricts the page to examples whose reference outputs match
+// all of its conditions, matched like a run's output key filter, for example
+// `{"outputs": [{"key": {"operator": "eq", "value": "shouldDelegate"}, "value": {"operator": "contains", "value": "true"}}]}`.
+// It uses only the first 1000 matching examples, by example ID. It returns 400
+// when the dataset is too large to filter, and 503 when the filter takes too long
+// to evaluate.
+//
 // Self-hosted deployments require LangSmith `v0.16` or later.
 func (r *DatasetExperimentRunService) Query(ctx context.Context, datasetID string, body DatasetExperimentRunQueryParams, opts ...option.RequestOption) (res *pagination.ItemsCursorPostPagination[DatasetExperimentRunQueryResponse], err error) {
 	var raw *http.Response
@@ -67,6 +74,13 @@ func (r *DatasetExperimentRunService) Query(ctx context.Context, datasetID strin
 
 // Returns a paginated page of dataset examples with runs from the requested
 // experiments. Response uses the canonical `{items, next_cursor}` envelope.
+//
+// `example_filter` restricts the page to examples whose reference outputs match
+// all of its conditions, matched like a run's output key filter, for example
+// `{"outputs": [{"key": {"operator": "eq", "value": "shouldDelegate"}, "value": {"operator": "contains", "value": "true"}}]}`.
+// It uses only the first 1000 matching examples, by example ID. It returns 400
+// when the dataset is too large to filter, and 503 when the filter takes too long
+// to evaluate.
 //
 // Self-hosted deployments require LangSmith `v0.16` or later.
 func (r *DatasetExperimentRunService) QueryAutoPaging(ctx context.Context, datasetID string, body DatasetExperimentRunQueryParams, opts ...option.RequestOption) *pagination.ItemsCursorPostPaginationAutoPager[DatasetExperimentRunQueryResponse] {
@@ -131,6 +145,12 @@ type DatasetExperimentRunQueryParams struct {
 	// `cursor` is the opaque string from a previous response's `next_cursor`. Absent
 	// for the first page.
 	Cursor param.Field[string] `json:"cursor"`
+	// `example_filter` restricts the page to dataset examples whose reference outputs
+	// match all of its conditions, evaluated at the experiments' dataset version
+	// (optional). Examples without runs in the requested experiments are left out.
+	// Combined with `example_ids`, only examples in both are returned. Only the first
+	// 1000 matching examples, by example ID, are used.
+	ExampleFilter param.Field[DatasetExperimentRunQueryParamsExampleFilter] `json:"example_filter"`
 	// `example_ids` optionally restricts the page to these dataset example UUIDs (max
 	// 1000).
 	ExampleIDs param.Field[[]string] `json:"example_ids"`
@@ -152,6 +172,107 @@ type DatasetExperimentRunQueryParams struct {
 
 func (r DatasetExperimentRunQueryParams) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
+}
+
+// `example_filter` restricts the page to dataset examples whose reference outputs
+// match all of its conditions, evaluated at the experiments' dataset version
+// (optional). Examples without runs in the requested experiments are left out.
+// Combined with `example_ids`, only examples in both are returned. Only the first
+// 1000 matching examples, by example ID, are used.
+type DatasetExperimentRunQueryParamsExampleFilter struct {
+	// `outputs` lists 1 to 20 conditions on the example's reference outputs. An
+	// example is kept only when it matches all of them.
+	Outputs param.Field[[]DatasetExperimentRunQueryParamsExampleFilterOutput] `json:"outputs" api:"required"`
+}
+
+func (r DatasetExperimentRunQueryParamsExampleFilter) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+type DatasetExperimentRunQueryParamsExampleFilterOutput struct {
+	// `key` matches the key path. A condition with only `key` keeps examples that have
+	// a matching key.
+	Key param.Field[DatasetExperimentRunQueryParamsExampleFilterOutputsKey] `json:"key"`
+	// `value` matches the value text. `contains` keeps examples with a value that
+	// contains the text, under a matching key when `key` is given. `not_contains`
+	// keeps examples where no value contains the text; with `key`, the example must
+	// have a matching key and no value under it may contain the text, so
+	// `{"labels": ["sales", "support"]}` fails "labels does not contain support".
+	Value param.Field[DatasetExperimentRunQueryParamsExampleFilterOutputsValue] `json:"value"`
+}
+
+func (r DatasetExperimentRunQueryParamsExampleFilterOutput) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+// `key` matches the key path. A condition with only `key` keeps examples that have
+// a matching key.
+type DatasetExperimentRunQueryParamsExampleFilterOutputsKey struct {
+	// `operator` is how the key path is compared with `value`: `eq` is the same path,
+	// `neq` a different path, `contains` and `not_contains` test whether the path
+	// contains `value`, and `in` is any of the paths in `value`.
+	Operator param.Field[DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperator] `json:"operator" api:"required"`
+	// `value` is a key path of 1 to 256 characters, such as `shouldDelegate` or
+	// `answer.text`. For `in`, it is an array of 1 to 100 key paths.
+	Value param.Field[interface{}] `json:"value" api:"required"`
+}
+
+func (r DatasetExperimentRunQueryParamsExampleFilterOutputsKey) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+// `operator` is how the key path is compared with `value`: `eq` is the same path,
+// `neq` a different path, `contains` and `not_contains` test whether the path
+// contains `value`, and `in` is any of the paths in `value`.
+type DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperator string
+
+const (
+	DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperatorEq          DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperator = "eq"
+	DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperatorNeq         DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperator = "neq"
+	DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperatorContains    DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperator = "contains"
+	DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperatorNotContains DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperator = "not_contains"
+	DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperatorIn          DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperator = "in"
+)
+
+func (r DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperator) IsKnown() bool {
+	switch r {
+	case DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperatorEq, DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperatorNeq, DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperatorContains, DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperatorNotContains, DatasetExperimentRunQueryParamsExampleFilterOutputsKeyOperatorIn:
+		return true
+	}
+	return false
+}
+
+// `value` matches the value text. `contains` keeps examples with a value that
+// contains the text, under a matching key when `key` is given. `not_contains`
+// keeps examples where no value contains the text; with `key`, the example must
+// have a matching key and no value under it may contain the text, so
+// `{"labels": ["sales", "support"]}` fails "labels does not contain support".
+type DatasetExperimentRunQueryParamsExampleFilterOutputsValue struct {
+	// `operator` is `contains` or `not_contains`.
+	Operator param.Field[DatasetExperimentRunQueryParamsExampleFilterOutputsValueOperator] `json:"operator" api:"required"`
+	// `value` is the text to look for, 1 to 512 characters. A string value is searched
+	// without its quotes; other values are searched as JSON, such as `true` or `42`.
+	Value param.Field[string] `json:"value" api:"required"`
+}
+
+func (r DatasetExperimentRunQueryParamsExampleFilterOutputsValue) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+// `operator` is `contains` or `not_contains`.
+type DatasetExperimentRunQueryParamsExampleFilterOutputsValueOperator string
+
+const (
+	DatasetExperimentRunQueryParamsExampleFilterOutputsValueOperatorContains    DatasetExperimentRunQueryParamsExampleFilterOutputsValueOperator = "contains"
+	DatasetExperimentRunQueryParamsExampleFilterOutputsValueOperatorNotContains DatasetExperimentRunQueryParamsExampleFilterOutputsValueOperator = "not_contains"
+)
+
+func (r DatasetExperimentRunQueryParamsExampleFilterOutputsValueOperator) IsKnown() bool {
+	switch r {
+	case DatasetExperimentRunQueryParamsExampleFilterOutputsValueOperatorContains, DatasetExperimentRunQueryParamsExampleFilterOutputsValueOperatorNotContains:
+		return true
+	}
+	return false
 }
 
 // `sort` controls feedback-score sorting (single project only).
