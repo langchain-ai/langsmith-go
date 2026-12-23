@@ -1801,6 +1801,21 @@ func TestBuildOpenAIUsage(t *testing.T) {
 			},
 		},
 		{
+			name:        "fast is priced as priority",
+			usage:       tieredUsage,
+			serviceTier: "fast",
+			want: usageInfo{
+				InputTokens: 1000, OutputTokens: 200, TotalTokens: 1200, HasUsage: true, ServiceTier: "fast",
+				UsageMetadata: map[string]any{
+					"input_tokens":         1000,
+					"output_tokens":        200,
+					"total_tokens":         1200,
+					"input_token_details":  map[string]any{"priority_cache_read": 768, "priority": 232},
+					"output_token_details": map[string]any{"priority_reasoning": 64, "priority": 136},
+				},
+			},
+		},
+		{
 			name:        "arbitrary service tier",
 			usage:       tieredUsage,
 			serviceTier: "batch",

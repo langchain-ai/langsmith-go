@@ -919,10 +919,15 @@ type usageInfo struct {
 
 // openAIUsagePricingBucket is the model_price_map bucket for tiered or long-context
 // billing. Empty when default rates apply. Metadata-only tiers like "default" are excluded.
+// OpenAI's newer models report Priority processing as "fast", and price maps
+// store its rates under "priority".
 func openAIUsagePricingBucket(serviceTier string, inputTokens int) string {
 	tier := serviceTier
-	if tier == "" || tier == "default" {
+	switch tier {
+	case "default":
 		tier = ""
+	case "fast":
+		tier = "priority"
 	}
 	if inputTokens > openAILongContextInputThreshold {
 		return openAIUsageDetailKey(tier, "long_context")
