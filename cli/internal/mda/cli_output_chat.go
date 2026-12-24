@@ -13,7 +13,8 @@ import (
 	"fmt"
 	"io"
 	"strings"
-	"unicode"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/output"
 )
 
 // toolResultPreview is the longest tool result echoed to the terminal before
@@ -116,7 +117,7 @@ func newTurnRenderer(out io.Writer, colors bool) *turnRenderer {
 
 func (r *turnRenderer) renderMessage(message chatMessage) error {
 	if message.tool {
-		return r.transcript.line(fmt.Sprintf("↳ %s: %s", sanitizeTerminalText(message.name), previewText(sanitizeTerminalText(message.text), toolResultPreview)))
+		return r.transcript.line(fmt.Sprintf("↳ %s: %s", output.SanitizeTerminal(message.name), previewText(output.SanitizeTerminal(message.text), toolResultPreview)))
 	}
 	if err := r.renderText(message.text); err != nil {
 		return err
@@ -126,7 +127,7 @@ func (r *turnRenderer) renderMessage(message chatMessage) error {
 			continue
 		}
 		r.announcedToolCalls[call.key] = true
-		if err := r.transcript.line("⚙ " + sanitizeTerminalText(call.name)); err != nil {
+		if err := r.transcript.line("⚙ " + output.SanitizeTerminal(call.name)); err != nil {
 			return err
 		}
 	}
@@ -134,7 +135,7 @@ func (r *turnRenderer) renderMessage(message chatMessage) error {
 }
 
 func (r *turnRenderer) renderText(text string) error {
-	text = sanitizeTerminalText(text)
+	text = output.SanitizeTerminal(text)
 	if text == "" {
 		return nil
 	}
@@ -153,17 +154,6 @@ func (r *turnRenderer) finishTurn(reply string, hasReply bool) error {
 		}
 	}
 	return r.finish()
-}
-
-// sanitizeTerminalText drops control characters so server-provided text cannot
-// drive the terminal.
-func sanitizeTerminalText(text string) string {
-	return strings.Map(func(char rune) rune {
-		if unicode.IsControl(char) && char != '\n' && char != '\t' {
-			return -1
-		}
-		return char
-	}, text)
 }
 
 // previewText is the first line of text, cut to limit characters, with an

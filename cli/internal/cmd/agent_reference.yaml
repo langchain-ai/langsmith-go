@@ -266,6 +266,33 @@ sections:
           - langsmith feedback get --feedback-id 0190a3c4-1234-7abc-8def-0123456789ab --format json
       - path: feedback update
         flags: [--feedback-id, --score, --value, --comment, --correction]
+  - title: MCP tools
+    intro: |
+      `tools` calls MCP tools (Linear, Slack, GitHub, a workspace's own servers) through LangSmith Tool Gateway (experimental), as the logged-in user. Find a tool with `tools search`, or list a server's tools, read its arguments, then call it. Tools act on real accounts: get the user's approval before calling one that sends, creates, changes or deletes something.
+    commands:
+      - path: tools list
+        flags: [--connected]
+        note: Without an argument it lists servers; pass a row's `server` to list that server's tools, or `<server>.<tool>` for one.
+        examples:
+          - langsmith tools list --connected --format json --jq '.[].server'
+          - langsmith tools list linear --format json --jq '.[] | {name, description}'
+          - langsmith tools list linear.create_issue --format json
+      - path: tools search
+        flags: [--limit, --schema]
+        note: Pass a result's `name` to `tools call` as it is, with no server.
+        examples:
+          - langsmith tools search "create a calendar event" --limit 5 --schema --format json
+      - path: tools call
+        flags: [--args, --data, --save-images, --timeout]
+        note: "Prefer `--args` with JSON when you build the arguments in code. `--data` prints only what the result holds, ready for `--jq`; without it, JSON output is MCP's `content`, `structuredContent` and `isError`. When the user has not connected the server, stderr has a link: give it to the user, and call again once they finish. A call that times out may still have run, so check before repeating a write."
+        examples:
+          - langsmith tools call linear.list_issues assignee=me limit=5 --data --jq keys
+          - "langsmith tools call linear.list_issues --args '{\"assignee\": \"me\", \"limit\": 5}' --format json"
+      - path: tools connect
+        flags: [--no-wait, --no-browser, --timeout]
+        note: Pass `--no-wait` to get the link for the user instead of opening a browser and waiting.
+        examples:
+          - langsmith tools connect linear --no-wait --format json
   - title: Annotation queues
     intro: |
       Annotation queues hold runs and threads for people to review. Find the queues a run is in, read a queue's items, or add items from an experiment.

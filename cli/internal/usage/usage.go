@@ -34,6 +34,7 @@ const (
 )
 
 var (
+	version   string
 	userAgent string
 	command   string
 	agent     string
@@ -43,12 +44,16 @@ var (
 )
 
 // SetVersion sets the CLI version reported in the User-Agent.
-func SetVersion(version string) {
+func SetVersion(v string) {
+	version = v
 	userAgent = "langsmith-cli/" + version
 	if sdk := sdkVersion(); sdk != "" {
 		userAgent += " langsmith-go/" + sdk
 	}
 }
+
+// Version returns the CLI version set by SetVersion.
+func Version() string { return version }
 
 // SetCommand records the running command and detects the calling agent.
 func SetCommand(cmd *cobra.Command) {

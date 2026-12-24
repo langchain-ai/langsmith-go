@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/langchain-ai/langsmith-go/cli/internal/output"
 )
 
 func TestRunFailureShowsTheMessageThenTheFix(t *testing.T) {
@@ -106,7 +108,7 @@ func TestRendererStreamsTextThenAnnouncesToolCallsOnce(t *testing.T) {
 }
 
 func TestSanitizeStripsTerminalControlSequences(t *testing.T) {
-	if got := sanitizeTerminalText("ok\x1b[31m red\n\ttab"); got != "ok[31m red\n\ttab" {
+	if got := output.SanitizeTerminal("ok\x1b[31m red\n\ttab"); got != "ok[31m red\n\ttab" {
 		t.Fatalf("got %q", got)
 	}
 }

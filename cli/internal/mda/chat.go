@@ -38,6 +38,7 @@ import (
 	"strings"
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
+	"github.com/langchain-ai/langsmith-go/cli/internal/output"
 	"github.com/langchain-ai/langsmith-go/cli/internal/procutil"
 )
 
@@ -379,7 +380,7 @@ func runErrorMessage(raw string) string {
 			readable = value
 		}
 	}
-	return sanitizeTerminalText(strings.TrimSpace(readable))
+	return output.SanitizeTerminal(strings.TrimSpace(readable))
 }
 
 const (
@@ -855,7 +856,7 @@ func promptEditedArgs(term *Terminal, request any) (any, bool, error) {
 	}
 	current, _ := serdeJSONCompact(args)
 	for {
-		fmt.Fprintf(term.Stderr, "New arguments as JSON [%s]: ", sanitizeTerminalText(current))
+		fmt.Fprintf(term.Stderr, "New arguments as JSON [%s]: ", output.SanitizeTerminal(current))
 		line, err := chatReadLine(term)
 		if IsCancellation(err) {
 			return nil, false, nil
@@ -1028,7 +1029,7 @@ func toolReviewNote(action any) string {
 	}
 	args, _ := jsonField(action, "args")
 	rendered, _ := serdeJSONPretty(args)
-	return sanitizeTerminalText(name) + "\n" + sanitizeTerminalText(rendered)
+	return output.SanitizeTerminal(name) + "\n" + output.SanitizeTerminal(rendered)
 }
 
 // promptFreeForm handles an interrupt that is not a tool review: show it and
@@ -1038,7 +1039,7 @@ func promptFreeForm(term *Terminal, value any) (any, bool, error) {
 	if !ok {
 		shown, _ = serdeJSONPretty(value)
 	}
-	showChatNote(term.Stderr, "The agent paused and is waiting on you", sanitizeTerminalText(shown))
+	showChatNote(term.Stderr, "The agent paused and is waiting on you", output.SanitizeTerminal(shown))
 	reply, ok, err := chatReadText(term, "Your reply", false)
 	if err != nil || !ok {
 		return nil, false, err

@@ -608,6 +608,16 @@ func (c *Client) RawDo(ctx context.Context, method, path string, body io.Reader,
 	return resp.statusCode, resp.proto, resp.headers, resp.body, nil
 }
 
+// RequestURL returns the absolute URL of a root-relative API path, for a
+// transport the raw helpers don't drive.
+func (c *Client) RequestURL(path string) (string, error) {
+	u, err := c.requestURL(path)
+	if err != nil {
+		return "", err
+	}
+	return u.String(), nil
+}
+
 // APIKey returns the client's API key.
 func (c *Client) APIKey() string { return c.apiKey }
 

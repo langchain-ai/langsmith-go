@@ -51,8 +51,11 @@ func RenderJQ(w io.Writer, model any, expr string) error {
 	if err := json.NewEncoder(&buf).Encode(emptyIfNilSlice(model)); err != nil {
 		return err
 	}
+	// Numbers keep their exact text: as float64, a 19-digit ID would change.
+	decoder := json.NewDecoder(&buf)
+	decoder.UseNumber()
 	var data any
-	if err := json.Unmarshal(buf.Bytes(), &data); err != nil {
+	if err := decoder.Decode(&data); err != nil {
 		return err
 	}
 
@@ -109,6 +112,8 @@ func jqScalar(v any) (string, bool) {
 	switch t := v.(type) {
 	case string:
 		return t, true
+	case json.Number:
+		return t.String(), true
 	case float64:
 		// Same text the JSON encoder writes, so a bare number keeps its full
 		// precision and matches the value in the unfiltered JSON output. NaN

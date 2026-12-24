@@ -7,11 +7,23 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/olekukonko/tablewriter"
 	"github.com/olekukonko/tablewriter/tw"
 	"github.com/xlab/treeprint"
 )
+
+// SanitizeTerminal drops control characters other than newlines and tabs, so
+// text a server provides cannot drive the terminal.
+func SanitizeTerminal(text string) string {
+	return strings.Map(func(char rune) rune {
+		if unicode.IsControl(char) && char != '\n' && char != '\t' {
+			return -1
+		}
+		return char
+	}, text)
+}
 
 // NewTable creates the CLI's standard borderless table.
 func NewTable(w io.Writer, columns []string) *tablewriter.Table {

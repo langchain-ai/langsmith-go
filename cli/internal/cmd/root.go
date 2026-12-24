@@ -163,6 +163,7 @@ to use these now):
 	rootCmd.AddCommand(newPromptCmd())
 	rootCmd.AddCommand(authCommand.Cobra())
 	rootCmd.AddCommand(gatewayCommand.Cobra())
+	rootCmd.AddCommand(toolsCommand.Cobra())
 	rootCmd.AddCommand(newMDACmd())
 	rootCmd.AddCommand(newAgentServerCmd())
 	rootCmd.AddCommand(newProfileCmd())

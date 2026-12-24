@@ -794,6 +794,83 @@ Replace an existing feedback entry with a new, modified entry.
 | `--comment string` | — |
 | `--correction` | — |
 
+## MCP tools
+
+`tools` calls MCP tools (Linear, Slack, GitHub, a workspace's own servers) through LangSmith Tool Gateway (experimental), as the logged-in user. Find a tool with `tools search`, or list a server's tools, read its arguments, then call it. Tools act on real accounts: get the user's approval before calling one that sends, creates, changes or deletes something.
+
+### `langsmith tools list`
+
+List the servers you can use, or one server's tools
+
+Usage: `langsmith tools list [<server>[.<tool>]] [flags]`
+
+| Flag | Description |
+|---|---|
+| `--connected` | Only list servers whose tools you can call now |
+
+Without an argument it lists servers; pass a row's `server` to list that server's tools, or `<server>.<tool>` for one.
+
+```bash
+langsmith tools list --connected --format json --jq '.[].server'
+langsmith tools list linear --format json --jq '.[] | {name, description}'
+langsmith tools list linear.create_issue --format json
+```
+
+### `langsmith tools search`
+
+Find tools across every server by what they do
+
+Usage: `langsmith tools search <query> [flags]`
+
+| Flag | Description |
+|---|---|
+| `-n, --limit int` | Maximum number of tools (1-50) |
+| `--schema` | Include each tool's input schema in JSON output |
+
+Pass a result's `name` to `tools call` as it is, with no server.
+
+```bash
+langsmith tools search "create a calendar event" --limit 5 --schema --format json
+```
+
+### `langsmith tools call`
+
+Call a tool and print its result
+
+Usage: `langsmith tools call <server>.<tool> [name=value ...] [flags]`
+
+| Flag | Description |
+|---|---|
+| `--args string` | All arguments as a JSON object, @file, or - for stdin |
+| `--data` | Print only the result's data, as JSON |
+| `--save-images string` | Save images in the result to new files in this directory |
+| `--timeout duration` | How long to wait for the result |
+
+Prefer `--args` with JSON when you build the arguments in code. `--data` prints only what the result holds, ready for `--jq`; without it, JSON output is MCP's `content`, `structuredContent` and `isError`. When the user has not connected the server, stderr has a link: give it to the user, and call again once they finish. A call that times out may still have run, so check before repeating a write.
+
+```bash
+langsmith tools call linear.list_issues assignee=me limit=5 --data --jq keys
+langsmith tools call linear.list_issues --args '{"assignee": "me", "limit": 5}' --format json
+```
+
+### `langsmith tools connect`
+
+Connect your account to a server
+
+Usage: `langsmith tools connect <server> [flags]`
+
+| Flag | Description |
+|---|---|
+| `--no-wait` | Print the link and exit without opening it or waiting |
+| `--no-browser` | Print the link without opening it |
+| `--timeout duration` | How long to wait for you to finish |
+
+Pass `--no-wait` to get the link for the user instead of opening a browser and waiting.
+
+```bash
+langsmith tools connect linear --no-wait --format json
+```
+
 ## Annotation queues
 
 Annotation queues hold runs and threads for people to review. Find the queues a run is in, read a queue's items, or add items from an experiment.
@@ -1188,6 +1265,10 @@ Every command in this version of the CLI. Run `langsmith <command> --help` for i
 | `langsmith threads share get` | Returns the share token for a thread. |
 | `langsmith threads stats` | Compute aggregate stats for a single thread (turn count, latency percentiles, token/cost sums, and detail breakdowns) within a project. |
 | `langsmith threads streaming query` | Returns the threads in a tracing project matching the query passed as the request payload. |
+| `langsmith tools call` | Call a tool and print its result |
+| `langsmith tools connect` | Connect your account to a server |
+| `langsmith tools list` | List the servers you can use, or one server's tools |
+| `langsmith tools search` | Find tools across every server by what they do |
 | `langsmith traces export` | Export traces to a directory as JSONL files (one file per trace) |
 | `langsmith traces get` | Fetch every run in a single trace |
 | `langsmith traces list` | List traces (root runs) matching filter criteria (default: 20, newest first) |
