@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/klauspost/compress/zstd"
 
+	"github.com/langchain-ai/langsmith-go/internal"
 	"github.com/langchain-ai/langsmith-go/lib/langsmithtracing/internal/models"
 )
 
@@ -221,6 +222,9 @@ func TestExporter_FallbackToBatchOn404(t *testing.T) {
 	var batchBody []byte
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if want := "langsmith-go/" + internal.PackageVersion; r.UserAgent() != want {
+			t.Errorf("%s User-Agent = %q, want %q", r.URL.Path, r.UserAgent(), want)
+		}
 		switch r.URL.Path {
 		case "/runs/multipart":
 			multipartCalls++

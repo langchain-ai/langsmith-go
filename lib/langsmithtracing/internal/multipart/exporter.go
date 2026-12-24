@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/klauspost/compress/zstd"
 
+	"github.com/langchain-ai/langsmith-go/internal"
 	"github.com/langchain-ai/langsmith-go/lib/langsmithtracing/internal/logger"
 	"github.com/langchain-ai/langsmith-go/lib/langsmithtracing/internal/models"
 )
@@ -166,6 +167,7 @@ func (e *Exporter) doMultipartRequest(ctx context.Context, endpoint models.Write
 		return fmt.Errorf("create request: %w", err)
 	}
 	req.Header.Set("Content-Type", "multipart/form-data; boundary="+boundary)
+	req.Header.Set("User-Agent", "langsmith-go/"+internal.PackageVersion)
 	endpoint.SetAuthHeader(req)
 	if !e.compressionDisabled {
 		req.Header.Set("Content-Encoding", "zstd")
@@ -305,6 +307,7 @@ func (e *Exporter) doBatchRequest(ctx context.Context, endpoint models.WriteEndp
 		return fmt.Errorf("create batch request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "langsmith-go/"+internal.PackageVersion)
 	endpoint.SetAuthHeader(req)
 
 	resp, err := e.client.Do(req)
