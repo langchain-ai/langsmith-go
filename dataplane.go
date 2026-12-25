@@ -370,6 +370,9 @@ type AzureDataPlaneCreateRequestParam struct {
 	// PublicLoadBalancer makes the load balancer internet-facing. Defaults to false.
 	// When true on AWS with byovpc, public_subnet_ids is required.
 	PublicLoadBalancer param.Field[bool] `json:"public_load_balancer"`
+	// SandboxesEnabled deploys LangSmith sandboxes in the data plane. Defaults to
+	// false: an idle sandbox host is one node that runs all the time.
+	SandboxesEnabled param.Field[bool] `json:"sandboxes_enabled"`
 	// Tier selects the initial size and availability of the data plane. PROD adds a
 	// zone-redundant PostgreSQL standby where the region supports it. DEV is smaller
 	// and not highly available. Defaults to PROD. The tier applies only at creation
@@ -1152,7 +1155,8 @@ type DataPlaneNewParamsBody struct {
 	// RoleARN is the customer IAM role that LangSmith assumes to create the data
 	// plane: arn:aws:iam::<account ID>:role/<name>.
 	RoleArn param.Field[string] `json:"role_arn"`
-	// Deploy LangSmith sandboxes in the data plane. Defaults to false.
+	// SandboxesEnabled deploys LangSmith sandboxes in the data plane. Defaults to
+	// false: an idle sandbox host is one node that runs all the time.
 	SandboxesEnabled param.Field[bool] `json:"sandboxes_enabled"`
 	// Tier selects the initial size and availability of the data plane. DEV is smaller
 	// and not highly available. Defaults to PROD. The tier applies only at creation
