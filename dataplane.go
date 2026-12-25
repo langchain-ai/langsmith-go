@@ -370,6 +370,11 @@ type AzureDataPlaneCreateRequestParam struct {
 	// PublicLoadBalancer makes the load balancer internet-facing. Defaults to false.
 	// When true on AWS with byovpc, public_subnet_ids is required.
 	PublicLoadBalancer param.Field[bool] `json:"public_load_balancer"`
+	// Tier selects the initial size and availability of the data plane. PROD adds a
+	// zone-redundant PostgreSQL standby where the region supports it. DEV is smaller
+	// and not highly available. Defaults to PROD. The tier applies only at creation
+	// and is not returned when the data plane is read.
+	Tier param.Field[AzureDataPlaneCreateRequestTier] `json:"tier"`
 }
 
 func (r AzureDataPlaneCreateRequestParam) MarshalJSON() (data []byte, err error) {
@@ -397,6 +402,25 @@ type AzureDataPlaneCreateRequestByoiamParam struct {
 
 func (r AzureDataPlaneCreateRequestByoiamParam) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
+}
+
+// Tier selects the initial size and availability of the data plane. PROD adds a
+// zone-redundant PostgreSQL standby where the region supports it. DEV is smaller
+// and not highly available. Defaults to PROD. The tier applies only at creation
+// and is not returned when the data plane is read.
+type AzureDataPlaneCreateRequestTier string
+
+const (
+	AzureDataPlaneCreateRequestTierProd AzureDataPlaneCreateRequestTier = "PROD"
+	AzureDataPlaneCreateRequestTierDev  AzureDataPlaneCreateRequestTier = "DEV"
+)
+
+func (r AzureDataPlaneCreateRequestTier) IsKnown() bool {
+	switch r {
+	case AzureDataPlaneCreateRequestTierProd, AzureDataPlaneCreateRequestTierDev:
+		return true
+	}
+	return false
 }
 
 type DataPlane struct {

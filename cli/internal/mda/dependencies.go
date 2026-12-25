@@ -27,7 +27,7 @@ var typescriptManaged = []Dependency{
 	{Name: "@langchain/langgraph-checkpoint", Version: "^1.1.3"},
 	{Name: "@langchain/langgraph-sdk", Version: "^1.13.0"},
 	{Name: "deepagents", Version: "^1.15.1"},
-	{Name: "hono", Version: "^4.12.27"},
+	{Name: "hono", Version: "^5.0.0"},
 	{Name: "jose", Version: "^6.2.3"},
 	{Name: "langchain", Version: "^1.5.12"},
 	{Name: "@langchain/mcp-adapters", Version: "^2.0.0"},
