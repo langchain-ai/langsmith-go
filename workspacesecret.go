@@ -91,8 +91,9 @@ func (r *WorkspaceSecretService) Delete(ctx context.Context, key string, opts ..
 // Create or update a workspace secret and the hosts it may be sent to.
 //
 // Requires workspace admin. Omit value to keep the current one; it is required to
-// create a secret. configs replaces the secret's hosts; omitted or empty restores
-// the built-in defaults for known provider keys. The value is never returned.
+// create a secret or add a host to it. configs replaces the secret's hosts;
+// omitted or empty restores the built-in defaults for known provider keys. The
+// value is never returned.
 func (r *WorkspaceSecretService) Upsert(ctx context.Context, key string, body WorkspaceSecretUpsertParams, opts ...option.RequestOption) (res *WorkspaceSecret, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if key == "" {
@@ -213,7 +214,8 @@ type WorkspaceSecretUpsertParams struct {
 	// Full replacement of the allowed hosts. Omitted or empty removes custom hosts so
 	// the built-in defaults, if any, apply.
 	Configs param.Field[[]WorkspaceSecretUpsertParamsConfig] `json:"configs"`
-	// Secret value. Required to create a secret; omit to keep the current value.
+	// Secret value. Required to create a secret or add a host to it; omit to keep the
+	// current value.
 	Value param.Field[string] `json:"value"`
 }
 

@@ -77,7 +77,7 @@ var workspaceSecretsUpsert = requestflag.WithInnerFlags(cli.Command{
 		},
 		&requestflag.Flag[*string]{
 			Name:     "value",
-			Usage:    "Secret value. Required to create a secret; omit to keep the current value.",
+			Usage:    "Secret value. Required to create a secret or add a host to it; omit to keep the current value.",
 			BodyPath: "value",
 		},
 	},
