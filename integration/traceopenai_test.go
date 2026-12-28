@@ -37,7 +37,14 @@ func newOpenAIClient(t *testing.T, tp *sdktrace.TracerProvider) *openai.Client {
 	if apiKey == "" {
 		t.Skip("OPENAI_API_KEY not set")
 	}
+	return newTracedOpenAIClient(apiKey, tp)
+}
+
+func newTracedOpenAIClient(apiKey string, tp *sdktrace.TracerProvider) *openai.Client {
 	cfg := openai.DefaultConfig(apiKey)
+	if baseURL := os.Getenv("OPENAI_BASE_URL"); baseURL != "" {
+		cfg.BaseURL = baseURL
+	}
 	cfg.HTTPClient = traceopenai.Client(traceopenai.WithTracerProvider(tp))
 	return openai.NewClientWithConfig(cfg)
 }
@@ -251,9 +258,7 @@ func TestOpenAI_ErrorHandling(t *testing.T) {
 	defer tt.Shutdown(context.Background())
 	expectedRunName := runNameOpenAIError
 
-	cfg := openai.DefaultConfig("sk-invalid-key-for-testing")
-	cfg.HTTPClient = traceopenai.Client(traceopenai.WithTracerProvider(tt.TP))
-	client := openai.NewClientWithConfig(cfg)
+	client := newTracedOpenAIClient("sk-invalid-key-for-testing", tt.TP)
 	ctx := traceopenai.WithRunNameContext(context.Background(), expectedRunName)
 
 	_, err := client.CreateChatCompletion(ctx, openai.ChatCompletionRequest{
