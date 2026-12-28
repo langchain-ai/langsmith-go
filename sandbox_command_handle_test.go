@@ -5,6 +5,10 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/langchain-ai/langsmith-go/option"
+	"github.com/stretchr/testify/require"
+	"golang.org/x/net/websocket"
 )
 
 func TestSandboxCommandHandleNextContextCancellation(t *testing.T) {
@@ -38,5 +42,43 @@ func TestSandboxCommandHandleErrAndDone(t *testing.T) {
 	case <-handle.Done():
 	case <-time.After(time.Second):
 		t.Fatal("expected Done channel to be closed")
+	}
+}
+
+func TestSandboxCommandHandleCloseWithUnreadOutput(t *testing.T) {
+	t.Parallel()
+	blocked := make(chan struct{})
+	url, _ := ackingServer(t, func(int64) string { return "cmd-123" }, func(ws *websocket.Conn, _ int64) {
+		for i := range 65 {
+			if err := websocket.JSON.Send(ws, map[string]any{"type": "stdout", "data": "x", "offset": i}); err != nil {
+				return
+			}
+		}
+	})
+	client := NewClient(option.WithAPIKey("test-api-key"))
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	var received int
+	handle, err := client.Sandboxes.Boxes.StartCommandWithDataplaneURLAndCallbacks(ctx, url,
+		SandboxCommandStartParams{Command: String("echo output")}, SandboxCommandCallbacks{
+			OnStdout: func(string) {
+				received++
+				if received == 65 {
+					close(blocked)
+				}
+			},
+		})
+	require.NoError(t, err)
+	defer func() { _ = handle.Close() }()
+	select {
+	case <-blocked:
+	case <-ctx.Done():
+		t.Fatal("reader did not receive enough output to fill the queue")
+	}
+	require.NoError(t, handle.Close())
+	select {
+	case <-handle.Done():
+	case <-ctx.Done():
+		t.Fatal("closing the handle did not release the output reader")
 	}
 }

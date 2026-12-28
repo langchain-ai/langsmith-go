@@ -29,6 +29,7 @@ type SandboxCommandHandle struct {
 	stateMu   sync.Mutex
 	chunks    chan SandboxOutputChunk
 	done      chan struct{}
+	closing   chan struct{}
 	result    *SandboxExecutionResult
 	err       error
 	killed    bool
@@ -51,6 +52,7 @@ func newSandboxCommandHandle(ws *websocket.Conn, dataplaneURL string, opts []opt
 		ws:           ws,
 		chunks:       make(chan SandboxOutputChunk, 64),
 		done:         make(chan struct{}),
+		closing:      make(chan struct{}),
 		stdoutOf:     stdoutOffset,
 		stderrOf:     stderrOffset,
 	}
@@ -114,11 +116,14 @@ func (h *SandboxCommandHandle) Done() <-chan struct{} {
 // Close closes the command stream connection. The command may continue running
 // on the sandbox unless it was started with KillOnDisconnect.
 func (h *SandboxCommandHandle) Close() error {
-	h.stateMu.Lock()
-	h.closed = true
-	h.stateMu.Unlock()
 	h.sendMu.Lock()
 	defer h.sendMu.Unlock()
+	h.stateMu.Lock()
+	if !h.closed {
+		h.closed = true
+		close(h.closing)
+	}
+	h.stateMu.Unlock()
 	return h.ws.Close()
 }
 
@@ -275,7 +280,12 @@ func (h *SandboxCommandHandle) readLoop() {
 			chunk := SandboxOutputChunk{Stream: msg.Type, Data: msg.Data, Offset: msg.Offset}
 			h.appendChunk(chunk)
 			h.invokeCallback(chunk)
-			h.chunks <- chunk
+			select {
+			case h.chunks <- chunk:
+			case <-h.closing:
+				h.setErr(context.Canceled)
+				return
+			}
 		case "exit":
 			h.setResult(msg.ExitCode)
 			return
