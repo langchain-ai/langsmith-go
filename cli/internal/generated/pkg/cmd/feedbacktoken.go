@@ -40,6 +40,16 @@ var feedbackTokensCreate = requestflag.WithInnerFlags(cli.Command{
 			Name:     "feedback-config",
 			BodyPath: "feedback_config",
 		},
+		&requestflag.Flag[*string]{
+			Name:     "session-id",
+			Usage:    "The ID of the tracing project (session) that contains run_id. If omitted, submitting feedback with the token can fail for older runs.",
+			BodyPath: "session_id",
+		},
+		&requestflag.Flag[any]{
+			Name:     "start-time",
+			Usage:    "The start time of run_id, as an ISO 8601 timestamp. Used with session_id to find the run faster.",
+			BodyPath: "start_time",
+		},
 		&requestflag.Flag[[]map[string]any]{
 			Name:     "body",
 			BodyRoot: true,
@@ -107,6 +117,16 @@ var feedbackTokensCreate = requestflag.WithInnerFlags(cli.Command{
 		&requestflag.InnerFlag[map[string]any]{
 			Name:       "body.feedback-config",
 			InnerField: "feedback_config",
+		},
+		&requestflag.InnerFlag[*string]{
+			Name:       "body.session-id",
+			Usage:      "The ID of the tracing project (session) that contains run_id. If omitted, submitting feedback with the token can fail for older runs.",
+			InnerField: "session_id",
+		},
+		&requestflag.InnerFlag[any]{
+			Name:       "body.start-time",
+			Usage:      "The start time of run_id, as an ISO 8601 timestamp. Used with session_id to find the run faster.",
+			InnerField: "start_time",
 		},
 	},
 })

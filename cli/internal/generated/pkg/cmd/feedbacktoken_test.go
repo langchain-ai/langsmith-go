@@ -22,6 +22,8 @@ func TestFeedbackTokensCreate(t *testing.T) {
 			"--expires-at", "'2019-12-27T18:11:19.117Z'",
 			"--expires-in", "{days: 0, hours: 0, minutes: 0}",
 			"--feedback-config", "{type: continuous, allows_multiple_categories: true, categories: [{value: 0, label: x}], max: 0, min: 0}",
+			"--session-id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
+			"--start-time", "'2019-12-27T18:11:19.117Z'",
 		)
 	})
 
@@ -46,6 +48,8 @@ func TestFeedbackTokensCreate(t *testing.T) {
 			"--feedback-config.categories", "[{value: 0, label: x}]",
 			"--feedback-config.max", "0",
 			"--feedback-config.min", "0",
+			"--session-id", "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
+			"--start-time", "'2019-12-27T18:11:19.117Z'",
 		)
 	})
 
@@ -66,7 +70,9 @@ func TestFeedbackTokensCreate(t *testing.T) {
 			"    - value: 0\n" +
 			"      label: x\n" +
 			"  max: 0\n" +
-			"  min: 0\n")
+			"  min: 0\n" +
+			"session_id: 182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e\n" +
+			"start_time: '2019-12-27T18:11:19.117Z'\n")
 		mocktest.TestRunMockTestWithPipeAndFlags(
 			t, pipeData,
 			"--api-key", "string",

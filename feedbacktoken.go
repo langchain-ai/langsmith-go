@@ -101,6 +101,12 @@ type FeedbackIngestTokenCreateSchemaParam struct {
 	// Timedelta input.
 	ExpiresIn      param.Field[TimedeltaInputParam]                                `json:"expires_in"`
 	FeedbackConfig param.Field[FeedbackIngestTokenCreateSchemaFeedbackConfigParam] `json:"feedback_config"`
+	// The ID of the tracing project (session) that contains run_id. If omitted,
+	// submitting feedback with the token can fail for older runs.
+	SessionID param.Field[string] `json:"session_id" format:"uuid"`
+	// The start time of run_id, as an ISO 8601 timestamp. Used with session_id to find
+	// the run faster.
+	StartTime param.Field[time.Time] `json:"start_time" format:"date-time"`
 }
 
 func (r FeedbackIngestTokenCreateSchemaParam) MarshalJSON() (data []byte, err error) {

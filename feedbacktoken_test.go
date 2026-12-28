@@ -49,6 +49,8 @@ func TestFeedbackTokenNewWithOptionalParams(t *testing.T) {
 				Max: langsmith.F(0.000000),
 				Min: langsmith.F(0.000000),
 			}),
+			SessionID: langsmith.F("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"),
+			StartTime: langsmith.F(time.Now()),
 		},
 	})
 	if err != nil {
