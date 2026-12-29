@@ -36,8 +36,9 @@ const (
 	// request.
 	SandboxCallbackSignatureHeader = "X-LangSmith-Signature-JWT"
 
-	sandboxCallbackSubject = "langsmith-sandbox-callback"
-	sandboxJWKSPath        = "/.well-known/jwks.json"
+	sandboxCallbackSubject    = "langsmith-sandbox-callback"
+	sandboxCommandExitSubject = "langsmith-sandbox-command-exit"
+	sandboxJWKSPath           = "/.well-known/jwks.json"
 	// Serves only the sandbox callback keys, below the sandbox API base.
 	sandboxCallbackJWKSPath = "/api/v2/sandboxes/jwks.json"
 	sandboxJWKSTTL          = 5 * time.Minute
@@ -179,6 +180,22 @@ type SandboxCallback struct {
 	Port     int                     `json:"port"`
 	Identity SandboxCallbackIdentity `json:"identity"`
 	Request  *SandboxCallbackRequest `json:"request,omitempty"`
+}
+
+// SandboxCommandExitEvent is a verified command-exit webhook payload delivered
+// when a detached sandbox command finishes or the sandbox stops before completion.
+type SandboxCommandExitEvent struct {
+	Event           string                  `json:"event"`
+	Identity        SandboxCallbackIdentity `json:"identity"`
+	SandboxName     string                  `json:"sandbox_name,omitempty"`
+	CommandID       string                  `json:"command_id"`
+	Status          string                  `json:"status"`
+	ExitCode        *int                    `json:"exit_code,omitempty"`
+	Reason          string                  `json:"reason,omitempty"`
+	FinishedAt      time.Time               `json:"finished_at"`
+	StdoutSizeBytes int64                   `json:"stdout_size_bytes"`
+	StderrSizeBytes int64                   `json:"stderr_size_bytes"`
+	Metadata        map[string]any          `json:"metadata,omitempty"`
 }
 
 // SandboxTokenVerifierOptions configures a [SandboxTokenVerifier].
@@ -356,7 +373,7 @@ func (v *SandboxTokenVerifier) VerifyUserToken(ctx context.Context, token string
 	if err != nil {
 		return nil, err
 	}
-	if claims.Subject == "" || claims.Subject == sandboxCallbackSubject {
+	if claims.Subject == "" || claims.Subject == sandboxCallbackSubject || claims.Subject == sandboxCommandExitSubject {
 		return nil, verificationError("token is not a user token", nil)
 	}
 	return &SandboxUser{
@@ -367,28 +384,35 @@ func (v *SandboxTokenVerifier) VerifyUserToken(ctx context.Context, token string
 	}, nil
 }
 
+func (v *SandboxTokenVerifier) verifySignedBody(ctx context.Context, body []byte, signature, subject, wrongSubjectMsg string, opts SandboxCallbackOptions) error {
+	if opts.Audience == nil {
+		return errors.New("sandbox token verifier: SandboxCallbackOptions.Audience is required")
+	}
+	claims, err := v.verify(ctx, signature, v.callbackKey, []string{"EdDSA"}, opts.Audience, opts.Issuer)
+	if err != nil {
+		return err
+	}
+	if claims.Subject != subject {
+		return verificationError(wrongSubjectMsg, nil)
+	}
+	if claims.BodySHA256 == nil {
+		return verificationError("signature has no body hash", nil)
+	}
+	digest := sha256.Sum256(body)
+	if subtle.ConstantTimeCompare([]byte(*claims.BodySHA256), []byte(hex.EncodeToString(digest[:]))) != 1 {
+		return verificationError("body does not match signature", nil)
+	}
+	return nil
+}
+
 // VerifyCallback verifies a proxy callback request and returns its parsed
 // payload. body must be the raw request body, exactly as received, and
 // signature the X-LangSmith-Signature-JWT header value. The signing key is
 // looked up in the sandbox callback JWKS, or in the platform JWKS when
 // LangSmith does not serve that list.
 func (v *SandboxTokenVerifier) VerifyCallback(ctx context.Context, body []byte, signature string, opts SandboxCallbackOptions) (*SandboxCallback, error) {
-	if opts.Audience == nil {
-		return nil, errors.New("sandbox token verifier: SandboxCallbackOptions.Audience is required")
-	}
-	claims, err := v.verify(ctx, signature, v.callbackKey, []string{"EdDSA"}, opts.Audience, opts.Issuer)
-	if err != nil {
+	if err := v.verifySignedBody(ctx, body, signature, sandboxCallbackSubject, "signature is not a callback signature", opts); err != nil {
 		return nil, err
-	}
-	if claims.Subject != sandboxCallbackSubject {
-		return nil, verificationError("signature is not a callback signature", nil)
-	}
-	if claims.BodySHA256 == nil {
-		return nil, verificationError("signature has no body hash", nil)
-	}
-	digest := sha256.Sum256(body)
-	if subtle.ConstantTimeCompare([]byte(*claims.BodySHA256), []byte(hex.EncodeToString(digest[:]))) != 1 {
-		return nil, verificationError("body does not match signature", nil)
 	}
 	var cb SandboxCallback
 	if err := json.Unmarshal(body, &cb); err != nil {
@@ -398,6 +422,23 @@ func (v *SandboxTokenVerifier) VerifyCallback(ctx context.Context, body []byte, 
 		return nil, verificationError("malformed callback body", nil)
 	}
 	return &cb, nil
+}
+
+// VerifyCommandExit verifies a signed command-exit webhook request and returns
+// its parsed payload. body must be the raw request body, exactly as received,
+// and signature the X-LangSmith-Signature-JWT header value.
+func (v *SandboxTokenVerifier) VerifyCommandExit(ctx context.Context, body []byte, signature string, opts SandboxCallbackOptions) (*SandboxCommandExitEvent, error) {
+	if err := v.verifySignedBody(ctx, body, signature, sandboxCommandExitSubject, "signature is not a command-exit signature", opts); err != nil {
+		return nil, err
+	}
+	var ev SandboxCommandExitEvent
+	if err := json.Unmarshal(body, &ev); err != nil {
+		return nil, verificationError("malformed command-exit body", err)
+	}
+	if ev.Event != "command.exited" || ev.CommandID == "" || ev.Status == "" || ev.Identity.TenantID == "" || ev.Identity.SandboxID == "" {
+		return nil, verificationError("malformed command-exit body", nil)
+	}
+	return &ev, nil
 }
 
 func sandboxServiceHost(audience string) (string, error) {

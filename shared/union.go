@@ -56,6 +56,7 @@ func (UnionString) ImplementsFeedbackTokenUpdateParamsCorrectionUnion()         
 func (UnionString) ImplementsFeedbackTokenUpdateParamsValueUnion()              {}
 func (UnionString) ImplementsSandboxResponseStartupCommandUnion()               {}
 func (UnionString) ImplementsSnapshotResponseStartupCommandUnion()              {}
+func (UnionString) ImplementsSandboxCommandNewParamsCommandUnion()              {}
 func (UnionString) ImplementsSandboxBoxNewParamsStartupCommandUnion()           {}
 func (UnionString) ImplementsSandboxBoxUpdateParamsStartupCommandUnion()        {}
 func (UnionString) ImplementsSandboxBoxNewSnapshotParamsStartupCommandUnion()   {}

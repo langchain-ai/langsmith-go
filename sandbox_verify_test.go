@@ -347,6 +347,7 @@ func TestSandboxVerifyCallbackRejects(t *testing.T) {
 		{"missing body hash", body, key.sign(t, callbackTestClaims(body, map[string]any{"body_sha256": nil})), nil, "no body hash"},
 		// Accept any audience so the subject check, not the audience, rejects it.
 		{"user token", body, key.sign(t, userTestClaims(nil)), func(string) bool { return true }, "not a callback signature"},
+		{"command-exit token", body, key.sign(t, callbackTestClaims(body, map[string]any{"sub": sandboxCommandExitSubject})), nil, "not a callback signature"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -358,6 +359,54 @@ func TestSandboxVerifyCallbackRejects(t *testing.T) {
 			requireVerificationError(t, err, tt.wantErr)
 		})
 	}
+}
+
+func TestSandboxVerifyCommandExit(t *testing.T) {
+	key := newVerifyTestKey(t, verifyTestKID)
+	v := newJWKSTestServer(t, key).verifier(t)
+
+	body, err := json.Marshal(map[string]any{
+		"event":             "command.exited",
+		"identity":          map[string]any{"tenant_id": "t-1", "sandbox_id": "sb-1"},
+		"sandbox_name":      "my-box",
+		"command_id":        "cmd-9",
+		"status":            "SUCCEEDED",
+		"exit_code":         0,
+		"finished_at":       "2026-12-27T16:00:00Z",
+		"stdout_size_bytes": 42,
+		"stderr_size_bytes": 3,
+		"metadata":          map[string]any{"task_id": "task-9"},
+	})
+	require.NoError(t, err)
+
+	sig := key.sign(t, callbackTestClaims(body, map[string]any{"sub": sandboxCommandExitSubject}))
+	ev, err := v.VerifyCommandExit(t.Context(), body, sig, SandboxCallbackOptions{
+		Audience: ExactAudience(verifyTestCallbackURL),
+		Issuer:   verifyTestIssuer,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "command.exited", ev.Event)
+	assert.Equal(t, "sb-1", ev.Identity.SandboxID)
+	assert.Equal(t, "my-box", ev.SandboxName)
+	assert.Equal(t, "cmd-9", ev.CommandID)
+	assert.Equal(t, "SUCCEEDED", ev.Status)
+	require.NotNil(t, ev.ExitCode)
+	assert.Equal(t, 0, *ev.ExitCode)
+	assert.Equal(t, int64(42), ev.StdoutSizeBytes)
+	assert.Equal(t, "task-9", ev.Metadata["task_id"])
+
+	// Proxy callback subject must be rejected by VerifyCommandExit.
+	proxySig := key.sign(t, callbackTestClaims(body, nil))
+	_, err = v.VerifyCommandExit(t.Context(), body, proxySig, SandboxCallbackOptions{
+		Audience: ExactAudience(verifyTestCallbackURL),
+	})
+	requireVerificationError(t, err, "not a command-exit signature")
+
+	// Tampered body must be rejected.
+	_, err = v.VerifyCommandExit(t.Context(), []byte(`{"event":"command.exited"}`), sig, SandboxCallbackOptions{
+		Audience: ExactAudience(verifyTestCallbackURL),
+	})
+	requireVerificationError(t, err, "body does not match")
 }
 
 func TestSandboxVerifierCachesJWKS(t *testing.T) {

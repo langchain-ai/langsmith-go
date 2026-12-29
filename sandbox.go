@@ -28,6 +28,7 @@ import (
 // the [NewSandboxService] method instead.
 type SandboxService struct {
 	Options        []option.RequestOption
+	Commands       *SandboxCommandService
 	CommandHistory *SandboxCommandHistoryService
 	NetworkLogs    *SandboxNetworkLogService
 	Boxes          *SandboxBoxService
@@ -43,6 +44,7 @@ type SandboxService struct {
 func NewSandboxService(opts ...option.RequestOption) (r *SandboxService) {
 	r = &SandboxService{}
 	r.Options = opts
+	r.Commands = NewSandboxCommandService(opts...)
 	r.CommandHistory = NewSandboxCommandHistoryService(opts...)
 	r.NetworkLogs = NewSandboxNetworkLogService(opts...)
 	r.Boxes = NewSandboxBoxService(opts...)
