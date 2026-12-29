@@ -193,6 +193,9 @@ type CompileSummary struct {
 	// Sandbox reports whether the project uses a managed sandbox: a
 	// declaration, or a factory `setup.sh` recipe.
 	Sandbox bool
+	// ThreadBoxSetup reports whether the image build runs `sandbox/setup.sh`,
+	// for a thread program's box.
+	ThreadBoxSetup bool
 	// HasSkills reports whether deploy-owned skills were synced into the
 	// Context Hub mock / repo.
 	HasSkills bool
@@ -232,6 +235,11 @@ type DeployContext struct {
 	// HasSkills reports whether the synced repo contains any deploy-owned
 	// skills.
 	HasSkills bool
+	// BuildSecrets are the names of the deployment secrets the image build
+	// gets as BuildKit secrets (`--secret id=NAME`): a thread program's
+	// `sandbox/setup.sh` runs with those not reserved as env vars, as a
+	// separate sandbox's setup runs with the deployment's secrets.
+	BuildSecrets []string
 }
 
 // CompileOptions are the hooks a caller may replace.
@@ -304,6 +312,7 @@ func CompileForDeploy(ctx context.Context, project *Project, outDir string, depl
 	}
 	return compileInner(ctx, project, outDir, runtimeContext{
 		kind: runtimeContextHub, repo: deploy.Repo, hasSkills: deploy.HasSkills,
+		buildSecrets: setupSecretNames(deploy.BuildSecrets),
 	}, bundled, memory, CompileFull, apiVersion, options)
 }
 
@@ -446,7 +455,7 @@ func compileInner(
 		if threadTTL != nil {
 			return nil, errors.New("langgraph.json checkpointer.ttl requires the Agent Server runtime")
 		}
-		if err := CheckSandboxRuntimeSupported(project); err != nil {
+		if err := CheckSandboxDeployment(project, agent); err != nil {
 			return nil, err
 		}
 	}
@@ -588,15 +597,6 @@ func compileInner(
 			agent.UnreadableSubagents, plural, project.AgentFile, rule,
 		))
 	}
-	if agentRuntime == AgentRuntimeSandbox && len(agent.AsyncSubagents) > 0 {
-		names := make([]string, 0, len(agent.AsyncSubagents))
-		for _, subagent := range agent.AsyncSubagents {
-			names = append(names, subagent.Name)
-		}
-		warnings = append(warnings, fmt.Sprintf(
-			"A sandbox deployment runs no async subagents yet: the agent runs without %s.",
-			strings.Join(names, ", ")))
-	}
 	if err := rejectRemovedSandboxScope(project); err != nil {
 		return nil, err
 	}
@@ -652,9 +652,23 @@ func compileInner(
 	}
 
 	assistantID := agent.AssistantID
-	recipe, err := writeSandboxRecipeManifest(project, outDir, agent.IsFactory)
-	if err != nil {
-		return nil, err
+	// A thread program's agent works in the thread's own box: no LangSmith
+	// sandbox, so no recipe to bake. Its `setup.sh` runs in the image build
+	// instead.
+	threadBox := false
+	if agentRuntime == AgentRuntimeSandbox {
+		separate, err := sandboxIsSeparate(project)
+		if err != nil {
+			return nil, err
+		}
+		threadBox = !separate
+	}
+	var recipe *SandboxRecipeManifest
+	if !threadBox {
+		recipe, err = writeSandboxRecipeManifest(project, outDir, agent.IsFactory, agentRuntime)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if recipe != nil {
 		keep[SandboxRecipeFile] = true
@@ -711,8 +725,14 @@ func compileInner(
 	}
 
 	graph := "./" + entryFile + ":agent"
-	extraGraphs := make([]graphExport, 0, len(asyncSubagents)+1)
-	for _, subagent := range asyncSubagents {
+	// A thread program runs every async subagent in its own program, on a
+	// child thread: no graph of its own.
+	graphSubagents := asyncSubagents
+	if agentRuntime == AgentRuntimeSandbox {
+		graphSubagents = nil
+	}
+	extraGraphs := make([]graphExport, 0, len(graphSubagents)+1)
+	for _, subagent := range graphSubagents {
 		extraGraphs = append(extraGraphs, graphExport{key: subagent.GraphID, export: "./" + entryFile + ":" + subagent.Export})
 	}
 	// `browser_handoff` starts a run of this graph to wait for the user to
@@ -761,6 +781,31 @@ func compileInner(
 			deployLocalPackages = append(deployLocalPackages, pkg.buildDir())
 		}
 	}
+	threadBoxSetup := false
+	if threadBox {
+		setup, _, err := readSetupScript(project)
+		if err != nil {
+			return nil, err
+		}
+		threadBoxSetup = strings.TrimSpace(setup) != ""
+	}
+	// Read on every deploy, so an Agent Server's build refuses the section.
+	sandboxProxyLine, sandboxBoxLine := "", ""
+	setupSecretMounts := runCtx.buildSecrets
+	if isDeploy && language == Python {
+		sandboxProxyLine, err = sandboxProxyDockerfileLine(project.Root, agentRuntime)
+		if err != nil {
+			return nil, err
+		}
+		if sandboxBoxLine, err = sandboxBoxDockerfileLine(project.Root, agentRuntime); err != nil {
+			return nil, err
+		}
+		declared, err := setupSecretsConfig(project.Root, agentRuntime)
+		if err != nil {
+			return nil, err
+		}
+		setupSecretMounts = setupSecretNames(append(slices.Clone(runCtx.buildSecrets), declared...))
+	}
 	langgraph, err := generateLanggraphJSON(langgraphManifestInputs{
 		graph:                  graph,
 		language:               language,
@@ -779,6 +824,10 @@ func compileInner(
 		threadTTL:                 threadTTL,
 		threadProgram:             agentRuntime == AgentRuntimeSandbox,
 		vendoredDeploymentRuntime: vendoredDeploymentRuntime,
+		threadBoxSetup:            threadBoxSetup,
+		threadBoxSetupSecrets:     setupSecretMounts,
+		sandboxProxyLine:          sandboxProxyLine,
+		sandboxBoxLine:            sandboxBoxLine,
 	})
 	if err != nil {
 		return nil, err
@@ -867,6 +916,7 @@ func compileInner(
 		Identity:         identity,
 		Memory:           memory,
 		Sandbox:          hasSandboxEntry || recipe != nil,
+		ThreadBoxSetup:   threadBoxSetup,
 		HasSkills:        runCtx.hasSkills,
 		ScheduleCrons:    scheduleCrons,
 		Warnings:         warnings,

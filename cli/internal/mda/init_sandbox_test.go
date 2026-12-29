@@ -42,10 +42,10 @@ func initTestSandboxOptions(t *testing.T) *SandboxOptions {
 }
 
 func TestInitSandboxNoOptionsKeepsTheStarterArguments(t *testing.T) {
-	if got, want := sandboxModule(initTestSandboxPY, nil, Python), "from managed_deepagents import define_sandbox\n\nsandbox = define_sandbox(\n    # Reclaim idle sandboxes after 10 minutes.\n    idle_ttl_seconds=600,\n    # Default per-command timeout, in seconds.\n    default_timeout=600,\n)\n"; got != want {
+	if got, want := sandboxModule(initTestSandboxPY, nil, Python), "from managed_deepagents import define_sandbox\n\nsandbox = define_sandbox(\n    # Default per-command timeout, in seconds.\n    default_timeout=600,\n)\n"; got != want {
 		t.Errorf("python:\n%s", got)
 	}
-	if got, want := sandboxModule(initTestSandboxTS, nil, TypeScript), "import { defineSandbox } from \"managed-deepagents\";\n\nexport const sandbox = defineSandbox({\n  // Reclaim idle sandboxes after 10 minutes.\n  idleTtlSeconds: 600,\n  // Default per-command timeout, in seconds.\n  defaultTimeout: 600,\n});\n"; got != want {
+	if got, want := sandboxModule(initTestSandboxTS, nil, TypeScript), "import { defineSandbox } from \"managed-deepagents\";\n\nexport const sandbox = defineSandbox({\n  // Default per-command timeout, in seconds.\n  defaultTimeout: 600,\n});\n"; got != want {
 		t.Errorf("typescript:\n%s", got)
 	}
 }

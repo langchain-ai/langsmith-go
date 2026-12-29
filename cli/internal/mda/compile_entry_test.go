@@ -5,7 +5,13 @@ package mda
 
 import (
 	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"reflect"
+	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -355,6 +361,78 @@ func TestAThreadProgramSImageBringsTheDeploymentRuntimeAndRunsTheProgram(t *test
 	}
 }
 
+func TestAThreadProgramSImageRunsSetupShBeforeTheProgram(t *testing.T) {
+	t.Setenv(deploymentRuntimeImageEnv, "")
+	_, value := entryTestManifest(t, langgraphManifestInputs{
+		graph:                  "./_mda_entry.py:agent",
+		language:               Python,
+		apiVersion:             LanggraphAPIVersion,
+		pythonVersion:          entryTestPythonVersion,
+		assistantID:            "agent",
+		includeVendoredRuntime: true,
+		threadProgram:          true,
+		threadBoxSetup:         true,
+	})
+	lines := entryTestStrings(t, value, "dockerfile_lines")
+	at := func(wanted string) int {
+		t.Helper()
+		index := slices.Index(lines, wanted)
+		if index < 0 {
+			t.Fatalf("no %q in %q", wanted, lines)
+		}
+		return index
+	}
+	copyLine := at("COPY sandbox/setup.sh /tmp/mda-setup.sh")
+	run := at("RUN bash -e /tmp/mda-setup.sh && rm -f /tmp/mda-setup.sh")
+	entrypoint := at(`ENTRYPOINT ["python", "-m", "managed_deepagents.program"]`)
+	if !(copyLine < run && run < entrypoint) {
+		t.Errorf("setup.sh lines out of order: %q", lines)
+	}
+}
+
+func TestSetupShSeesEachMountedSecretAsAnEnvVar(t *testing.T) {
+	skipOnWindows(t)
+	dir := t.TempDir()
+	secrets := filepath.Join(dir, "secrets")
+	if err := os.MkdirAll(secrets, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(secrets, "GH_TOKEN"), []byte("t0k'en $x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	script := filepath.Join(dir, "setup.sh")
+	out := filepath.Join(dir, "out")
+	body := fmt.Sprintf("printf '%%s|%%s' \"$GH_TOKEN\" \"${UNSET_TOKEN-unset}\" > %s\n", out)
+	if err := os.WriteFile(script, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// The step as the image build runs it, at this test's paths.
+	command := strings.NewReplacer(setupSecretsDir, secrets, "/tmp/mda-setup.sh", script).Replace(setupWithSecrets)
+	if output, err := exec.Command("sh", "-c", command).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, output)
+	}
+	got, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "t0k'en $x|unset" {
+		t.Errorf("setup.sh saw %q", got)
+	}
+}
+
+func TestSetupShRunsWhenTheBuildMountedNoSecret(t *testing.T) {
+	skipOnWindows(t)
+	dir := t.TempDir()
+	script := filepath.Join(dir, "setup.sh")
+	if err := os.WriteFile(script, []byte("exit 0\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	command := strings.NewReplacer(setupSecretsDir, filepath.Join(dir, "none"), "/tmp/mda-setup.sh", script).Replace(setupWithSecrets)
+	if output, err := exec.Command("sh", "-c", command).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, output)
+	}
+}
+
 func TestAThreadProgramWithRoutesOfItsOwnNamesTheirServer(t *testing.T) {
 	t.Setenv(deploymentRuntimeImageEnv, "")
 	_, value := entryTestManifest(t, langgraphManifestInputs{
@@ -464,5 +542,15 @@ func TestGenerateLanggraphJSONAddsAuthBlockWhenIdentityPresent(t *testing.T) {
 	// The ingress secret must never be allowlisted into config.configurable.
 	if entryTestHasString(includes, "x-mda-ingress-secret") {
 		t.Errorf("the ingress secret is allowlisted: %q", includes)
+	}
+}
+
+// skipOnWindows skips a test that runs the image build's setup step under sh:
+// the step runs only in a Linux image build, and sh on Windows can't read the
+// test's Windows paths.
+func skipOnWindows(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the setup step runs only in a Linux image build")
 	}
 }

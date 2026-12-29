@@ -65,7 +65,7 @@ func recipeTestDeref(value *string) string {
 // recipeTestManifest compiles the recipe and requires one to be written.
 func recipeTestManifest(t *testing.T, project *Project, factory bool) *SandboxRecipeManifest {
 	t.Helper()
-	manifest, err := writeSandboxRecipeManifest(project, filepath.Join(project.Root, "build"), factory)
+	manifest, err := writeSandboxRecipeManifest(project, filepath.Join(project.Root, "build"), factory, AgentRuntimeAgentServer)
 	if err != nil {
 		t.Fatalf("writeSandboxRecipeManifest: %v", err)
 	}
@@ -211,7 +211,7 @@ func TestComputedFsCapacityBytesFailsOnlyWithADockerImage(t *testing.T) {
 		recipeTestWriteSandbox(t, root, "sandbox/__init__.py",
 			"sandbox = define_sandbox("+base+", fs_capacity_bytes=2 * 1024**3)\n")
 		project := recipeTestSandboxProject(root, Python, "sandbox/__init__.py")
-		return writeSandboxRecipeManifest(project, filepath.Join(root, "build"), false)
+		return writeSandboxRecipeManifest(project, filepath.Join(root, "build"), false, AgentRuntimeAgentServer)
 	}
 
 	manifest, err := compile("snapshot_name=\"base\"")
@@ -230,7 +230,7 @@ func TestPlainTypescriptSandboxDoesNotEmitARecipe(t *testing.T) {
 	recipeTestWriteSandbox(t, root, "sandbox/index.ts", "export const sandbox = defineSandbox();\n")
 	project := recipeTestSandboxProject(root, TypeScript, "sandbox/index.ts")
 
-	manifest, err := writeSandboxRecipeManifest(project, filepath.Join(root, "build"), false)
+	manifest, err := writeSandboxRecipeManifest(project, filepath.Join(root, "build"), false, AgentRuntimeAgentServer)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +261,7 @@ func TestStaticSetupScriptWithoutDeclarationDoesNotEmitARecipe(t *testing.T) {
 	root := t.TempDir()
 	project := recipeTestSetupOnlyProject(t, root)
 
-	manifest, err := writeSandboxRecipeManifest(project, filepath.Join(root, "build"), false)
+	manifest, err := writeSandboxRecipeManifest(project, filepath.Join(root, "build"), false, AgentRuntimeAgentServer)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -318,7 +318,7 @@ func TestDynamicPythonRuntimeOnlyOptionsDoNotEmitARecipe(t *testing.T) {
 		"sandbox = define_sandbox(default_timeout=int(os.environ['TIMEOUT']))\n")
 	project := recipeTestSandboxProject(root, Python, "sandbox/__init__.py")
 
-	manifest, err := writeSandboxRecipeManifest(project, filepath.Join(root, "build"), false)
+	manifest, err := writeSandboxRecipeManifest(project, filepath.Join(root, "build"), false, AgentRuntimeAgentServer)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +334,7 @@ func TestDynamicBakeOptionsStillFailStaticExtraction(t *testing.T) {
 		"export const sandbox = defineSandbox({ dockerImage: process.env.IMAGE });\n")
 	project := recipeTestSandboxProject(root, TypeScript, "sandbox/index.ts")
 
-	_, err := writeSandboxRecipeManifest(project, filepath.Join(root, "build"), false)
+	_, err := writeSandboxRecipeManifest(project, filepath.Join(root, "build"), false, AgentRuntimeAgentServer)
 
 	recipeTestErrorContains(t, err, "dockerImage", "not static")
 }
@@ -398,7 +398,7 @@ func TestDockerfileWithADeclaredBaseIsRejected(t *testing.T) {
 	project := recipeTestSandboxProject(root, Python, "sandbox/__init__.py")
 	project.Files = append([]string{filepath.Join("sandbox", "Dockerfile")}, project.Files...)
 
-	_, err := writeSandboxRecipeManifest(project, filepath.Join(root, "build"), false)
+	_, err := writeSandboxRecipeManifest(project, filepath.Join(root, "build"), false, AgentRuntimeAgentServer)
 
 	recipeTestErrorContains(t, err, "sandbox/Dockerfile cannot be combined")
 }
@@ -412,12 +412,12 @@ func TestRegistryNeedsADockerImageOrADockerfile(t *testing.T) {
 	project := recipeTestSandboxProject(root, Python, "sandbox/__init__.py")
 	outDir := filepath.Join(root, "build")
 
-	_, err := writeSandboxRecipeManifest(project, outDir, false)
+	_, err := writeSandboxRecipeManifest(project, outDir, false, AgentRuntimeAgentServer)
 	recipeTestErrorContains(t, err, "sandbox registry requires")
 
 	recipeTestWriteSandbox(t, root, "sandbox/Dockerfile", "FROM ghcr.io/acme/base:1\n")
 	project.Files = append([]string{filepath.Join("sandbox", "Dockerfile")}, project.Files...)
-	manifest, err := writeSandboxRecipeManifest(project, outDir, false)
+	manifest, err := writeSandboxRecipeManifest(project, outDir, false, AgentRuntimeAgentServer)
 	if err != nil || manifest == nil {
 		t.Fatalf("writeSandboxRecipeManifest = %v, %v", manifest, err)
 	}
@@ -460,4 +460,90 @@ func TestRecipeDigestIsStableAndLengthBounded(t *testing.T) {
 		recipeDigest(nil, nil, nil, recipeTestText("python:3.12"), nil, &capacity) {
 		t.Fatal("digest ignores fs_capacity_bytes")
 	}
+}
+
+// threadBoxTestCheck runs checkThreadBoxSandbox on a Python project whose
+// sandbox/__init__.py holds declaration.
+func threadBoxTestCheck(t *testing.T, declaration string) error {
+	t.Helper()
+	recipeTestNeedPython(t)
+	root := t.TempDir()
+	recipeTestWriteSandbox(t, root, "sandbox/__init__.py", declaration)
+	project := recipeTestSandboxProject(root, Python, "sandbox/__init__.py")
+	return checkThreadBoxSandbox(project)
+}
+
+func TestAThreadBoxTakesDefaultTimeoutOrNothing(t *testing.T) {
+	for _, declaration := range []string{
+		"sandbox = define_sandbox()\n",
+		"sandbox = define_sandbox(default_timeout=30)\n",
+	} {
+		if err := threadBoxTestCheck(t, declaration); err != nil {
+			t.Errorf("%q: %v", declaration, err)
+		}
+	}
+}
+
+func TestAThreadBoxRefusesStaticSeparateOptions(t *testing.T) {
+	err := threadBoxTestCheck(t, "sandbox = define_sandbox(idle_ttl_seconds=600, default_timeout=30, vcpus=2)\n")
+	recipeTestErrorContains(t, err,
+		"sets `idle_ttl_seconds`, `vcpus`, which a sandbox deployment",
+		"Remove them",
+	)
+}
+
+func TestAThreadBoxRefusesOptionsItCannotRead(t *testing.T) {
+	err := threadBoxTestCheck(t,
+		"def pick(rt):\n    return None\n\nsandbox = define_sandbox(resolve=pick, proxy_config=PROXY)\n")
+	recipeTestErrorContains(t, err, "`proxy_config`", "`resolve`")
+}
+
+func TestASeparateSandboxTakesEveryOptionAndADockerfile(t *testing.T) {
+	if err := threadBoxTestCheck(t,
+		"sandbox = define_sandbox(separate=True, idle_ttl_seconds=600, resolve=pick, proxy_config=PROXY)\n",
+	); err != nil {
+		t.Errorf("separate options: %v", err)
+	}
+	root := t.TempDir()
+	recipeTestWriteSandbox(t, root, "sandbox/Dockerfile", "FROM python:3.12\n")
+	recipeTestWriteSandbox(t, root, "sandbox/__init__.py", "sandbox = define_sandbox(separate=True)\n")
+	project := recipeTestSandboxProject(root, Python, "sandbox/__init__.py")
+	project.Files = append(project.Files, filepath.Join("sandbox", "Dockerfile"))
+	if err := checkThreadBoxSandbox(project); err != nil {
+		t.Errorf("separate Dockerfile: %v", err)
+	}
+}
+
+func TestSeparateFalseIsAThreadBox(t *testing.T) {
+	err := threadBoxTestCheck(t, "sandbox = define_sandbox(separate=False, vcpus=2)\n")
+	recipeTestErrorContains(t, err, "sets `vcpus`", "set `separate=True`")
+}
+
+func TestAThreadBoxRefusesASandboxDockerfile(t *testing.T) {
+	root := t.TempDir()
+	recipeTestWriteSandbox(t, root, "sandbox/Dockerfile", "FROM python:3.12\n")
+	project := &Project{
+		Root:      root,
+		Language:  Python,
+		AgentFile: "agent.py",
+		Files:     []string{filepath.Join("sandbox", "Dockerfile")},
+	}
+	recipeTestErrorContains(t, checkThreadBoxSandbox(project), "Move what it installs into sandbox/setup.sh")
+}
+
+func TestAThreadBoxTakesOnlyEnvVarsInRunConfig(t *testing.T) {
+	if err := threadBoxTestCheck(t,
+		"sandbox = define_sandbox(run_config={\"env_vars\": {\"A\": \"1\"}})\n",
+	); err != nil {
+		t.Errorf("env_vars: %v", err)
+	}
+	err := threadBoxTestCheck(t,
+		"sandbox = define_sandbox(run_config={\"env_vars\": {\"A\": \"1\"}, \"user\": \"root\"})\n")
+	recipeTestErrorContains(t, err, "sets `run_config.user`", "Remove it")
+	// The rest of the declaration isn't static, but run_config is.
+	err = threadBoxTestCheck(t,
+		"sandbox = define_sandbox(default_timeout=TIMEOUT, run_config={\"user\": \"root\"})\n")
+	recipeTestErrorContains(t, err, "sets `run_config.user`")
+	err = threadBoxTestCheck(t, "sandbox = define_sandbox(run_config=[1])\n")
+	recipeTestErrorContains(t, err, "sets `run_config`,")
 }

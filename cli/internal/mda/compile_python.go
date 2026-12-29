@@ -253,6 +253,53 @@ func CheckSandboxRuntimeSupported(project *Project) error {
 	return nil
 }
 
+// sandboxRefusedAsyncSubagentKeys are the async subagent keys a sandbox
+// deployment refuses, each with what replaces it there.
+var sandboxRefusedAsyncSubagentKeys = [...]struct{ key, instead string }{
+	{"notify_parent", "the agent always hears when a task ends, as a message in its conversation"},
+	{"webhook", "a sandbox deployment calls no webhook when a task ends; the agent hears of it as a " +
+		"message in its conversation"},
+	{"update_strategy", "a message to a running task is delivered as the task's own steering decides, or as " +
+		"`message_task`'s `delivery` asks"},
+}
+
+// checkSandboxAsyncSubagents refuses an async subagent spec that sets a key a
+// sandbox deployment can't honour, naming the key and what to do instead.
+func checkSandboxAsyncSubagents(specs []AsyncSubagentKeys) error {
+	for _, spec := range specs {
+		for _, refused := range sandboxRefusedAsyncSubagentKeys {
+			if !slices.Contains(spec.Keys, refused.key) {
+				continue
+			}
+			which := "an async subagent"
+			if spec.Name != nil {
+				which = fmt.Sprintf("async subagent `%s`", *spec.Name)
+			}
+			return fmt.Errorf(
+				"%s sets `%s`, which a sandbox deployment doesn't take: %s. "+
+					"Remove `%s` from the subagent, or the `[tool.mda] runtime = \"sandbox\"` setting",
+				which, refused.key, refused.instead, refused.key,
+			)
+		}
+	}
+	return nil
+}
+
+// CheckSandboxDeployment is everything a sandbox deployment refuses that its
+// project's files show: CheckSandboxRuntimeSupported, async subagent keys it
+// can't honour, and a sandbox declaration its thread box can't honour. Deploy
+// runs it before it changes anything remote, and compile again for any other
+// caller.
+func CheckSandboxDeployment(project *Project, agent AgentStaticConfig) error {
+	if err := CheckSandboxRuntimeSupported(project); err != nil {
+		return err
+	}
+	if err := checkSandboxAsyncSubagents(agent.AsyncSubagentKeys); err != nil {
+		return err
+	}
+	return checkThreadBoxSandbox(project)
+}
+
 // ProjectAgentRuntime is where the project's deployment runs, from
 // `[tool.mda] runtime`; only a Python project can run as a thread program.
 func ProjectAgentRuntime(project *Project) (AgentRuntime, error) {

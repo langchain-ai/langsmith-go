@@ -698,7 +698,7 @@ func TestSyncContextHubReportsWhatItPreserved(t *testing.T) {
 	}
 	// Skills were not edited in the Hub since the last sync, so local (none)
 	// wins there even though instructions are kept.
-	if deployContext != (DeployContext{Repo: "my-agent"}) {
+	if !reflect.DeepEqual(deployContext, DeployContext{Repo: "my-agent"}) {
 		t.Errorf("deploy context = %+v", deployContext)
 	}
 	body, _ := decodeTestJSON(t, stub.recorded()[2].Body).(map[string]any)

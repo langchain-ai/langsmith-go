@@ -653,7 +653,7 @@ func TestRecipeSpecFromProjectReadsTheManifestAndSetupScript(t *testing.T) {
 	if spec, err := recipeSpecFromProject(project, outDir); err != nil || spec != nil {
 		t.Fatalf("spec = %+v, err = %v", spec, err)
 	}
-	manifest, err := writeSandboxRecipeManifest(project, outDir, true)
+	manifest, err := writeSandboxRecipeManifest(project, outDir, true, AgentRuntimeAgentServer)
 	if err != nil || manifest == nil {
 		t.Fatalf("manifest = %+v, err = %v", manifest, err)
 	}

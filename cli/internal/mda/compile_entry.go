@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"os"
 	"path"
+	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -71,6 +73,9 @@ type runtimeContext struct {
 	// repo is the Context Hub repo handle (deploy).
 	repo      string
 	hasSkills bool
+	// buildSecrets are the build's secrets a thread box's `setup.sh` gets
+	// (deploy): setupSecretNames of DeployContext.BuildSecrets.
+	buildSecrets []string
 }
 
 func (c runtimeContext) isEval() bool { return c.kind == runtimeContextEval }
@@ -677,6 +682,19 @@ type langgraphManifestInputs struct {
 	// (MDA_DEPLOYMENT_RUNTIME_SOURCE), for a thread program's image to copy
 	// instead of the published runtime image.
 	vendoredDeploymentRuntime bool
+	// threadBoxSetup runs the project's `sandbox/setup.sh` in a thread
+	// program's image build: the agent's machine is the thread's own box,
+	// which runs that image.
+	threadBoxSetup bool
+	// threadBoxSetupSecrets are the build secrets `setup.sh` runs with, as
+	// env vars of the same names.
+	threadBoxSetupSecrets []string
+	// sandboxProxyLine is the `LABEL` carrying `[tool.mda.sandbox.proxy]`'s
+	// callbacks, for a thread program; empty for none.
+	sandboxProxyLine string
+	// sandboxBoxLine is the `LABEL` carrying `[tool.mda.sandbox.box]`'s size,
+	// for a thread program; empty for none.
+	sandboxBoxLine string
 }
 
 // threadProgramDockerfileLines is what a thread program's image adds to the
@@ -685,17 +703,69 @@ type langgraphManifestInputs struct {
 //
 // The runtime comes from runtimeImage, or from the build's own copy when
 // runtimeImage is empty (MDA_DEPLOYMENT_RUNTIME_SOURCE).
-func threadProgramDockerfileLines(runtimeImage string) []string {
+func threadProgramDockerfileLines(runtimeImage string, threadBoxSetup bool, setupSecrets []string) []string {
 	runtimeCopy := fmt.Sprintf("COPY %s /opt/deployment-runtime", vendoredDeploymentRuntimeDir)
 	if runtimeImage != "" {
 		runtimeCopy = fmt.Sprintf("COPY --from=%s /app/deployment-runtime/py /opt/deployment-runtime", runtimeImage)
 	}
-	return []string{
+	lines := []string{
 		runtimeCopy,
 		"ENV PYTHONPATH=/opt/deployment-runtime${PYTHONPATH:+:${PYTHONPATH}}",
+		// What `deployment_runtime()` reads, in the program and in what it runs.
+		"ENV MDA_DEPLOYMENT_RUNTIME=sandbox",
+	}
+	if threadBoxSetup {
+		// The agent's tools act in the thread's own box, which runs this
+		// image: `setup.sh` prepares it here, once per build, as a sandbox
+		// recipe would.
+		lines = append(lines, threadBoxSetupLines(setupSecrets)...)
+	}
+	return append(lines,
 		`ENTRYPOINT ["python", "-m", "managed_deepagents.program"]`,
 		"CMD []",
+	)
+}
+
+// threadBoxSetupLines run `sandbox/setup.sh` in a thread program's image
+// build, with `bash -e` as a sandbox recipe's bake does. Each of secrets is
+// mounted for that step alone (never in a layer) and exported under its own
+// name; one the build didn't get is left unset.
+func threadBoxSetupLines(secrets []string) []string {
+	run := "RUN bash -e /tmp/mda-setup.sh && rm -f /tmp/mda-setup.sh"
+	if len(secrets) > 0 {
+		mounts := make([]string, 0, len(secrets))
+		for _, name := range secrets {
+			mounts = append(mounts, fmt.Sprintf("--mount=type=secret,id=%s,target=%s/%s,required=false", name, setupSecretsDir, name))
+		}
+		run = "RUN " + strings.Join(mounts, " ") + " " + setupWithSecrets + " && rm -f /tmp/mda-setup.sh"
 	}
+	return []string{"COPY sandbox/setup.sh /tmp/mda-setup.sh", run}
+}
+
+// setupSecretsDir is where a thread box's setup step mounts the build's secrets.
+const setupSecretsDir = "/run/mda-setup-secrets"
+
+// setupWithSecrets runs `setup.sh` with each file in setupSecretsDir as an
+// env var named after it.
+const setupWithSecrets = `bash -c 'for f in ` + setupSecretsDir + `/*; do [ -f "$f" ] && export "${f##*/}=$(cat "$f")"; done; exec bash -e /tmp/mda-setup.sh'`
+
+// setupSecretIDPattern is an env var name: a build secret's id that can go on
+// a Dockerfile line and be exported as it is.
+var setupSecretIDPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// setupSecretNames are the names among a build's secrets that a thread box's
+// `setup.sh` gets: those not reserved for LangSmith or the CLI (as
+// bakeEnvVars forwards to a separate sandbox's setup) that are env var
+// names, sorted.
+func setupSecretNames(names []string) []string {
+	kept := []string{}
+	for _, name := range names {
+		if !isReservedEnvVar(name) && setupSecretIDPattern.MatchString(name) {
+			kept = append(kept, name)
+		}
+	}
+	slices.Sort(kept)
+	return slices.Compact(kept)
 }
 
 const (
@@ -808,9 +878,15 @@ func generateLanggraphJSON(inputs langgraphManifestInputs) (string, error) {
 		if !inputs.vendoredDeploymentRuntime {
 			runtimeImage = resolveDeploymentRuntimeImage(os.Getenv(deploymentRuntimeImageEnv))
 		}
-		lines := threadProgramDockerfileLines(runtimeImage)
+		lines := threadProgramDockerfileLines(runtimeImage, inputs.threadBoxSetup, inputs.threadBoxSetupSecrets)
 		if inputs.managedHTTPPath != "" {
 			lines = append(lines, serverDockerfileLine)
+		}
+		if inputs.sandboxProxyLine != "" {
+			lines = append(lines, inputs.sandboxProxyLine)
+		}
+		if inputs.sandboxBoxLine != "" {
+			lines = append(lines, inputs.sandboxBoxLine)
 		}
 		value.Set("dockerfile_lines", lines)
 	}

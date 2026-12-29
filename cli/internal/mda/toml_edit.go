@@ -276,6 +276,24 @@ func (v *tomlValue) asString() (string, bool) {
 	return "", false
 }
 
+// asInteger is toml_edit's Value::as_integer: the value when it is a TOML
+// integer in any form TOML allows (`65_536`, `+1`, `0xff`, `0o17`, `0b1010`),
+// false for any other value or one that doesn't fit an int64.
+// parseTomlDocument has checked the document is valid TOML, so a scalar's text
+// is well formed.
+func (v *tomlValue) asInteger() (int64, bool) {
+	if v == nil || v.kind != tomlScalar {
+		return 0, false
+	}
+	text, base := strings.ReplaceAll(v.repr, "_", ""), 10
+	if len(text) > 2 && text[0] == '0' && strings.ContainsRune("xob", rune(text[1])) {
+		base = map[byte]int{'x': 16, 'o': 8, 'b': 2}[text[1]]
+		text = text[2:]
+	}
+	n, err := strconv.ParseInt(text, base, 64)
+	return n, err == nil
+}
+
 // push is Array::push: the value takes the default decor.
 func (v *tomlValue) push(elem *tomlValue) { v.elems = append(v.elems, elem) }
 

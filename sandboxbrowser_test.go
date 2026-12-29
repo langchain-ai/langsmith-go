@@ -53,6 +53,18 @@ func TestSandboxBrowserNewWithOptionalParams(t *testing.T) {
 			}}),
 			Description: langsmith.F("description"),
 			NoProxy:     langsmith.F([]string{"string"}),
+			Outbound: langsmith.F(langsmith.ProxyConfigOutboundParam{
+				URL:            langsmith.F("url"),
+				InterceptHTTPS: langsmith.F(true),
+				RequestHeaders: langsmith.F([]langsmith.ProxyConfigOutboundRequestHeaderParam{{
+					Name:  langsmith.F("name"),
+					Type:  langsmith.F(langsmith.ProxyConfigOutboundRequestHeadersTypePlaintext),
+					IsSet: langsmith.F(true),
+					Value: langsmith.F("value"),
+				}}),
+				TimeoutSeconds: langsmith.F(int64(1)),
+				TtlSeconds:     langsmith.F(int64(0)),
+			}),
 			Rules: langsmith.F([]langsmith.ProxyConfigRuleParam{{
 				Name: langsmith.F("name"),
 				Aws: langsmith.F[langsmith.ProxyConfigRulesAwsUnionParam](langsmith.ProxyConfigRulesAwsSandboxesProxyAwsRoleConfigParam{

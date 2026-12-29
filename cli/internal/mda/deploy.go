@@ -246,6 +246,13 @@ func runDeploySession(ctx context.Context, opts DeployOptions, project *Project,
 		runtimeAssistantID = ThreadProgramGraph
 	}
 	secrets = ensureAssistantIDSecret(secrets, runtimeAssistantID)
+	setupSecrets, err := ProjectSetupSecrets(project)
+	if err != nil {
+		return err
+	}
+	if secrets, err = markSetupSecrets(secrets, setupSecrets, agentRuntime, envPath); err != nil {
+		return err
+	}
 	// Redeploys pause and resume in-flight runs instead of cancelling them.
 	// The Agent Server only supports this for Python graphs. Users cannot set
 	// it: the flag is reserved, so the env file never uploads it.
@@ -318,7 +325,7 @@ func runDeploySession(ctx context.Context, opts DeployOptions, project *Project,
 	// A sandbox declaration with no recipe never hits the sandbox API during
 	// bake, so this has to run as a preflight. After Context Hub sync it would
 	// leave remote state changed on an org that cannot run the agent.
-	usesSandbox, err := ProjectUsesSandbox(project)
+	usesSandbox, err := DeployUsesSandbox(project)
 	if err != nil {
 		return err
 	}
@@ -367,7 +374,9 @@ func runDeploySession(ctx context.Context, opts DeployOptions, project *Project,
 	// deployment, before anything remote changes.
 	deploymentType := opts.DeploymentType
 	if agentRuntime == AgentRuntimeSandbox {
-		if err := CheckSandboxRuntimeSupported(project); err != nil {
+		// Before the Context Hub plan, which creates a missing repo: a refused
+		// deploy leaves nothing behind.
+		if err := CheckSandboxDeployment(project, agent); err != nil {
 			return err
 		}
 		if source.Push != nil {
@@ -396,6 +405,9 @@ func runDeploySession(ctx context.Context, opts DeployOptions, project *Project,
 	summary, err := compileForDeployStep(ctx, out, project, outDir, contextPlan.deployContext(contextResolution), installation)
 	if err != nil {
 		return err
+	}
+	if summary.ThreadBoxSetup && len(setupSecrets) == 0 {
+		logWarning(out, setupWithoutSecrets)
 	}
 
 	// -- 4a. Bake sandbox recipe snapshot -----------------------------------
@@ -708,3 +720,10 @@ func runDeploySession(ctx context.Context, opts DeployOptions, project *Project,
 	outro(out, fmt.Sprintf("Deployed '%s' to LangSmith.", name))
 	return nil
 }
+
+// setupWithoutSecrets is what `mda deploy` says when the image build runs a
+// thread box's `setup.sh` and the project lists no setup secrets: the build
+// gets none of the secrets `mda deploy` sets.
+const setupWithoutSecrets = "sandbox/setup.sh runs in the image build with no secrets. " +
+	"List the ones it reads in [tool.mda.sandbox] setup_secrets: `mda deploy` sends them " +
+	"for the build alone, and they never reach the snapshot or a thread's box."

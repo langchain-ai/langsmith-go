@@ -42,9 +42,6 @@ const (
 	// sandboxOptionsPlaceholder in sandbox templates is replaced with the
 	// sandbox's arguments.
 	sandboxOptionsPlaceholder = "__MDA_SANDBOX_OPTIONS__"
-	// sandboxDefaultIdleTTLSeconds is the idle seconds before the starter's
-	// sandbox is reclaimed.
-	sandboxDefaultIdleTTLSeconds = 600
 )
 
 // sandboxModule is template with its arguments filled in from options, or the
@@ -111,14 +108,11 @@ func sandboxArguments(options *SandboxOptions, language Language) string {
 	if options.SnapshotID != nil {
 		out.WriteString(indent + key("snapshot_id", "snapshotId") + assign + sourceLit(*options.SnapshotID) + ",\n")
 	}
-	idle := key("idle_ttl_seconds", "idleTtlSeconds")
+	// The starter sets no idle TTL: a sandbox deployment's thread box refuses
+	// one, and a LangSmith sandbox then takes the SDK's default.
 	if options.IdleTTLSeconds != nil {
-		out.WriteString(indent + idle + assign + strconv.FormatUint(*options.IdleTTLSeconds, 10) + ",\n")
-	} else {
-		// The starter's value and comment, so an export without a Fleet TTL
-		// writes the same file `mda init` does.
-		out.WriteString(indent + comment + " Reclaim idle sandboxes after 10 minutes.\n" +
-			indent + idle + assign + strconv.Itoa(sandboxDefaultIdleTTLSeconds) + ",\n")
+		out.WriteString(indent + key("idle_ttl_seconds", "idleTtlSeconds") + assign +
+			strconv.FormatUint(*options.IdleTTLSeconds, 10) + ",\n")
 	}
 	if options.DeleteAfterStopSeconds != nil {
 		out.WriteString(indent + key("delete_after_stop_seconds", "deleteAfterStopSeconds") + assign +

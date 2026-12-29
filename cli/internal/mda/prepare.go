@@ -42,6 +42,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -376,11 +377,42 @@ func runPrepareCompile(ctx context.Context, opts PrepareOptions, project *Projec
 	if err != nil {
 		return prepared{}, err
 	}
-	compiled, err := prepareCompileBuild(ctx, opts, project, outDir, DeployContext{Repo: opts.DeploymentName, HasSkills: hasSkills}, installation)
+	buildSecrets, err := prepareBuildSecrets(opts)
+	if err != nil {
+		return prepared{}, err
+	}
+	deployContext := DeployContext{Repo: opts.DeploymentName, HasSkills: hasSkills, BuildSecrets: buildSecrets}
+	compiled, err := prepareCompileBuild(ctx, opts, project, outDir, deployContext, installation)
 	if err != nil {
 		return prepared{}, err
 	}
 	return prepared{deployment: compiled.deploymentName, outDir: outDir, compiledFiles: compiled.compiledFiles}, nil
+}
+
+// prepareBuildSecrets are the names of the deployment secrets in
+// `--env-json` with a value: the builder passes each to the image build as a
+// BuildKit secret of that id.
+func prepareBuildSecrets(opts PrepareOptions) ([]string, error) {
+	if opts.EnvJSON == "" {
+		return nil, nil
+	}
+	envVars, err := readEnvJSON(opts.EnvJSON)
+	if err != nil {
+		return nil, err
+	}
+	return buildSecretNames(envVars), nil
+}
+
+// buildSecretNames are the names of envVars with a value, sorted.
+func buildSecretNames(envVars map[string]string) []string {
+	names := []string{}
+	for name, value := range envVars {
+		if value != "" {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
 }
 
 // prepareCompileBuild compiles, emits requirement manifests, and records the
@@ -490,7 +522,7 @@ func runPrepareProvision(ctx context.Context, opts PrepareOptions, project *Proj
 	if err := ensureIngressSecret(ctx, term, project, envPath, envVars, secrets, client, dashboardURL, workspaceKeys); err != nil {
 		return prepared{}, err
 	}
-	usesSandbox, err := ProjectUsesSandbox(project)
+	usesSandbox, err := DeployUsesSandbox(project)
 	if err != nil {
 		return prepared{}, err
 	}
@@ -525,6 +557,7 @@ func runPrepareProvision(ctx context.Context, opts PrepareOptions, project *Proj
 	outDir := prepareOutputDir(opts, project)
 	var compiled *compiledBuild
 	if opts.Phase == PrepareAll {
+		deployContext.BuildSecrets = buildSecretNames(envVars)
 		compiled, err = prepareCompileBuild(ctx, opts, project, outDir, deployContext, installation)
 		if err != nil {
 			return prepared{}, err

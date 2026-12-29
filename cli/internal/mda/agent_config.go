@@ -95,6 +95,16 @@ type AgentStaticConfig struct {
 	// UnreadableSubagents counts subagent entries MDA cannot read statically
 	// (helper calls, spreads, imports).
 	UnreadableSubagents int
+	// AsyncSubagentKeys is the literal keys each async subagent spec sets
+	// (Python only).
+	AsyncSubagentKeys []AsyncSubagentKeys
+}
+
+// AsyncSubagentKeys is the literal keys of one async subagent spec, and its
+// name when it is a literal.
+type AsyncSubagentKeys struct {
+	Name *string  `json:"name"`
+	Keys []string `json:"keys"`
 }
 
 // GeneralPurposeSubagent is the name of the general-purpose subagent, which
@@ -133,13 +143,14 @@ type AsyncSubagentGraph struct {
 // agentConfigFields is the fields extracted before `name` validation, shared
 // by the language extractors. Its JSON form is the Python extractor's output.
 type agentConfigFields struct {
-	Name                  agentNameValue   `json:"name"`
-	Model                 *string          `json:"model"`
-	IsFactory             bool             `json:"is_factory"`
-	DeclaresDisableMemory bool             `json:"declares_disable_memory"`
-	UnsupportedKeys       []string         `json:"unsupported_keys"`
-	AsyncSubagents        []agentNameValue `json:"async_subagents"`
-	UnreadableSubagents   int              `json:"unreadable_subagents"`
+	Name                  agentNameValue      `json:"name"`
+	Model                 *string             `json:"model"`
+	IsFactory             bool                `json:"is_factory"`
+	DeclaresDisableMemory bool                `json:"declares_disable_memory"`
+	UnsupportedKeys       []string            `json:"unsupported_keys"`
+	AsyncSubagents        []agentNameValue    `json:"async_subagents"`
+	UnreadableSubagents   int                 `json:"unreadable_subagents"`
+	AsyncSubagentKeys     []AsyncSubagentKeys `json:"async_subagent_keys"`
 }
 
 // projectError is an error about the authored project, which the user fixes
@@ -170,6 +181,7 @@ func ReadAgentStaticConfig(project *Project) (AgentStaticConfig, error) {
 		IsFactory:           fields.IsFactory,
 		AsyncSubagents:      asyncSubagents,
 		UnreadableSubagents: fields.UnreadableSubagents,
+		AsyncSubagentKeys:   fields.AsyncSubagentKeys,
 	}
 	if fields.Model != nil {
 		config.Model, config.HasModel = *fields.Model, true

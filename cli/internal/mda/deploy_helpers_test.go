@@ -176,7 +176,7 @@ func TestSecretsSkipReservedAndEmpty(t *testing.T) {
 		sandboxAPIKeyEnv:            "hosted-key",
 		"EMPTY":                     "",
 	})
-	want := []Secret{{"LANGSMITH_GATEWAY_API_KEY", "gateway-secret"}, {"OPENAI_API_KEY", "sk-123"}}
+	want := []Secret{{Name: "LANGSMITH_GATEWAY_API_KEY", Value: "gateway-secret"}, {Name: "OPENAI_API_KEY", Value: "sk-123"}}
 	if !reflect.DeepEqual(secrets, want) {
 		t.Errorf("secrets = %v", secretNames(secrets))
 	}
@@ -213,29 +213,29 @@ func TestDroppedReservedEnvVarsSkipsCLIInputsAndEmptyValues(t *testing.T) {
 
 func TestGeneratedHandoffSecretIsInjectedUnderDeployOwnedName(t *testing.T) {
 	secrets := setMdaHandoffSecret(nil, "generated-secret")
-	if want := []Secret{{mdaHandoffSecretEnv, "generated-secret"}}; !reflect.DeepEqual(secrets, want) {
+	if want := []Secret{{Name: mdaHandoffSecretEnv, Value: "generated-secret"}}; !reflect.DeepEqual(secrets, want) {
 		t.Errorf("secrets = %v", secrets)
 	}
 	secrets = setMdaHandoffSecret(secrets, "rotated")
-	if want := []Secret{{"MDA_HANDOFF_SECRET", "rotated"}}; !reflect.DeepEqual(secrets, want) {
+	if want := []Secret{{Name: "MDA_HANDOFF_SECRET", Value: "rotated"}}; !reflect.DeepEqual(secrets, want) {
 		t.Errorf("replaced = %v", secrets)
 	}
 }
 
 func TestSetWorkspaceIDSecret(t *testing.T) {
 	// Injected when missing.
-	secrets := setWorkspaceIDSecret([]Secret{{"OPENAI_API_KEY", "sk"}}, "ws-1")
-	if want := []Secret{{"OPENAI_API_KEY", "sk"}, {WorkspaceIDEnv, "ws-1"}}; !reflect.DeepEqual(secrets, want) {
+	secrets := setWorkspaceIDSecret([]Secret{{Name: "OPENAI_API_KEY", Value: "sk"}}, "ws-1")
+	if want := []Secret{{Name: "OPENAI_API_KEY", Value: "sk"}, {Name: WorkspaceIDEnv, Value: "ws-1"}}; !reflect.DeepEqual(secrets, want) {
 		t.Errorf("injected = %v", secrets)
 	}
 	// Replaces an existing value.
-	secrets = setWorkspaceIDSecret([]Secret{{WorkspaceIDEnv, "ws-old"}}, "ws-new")
-	if want := []Secret{{WorkspaceIDEnv, "ws-new"}}; !reflect.DeepEqual(secrets, want) {
+	secrets = setWorkspaceIDSecret([]Secret{{Name: WorkspaceIDEnv, Value: "ws-old"}}, "ws-new")
+	if want := []Secret{{Name: WorkspaceIDEnv, Value: "ws-new"}}; !reflect.DeepEqual(secrets, want) {
 		t.Errorf("replaced = %v", secrets)
 	}
 	// An empty ID changes nothing.
-	secrets = setWorkspaceIDSecret([]Secret{{WorkspaceIDEnv, "ws-old"}}, "")
-	if want := []Secret{{WorkspaceIDEnv, "ws-old"}}; !reflect.DeepEqual(secrets, want) {
+	secrets = setWorkspaceIDSecret([]Secret{{Name: WorkspaceIDEnv, Value: "ws-old"}}, "")
+	if want := []Secret{{Name: WorkspaceIDEnv, Value: "ws-old"}}; !reflect.DeepEqual(secrets, want) {
 		t.Errorf("empty = %v", secrets)
 	}
 }
@@ -265,11 +265,11 @@ func TestDeployOwnedSecretsInjectAndOverwrite(t *testing.T) {
 		}},
 	}
 	for _, tc := range cases {
-		want := []Secret{{tc.env, tc.want}}
+		want := []Secret{{Name: tc.env, Value: tc.want}}
 		if got := tc.ensure(nil); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s injected = %v", tc.name, got)
 		}
-		if got := tc.ensure([]Secret{{tc.env, "stale"}}); !reflect.DeepEqual(got, want) {
+		if got := tc.ensure([]Secret{{Name: tc.env, Value: "stale"}}); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s overwrote = %v", tc.name, got)
 		}
 	}
@@ -284,7 +284,7 @@ func TestDeployOwnedSecretsInjectAndOverwrite(t *testing.T) {
 			t.Errorf("%s: an empty value was injected: %v", name, got)
 		}
 	}
-	if got := clearRecipeSnapshotSecret([]Secret{{mdaSandboxRecipeSnapshotEnv, "my-agent--setup-abc"}}); len(got) != 0 {
+	if got := clearRecipeSnapshotSecret([]Secret{{Name: mdaSandboxRecipeSnapshotEnv, Value: "my-agent--setup-abc"}}); len(got) != 0 {
 		t.Errorf("cleared = %v", got)
 	}
 }
@@ -381,12 +381,12 @@ func TestResolveCORSAllowOriginsMergesExactOrigins(t *testing.T) {
 func TestEnsureCORSAllowOrigins(t *testing.T) {
 	env := map[string]string{mdaPublicAppURLEnv: "https://app.example.com"}
 	secrets := ensureCORSAllowOrigins(nil, env)
-	if want := []Secret{{corsAllowOriginsEnv, "https://app.example.com"}}; !reflect.DeepEqual(secrets, want) {
+	if want := []Secret{{Name: corsAllowOriginsEnv, Value: "https://app.example.com"}}; !reflect.DeepEqual(secrets, want) {
 		t.Errorf("injected = %v", secrets)
 	}
 	// An explicit allowlist is kept.
-	secrets = ensureCORSAllowOrigins([]Secret{{corsAllowOriginsEnv, "https://explicit.example.com"}}, env)
-	if want := []Secret{{"CORS_ALLOW_ORIGINS", "https://explicit.example.com"}}; !reflect.DeepEqual(secrets, want) {
+	secrets = ensureCORSAllowOrigins([]Secret{{Name: corsAllowOriginsEnv, Value: "https://explicit.example.com"}}, env)
+	if want := []Secret{{Name: "CORS_ALLOW_ORIGINS", Value: "https://explicit.example.com"}}; !reflect.DeepEqual(secrets, want) {
 		t.Errorf("explicit = %v", secrets)
 	}
 	if secrets := ensureCORSAllowOrigins(nil, map[string]string{}); len(secrets) != 0 {
@@ -413,15 +413,15 @@ func TestResolveHTTPSPublicAPIURL(t *testing.T) {
 
 func TestEnsurePublicAPIURL(t *testing.T) {
 	secrets := ensurePublicAPIURL(nil, "https://slack-abc.us.langgraph.app/")
-	if want := []Secret{{mdaPublicAPIURLEnv, "https://slack-abc.us.langgraph.app"}}; !reflect.DeepEqual(secrets, want) {
+	if want := []Secret{{Name: mdaPublicAPIURLEnv, Value: "https://slack-abc.us.langgraph.app"}}; !reflect.DeepEqual(secrets, want) {
 		t.Errorf("injected = %v", secrets)
 	}
 	// Loopback and an existing value are left alone.
 	if secrets := ensurePublicAPIURL(nil, "http://localhost:5557"); len(secrets) != 0 {
 		t.Errorf("loopback = %v", secrets)
 	}
-	secrets = ensurePublicAPIURL([]Secret{{mdaPublicAPIURLEnv, "https://already.set"}}, "https://other.example.com")
-	if want := []Secret{{"MDA_PUBLIC_API_URL", "https://already.set"}}; !reflect.DeepEqual(secrets, want) {
+	secrets = ensurePublicAPIURL([]Secret{{Name: mdaPublicAPIURLEnv, Value: "https://already.set"}}, "https://other.example.com")
+	if want := []Secret{{Name: "MDA_PUBLIC_API_URL", Value: "https://already.set"}}; !reflect.DeepEqual(secrets, want) {
 		t.Errorf("existing = %v", secrets)
 	}
 }

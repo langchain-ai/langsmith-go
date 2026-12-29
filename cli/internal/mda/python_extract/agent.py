@@ -5,6 +5,8 @@
 # migration error. `async_subagents` lists the names of subagent dicts marked
 # `"async": True`; one whose name or flag isn't a literal is reported DYNAMIC.
 # `unreadable_subagents` counts subagent entries MDA cannot read statically.
+# `async_subagent_keys` lists, for each async subagent dict, its name (or None)
+# and the literal keys it sets, so a sandbox build can refuse the ones it can't run.
 import json
 
 DEFINE_DEEP_AGENT_UNSUPPORTED_KEYS = frozenset(
@@ -183,9 +185,16 @@ def subagent_entries(value, bindings, seen=frozenset()):
     return entries
 
 
-def async_subagents(call, bindings):
+def literal_keys(spec):
+    return sorted(
+        {key.value for key in spec.keys if isinstance(key, ast.Constant) and isinstance(key.value, str)}
+    )
+
+
+def async_subagents(call, bindings, keys=None):
     """Return (names, unreadable): async subagent names, and how many elements
-    MDA could not read (the runtime rejects any of those that is async)."""
+    MDA could not read (the runtime rejects any of those that is async). With
+    `keys`, append each async subagent's `{name, keys}` to it."""
     names, unreadable = [], 0
     for kw in call.keywords:
         if kw.arg != "subagents":
@@ -207,6 +216,13 @@ def async_subagents(call, bindings):
             name = async_subagent_name(element)
             if name is not None:
                 names.append(name)
+                if keys is not None:
+                    keys.append(
+                        {
+                            "name": name.get("value"),
+                            "keys": literal_keys(element),
+                        }
+                    )
     return names, unreadable
 
 
@@ -260,6 +276,7 @@ result = {
     "unsupported_keys": [],
     "async_subagents": [],
     "unreadable_subagents": 0,
+    "async_subagent_keys": [],
 }
 module_bindings = literal_bindings(tree.body)
 
@@ -282,7 +299,7 @@ for node in ast.iter_child_nodes(tree):
             if kw.arg in DEFINE_DEEP_AGENT_UNSUPPORTED_KEYS
         ]
         result["async_subagents"], result["unreadable_subagents"] = async_subagents(
-            value, module_bindings
+            value, module_bindings, result["async_subagent_keys"]
         )
         # First static model wins (historical model extractor behavior).
         if result["model"] is None:
@@ -300,7 +317,7 @@ if result["name"]["kind"] == "ABSENT" and factory is not None:
         body = [] if isinstance(factory, ast.Lambda) else factory.body
         bindings = {**module_bindings, **literal_bindings(body)}
         result["async_subagents"], result["unreadable_subagents"] = async_subagents(
-            call, bindings
+            call, bindings, result["async_subagent_keys"]
         )
     result["model"] = None
     result["is_factory"] = True

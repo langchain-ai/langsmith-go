@@ -127,10 +127,15 @@ type ProxyConfig struct {
 	Callbacks     []ProxyConfigCallback    `json:"callbacks"`
 	// Description says what this configuration as a whole lets the sandbox reach,
 	// complementing the per-rule descriptions. At most 1024 characters.
-	Description string            `json:"description"`
-	NoProxy     []string          `json:"no_proxy"`
-	Rules       []ProxyConfigRule `json:"rules"`
-	JSON        proxyConfigJSON   `json:"-"`
+	Description string   `json:"description"`
+	NoProxy     []string `json:"no_proxy"`
+	// Outbound is the sandbox's outbound handler: an endpoint the proxy asks what to
+	// do with HTTP(S) egress that no access list, rule or callback has decided. The
+	// handler answers tunnel, forward, inspect, respond or deny; it is never asked
+	// about LangSmith or the platform's own hosts.
+	Outbound ProxyConfigOutbound `json:"outbound"`
+	Rules    []ProxyConfigRule   `json:"rules"`
+	JSON     proxyConfigJSON     `json:"-"`
 }
 
 // proxyConfigJSON contains the JSON metadata for the struct [ProxyConfig]
@@ -139,6 +144,7 @@ type proxyConfigJSON struct {
 	Callbacks     apijson.Field
 	Description   apijson.Field
 	NoProxy       apijson.Field
+	Outbound      apijson.Field
 	Rules         apijson.Field
 	raw           string
 	ExtraFields   map[string]apijson.Field
@@ -247,6 +253,92 @@ const (
 func (r ProxyConfigCallbacksRequestHeadersType) IsKnown() bool {
 	switch r {
 	case ProxyConfigCallbacksRequestHeadersTypePlaintext, ProxyConfigCallbacksRequestHeadersTypeOpaque, ProxyConfigCallbacksRequestHeadersTypeWorkspaceSecret:
+		return true
+	}
+	return false
+}
+
+// Outbound is the sandbox's outbound handler: an endpoint the proxy asks what to
+// do with HTTP(S) egress that no access list, rule or callback has decided. The
+// handler answers tunnel, forward, inspect, respond or deny; it is never asked
+// about LangSmith or the platform's own hosts.
+type ProxyConfigOutbound struct {
+	// URL is the handler's endpoint, validated as a callback URL.
+	URL string `json:"url" api:"required"`
+	// InterceptHTTPS lets the handler answer forward, inspect or respond for HTTPS
+	// destinations, which terminates TLS for them with the proxy's CA. When false the
+	// handler can only tunnel or deny an HTTPS destination.
+	InterceptHTTPS bool `json:"intercept_https"`
+	// RequestHeaders are sent verbatim on every call to URL. Plaintext or opaque;
+	// workspace secrets are not allowed.
+	RequestHeaders []ProxyConfigOutboundRequestHeader `json:"request_headers"`
+	// TimeoutSeconds bounds each call to URL; on timeout the request is refused
+	// with 502. Default 10.
+	TimeoutSeconds int64 `json:"timeout_seconds"`
+	// TTLSeconds is how long an answer is cached when it names no ttl_seconds of its
+	// own; 0 disables caching. Default 60.
+	TtlSeconds int64                   `json:"ttl_seconds"`
+	JSON       proxyConfigOutboundJSON `json:"-"`
+}
+
+// proxyConfigOutboundJSON contains the JSON metadata for the struct
+// [ProxyConfigOutbound]
+type proxyConfigOutboundJSON struct {
+	URL            apijson.Field
+	InterceptHTTPS apijson.Field
+	RequestHeaders apijson.Field
+	TimeoutSeconds apijson.Field
+	TtlSeconds     apijson.Field
+	raw            string
+	ExtraFields    map[string]apijson.Field
+}
+
+func (r *ProxyConfigOutbound) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r proxyConfigOutboundJSON) RawJSON() string {
+	return r.raw
+}
+
+type ProxyConfigOutboundRequestHeader struct {
+	Name  string                                `json:"name" api:"required"`
+	Type  ProxyConfigOutboundRequestHeadersType `json:"type" api:"required"`
+	IsSet bool                                  `json:"is_set"`
+	Value string                                `json:"value"`
+	JSON  proxyConfigOutboundRequestHeaderJSON  `json:"-"`
+}
+
+// proxyConfigOutboundRequestHeaderJSON contains the JSON metadata for the struct
+// [ProxyConfigOutboundRequestHeader]
+type proxyConfigOutboundRequestHeaderJSON struct {
+	Name        apijson.Field
+	Type        apijson.Field
+	IsSet       apijson.Field
+	Value       apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *ProxyConfigOutboundRequestHeader) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r proxyConfigOutboundRequestHeaderJSON) RawJSON() string {
+	return r.raw
+}
+
+type ProxyConfigOutboundRequestHeadersType string
+
+const (
+	ProxyConfigOutboundRequestHeadersTypePlaintext       ProxyConfigOutboundRequestHeadersType = "plaintext"
+	ProxyConfigOutboundRequestHeadersTypeOpaque          ProxyConfigOutboundRequestHeadersType = "opaque"
+	ProxyConfigOutboundRequestHeadersTypeWorkspaceSecret ProxyConfigOutboundRequestHeadersType = "workspace_secret"
+)
+
+func (r ProxyConfigOutboundRequestHeadersType) IsKnown() bool {
+	switch r {
+	case ProxyConfigOutboundRequestHeadersTypePlaintext, ProxyConfigOutboundRequestHeadersTypeOpaque, ProxyConfigOutboundRequestHeadersTypeWorkspaceSecret:
 		return true
 	}
 	return false
@@ -1211,9 +1303,14 @@ type ProxyConfigParam struct {
 	Callbacks     param.Field[[]ProxyConfigCallbackParam]    `json:"callbacks"`
 	// Description says what this configuration as a whole lets the sandbox reach,
 	// complementing the per-rule descriptions. At most 1024 characters.
-	Description param.Field[string]                 `json:"description"`
-	NoProxy     param.Field[[]string]               `json:"no_proxy"`
-	Rules       param.Field[[]ProxyConfigRuleParam] `json:"rules"`
+	Description param.Field[string]   `json:"description"`
+	NoProxy     param.Field[[]string] `json:"no_proxy"`
+	// Outbound is the sandbox's outbound handler: an endpoint the proxy asks what to
+	// do with HTTP(S) egress that no access list, rule or callback has decided. The
+	// handler answers tunnel, forward, inspect, respond or deny; it is never asked
+	// about LangSmith or the platform's own hosts.
+	Outbound param.Field[ProxyConfigOutboundParam] `json:"outbound"`
+	Rules    param.Field[[]ProxyConfigRuleParam]   `json:"rules"`
 }
 
 func (r ProxyConfigParam) MarshalJSON() (data []byte, err error) {
@@ -1253,6 +1350,43 @@ type ProxyConfigCallbacksRequestHeaderParam struct {
 }
 
 func (r ProxyConfigCallbacksRequestHeaderParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+// Outbound is the sandbox's outbound handler: an endpoint the proxy asks what to
+// do with HTTP(S) egress that no access list, rule or callback has decided. The
+// handler answers tunnel, forward, inspect, respond or deny; it is never asked
+// about LangSmith or the platform's own hosts.
+type ProxyConfigOutboundParam struct {
+	// URL is the handler's endpoint, validated as a callback URL.
+	URL param.Field[string] `json:"url" api:"required"`
+	// InterceptHTTPS lets the handler answer forward, inspect or respond for HTTPS
+	// destinations, which terminates TLS for them with the proxy's CA. When false the
+	// handler can only tunnel or deny an HTTPS destination.
+	InterceptHTTPS param.Field[bool] `json:"intercept_https"`
+	// RequestHeaders are sent verbatim on every call to URL. Plaintext or opaque;
+	// workspace secrets are not allowed.
+	RequestHeaders param.Field[[]ProxyConfigOutboundRequestHeaderParam] `json:"request_headers"`
+	// TimeoutSeconds bounds each call to URL; on timeout the request is refused
+	// with 502. Default 10.
+	TimeoutSeconds param.Field[int64] `json:"timeout_seconds"`
+	// TTLSeconds is how long an answer is cached when it names no ttl_seconds of its
+	// own; 0 disables caching. Default 60.
+	TtlSeconds param.Field[int64] `json:"ttl_seconds"`
+}
+
+func (r ProxyConfigOutboundParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+type ProxyConfigOutboundRequestHeaderParam struct {
+	Name  param.Field[string]                                `json:"name" api:"required"`
+	Type  param.Field[ProxyConfigOutboundRequestHeadersType] `json:"type" api:"required"`
+	IsSet param.Field[bool]                                  `json:"is_set"`
+	Value param.Field[string]                                `json:"value"`
+}
+
+func (r ProxyConfigOutboundRequestHeaderParam) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
 }
 

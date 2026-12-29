@@ -8,6 +8,7 @@ package mda
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -1504,5 +1505,232 @@ func TestASandboxDeploymentRefusesSlackOnTheChannelService(t *testing.T) {
 	compileTestWrite(t, root, "channels/slack.py", "from managed_deepagents import channels\nchannel = channels.slack()\n")
 	if err := CheckSandboxRuntimeSupported(project); err != nil {
 		t.Errorf("default transport: %v", err)
+	}
+}
+
+// A sandbox deployment's agent works in the thread's own box, unless its
+// sandbox declaration sets `separate=True`.
+
+func compileTestPyThreadBoxProject(t *testing.T, sandbox string) *Project {
+	t.Helper()
+	root := compileTestPyAgentRoot(t)
+	compileTestWrite(t, root, "sandbox/__init__.py", sandbox)
+	compileTestWrite(t, root, "sandbox/setup.sh", "apt-get install -y ripgrep\n")
+	compileTestWrite(t, root, "pyproject.toml", compileTestPySandboxPyproject)
+	return compileTestPyProject(root, "agent.py", "sandbox/__init__.py", "sandbox/setup.sh", "pyproject.toml")
+}
+
+func TestASandboxDeploymentRunsSetupShInItsImageAndBakesNoRecipe(t *testing.T) {
+	project := compileTestPyThreadBoxProject(t,
+		"from managed_deepagents import define_sandbox\nsandbox = define_sandbox(default_timeout=30)\n")
+	outDir := filepath.Join(project.Root, "build")
+	summary, err := compileTestPyDeploy(project, outDir, DeployContext{Repo: "my-agent"})
+	compileTestOK(t, summary, err)
+	if !compileTestIsFile(filepath.Join(outDir, "sandbox", "setup.sh")) {
+		t.Error("the image build copies sandbox/setup.sh, but the build has none")
+	}
+	if compileTestExists(filepath.Join(outDir, SandboxRecipeFile)) {
+		t.Errorf("%s was written", SandboxRecipeFile)
+	}
+	manifest := compileTestRead(t, filepath.Join(outDir, "langgraph.json"))
+	compileTestWant(t, manifest, "RUN bash -e /tmp/mda-setup.sh && rm -f /tmp/mda-setup.sh")
+	if !summary.ThreadBoxSetup {
+		t.Error("the summary doesn't say the image build runs setup.sh, so `mda deploy` can't warn it gets no secrets")
+	}
+}
+
+func TestASandboxDeploymentSSetupShRunsWithTheBuildSSecrets(t *testing.T) {
+	project := compileTestPyThreadBoxProject(t,
+		"from managed_deepagents import define_sandbox\nsandbox = define_sandbox(default_timeout=30)\n")
+	outDir := filepath.Join(project.Root, "build")
+	summary, err := compileTestPyDeploy(project, outDir, DeployContext{
+		Repo:         "my-agent",
+		BuildSecrets: []string{"MDA_SETUP_GITHUB_TOKEN", "LANGSMITH_API_KEY", "not-a-name", "A_TOKEN", "A_TOKEN"},
+	})
+	compileTestOK(t, summary, err)
+	manifest := compileTestRead(t, filepath.Join(outDir, "langgraph.json"))
+	var value struct {
+		DockerfileLines []string `json:"dockerfile_lines"`
+	}
+	if err := json.Unmarshal([]byte(manifest), &value); err != nil {
+		t.Fatal(err)
+	}
+	want := "RUN --mount=type=secret,id=A_TOKEN,target=/run/mda-setup-secrets/A_TOKEN,required=false " +
+		"--mount=type=secret,id=MDA_SETUP_GITHUB_TOKEN,target=/run/mda-setup-secrets/MDA_SETUP_GITHUB_TOKEN,required=false " +
+		setupWithSecrets + " && rm -f /tmp/mda-setup.sh"
+	if !slices.Contains(value.DockerfileLines, want) {
+		t.Errorf("no %q in %q: reserved names and non-names are left out", want, value.DockerfileLines)
+	}
+}
+
+func TestASandboxDeploymentSSetupShGetsTheSetupSecretsItLists(t *testing.T) {
+	project := compileTestPyThreadBoxProject(t,
+		"from managed_deepagents import define_sandbox\nsandbox = define_sandbox(default_timeout=30)\n")
+	compileTestWrite(t, project.Root, "pyproject.toml",
+		compileTestPySandboxPyproject+"\n[tool.mda.sandbox]\nsetup_secrets = [\"MDA_SETUP_GITHUB_TOKEN\"]\n")
+	outDir := filepath.Join(project.Root, "build")
+	summary, err := compileTestPyDeploy(project, outDir, DeployContext{Repo: "my-agent"})
+	compileTestOK(t, summary, err)
+	manifest := compileTestRead(t, filepath.Join(outDir, "langgraph.json"))
+	compileTestWant(t, manifest, "--mount=type=secret,id=MDA_SETUP_GITHUB_TOKEN,target=/run/mda-setup-secrets/MDA_SETUP_GITHUB_TOKEN,required=false")
+}
+
+func TestASandboxDeploymentSImageCarriesItsBoxSize(t *testing.T) {
+	project := compileTestPyThreadBoxProject(t,
+		"from managed_deepagents import define_sandbox\nsandbox = define_sandbox(default_timeout=30)\n")
+	compileTestWrite(t, project.Root, "pyproject.toml",
+		compileTestPySandboxPyproject+"\n[tool.mda.sandbox.box]\nvcpus = 2\nmemory_mib = 7936\ndisk_gib = 64\n")
+	outDir := filepath.Join(project.Root, "build")
+	summary, err := compileTestPyDeploy(project, outDir, DeployContext{Repo: "my-agent"})
+	compileTestOK(t, summary, err)
+	manifest := compileTestRead(t, filepath.Join(outDir, "langgraph.json"))
+	var value struct {
+		DockerfileLines []string `json:"dockerfile_lines"`
+	}
+	if err := json.Unmarshal([]byte(manifest), &value); err != nil {
+		t.Fatal(err)
+	}
+	want := `LABEL langsmith.deployment.sandbox-box='{"vcpus":2,"mem_bytes":8321499136,"fs_capacity_bytes":68719476736}'`
+	if !slices.Contains(value.DockerfileLines, want) {
+		t.Errorf("no %q in %q", want, value.DockerfileLines)
+	}
+}
+
+func TestAnAgentServerDeployRefusesABoxSize(t *testing.T) {
+	root := compileTestPyAgentRoot(t)
+	compileTestWrite(t, root, "pyproject.toml", "[project]\nname = \"example\"\nversion = \"0.0.0\"\n"+
+		"dependencies = [\"deepagents>=0.7.3\"]\n\n[tool.mda.sandbox.box]\nvcpus = 2\n")
+	project := compileTestPyProject(root, "agent.py", "pyproject.toml")
+	summary, err := compileTestPyDeploy(project, filepath.Join(root, "build"), DeployContext{Repo: "my-agent"})
+	compileTestWant(t, compileTestFail(t, summary, err), "this build is for an Agent Server")
+}
+
+func TestASandboxDeploymentRefusesASeparateSandboxOption(t *testing.T) {
+	project := compileTestPyThreadBoxProject(t,
+		"from managed_deepagents import define_sandbox\nsandbox = define_sandbox(idle_ttl_seconds=600)\n")
+	summary, err := compileTestPyDeploy(project, filepath.Join(project.Root, "build"), DeployContext{Repo: "my-agent"})
+	compileTestWant(t, compileTestFail(t, summary, err), "sets `idle_ttl_seconds`, which a sandbox deployment")
+}
+
+func TestASeparateSandboxOnASandboxDeploymentBakesItsRecipeAsOnAgentServer(t *testing.T) {
+	project := compileTestPyThreadBoxProject(t,
+		"from managed_deepagents import define_sandbox\nsandbox = define_sandbox(separate=True, idle_ttl_seconds=600, vcpus=2)\n")
+	outDir := filepath.Join(project.Root, "build")
+	summary, err := compileTestPyDeploy(project, outDir, DeployContext{Repo: "my-agent"})
+	compileTestOK(t, summary, err)
+	if !compileTestIsFile(filepath.Join(outDir, SandboxRecipeFile)) {
+		t.Errorf("%s is missing", SandboxRecipeFile)
+	}
+	manifest := compileTestRead(t, filepath.Join(outDir, "langgraph.json"))
+	compileTestWantNot(t, manifest, "mda-setup.sh")
+	uses, err := DeployUsesSandbox(project)
+	if err != nil || !uses {
+		t.Errorf("DeployUsesSandbox = %v, %v; want true", uses, err)
+	}
+}
+
+func TestSeparateMustBeWrittenOut(t *testing.T) {
+	project := compileTestPyThreadBoxProject(t,
+		"from managed_deepagents import define_sandbox\nsandbox = define_sandbox(separate=flag())\n")
+	_, err := sandboxIsSeparate(project)
+	if err == nil {
+		t.Fatal("sandboxIsSeparate succeeded, want an error")
+	}
+	compileTestWant(t, err.Error(), "must be True or False")
+}
+
+func TestAThreadBoxDeployNeedsNoLangsmithSandbox(t *testing.T) {
+	project := compileTestPyThreadBoxProject(t,
+		"from managed_deepagents import define_sandbox\nsandbox = define_sandbox(default_timeout=30)\n")
+	uses, err := DeployUsesSandbox(project)
+	if err != nil || uses {
+		t.Errorf("DeployUsesSandbox = %v, %v; want false", uses, err)
+	}
+}
+
+func compileTestPySandboxProjectWith(t *testing.T, agent string) *Project {
+	t.Helper()
+	root := compileTestPyRoot(t)
+	compileTestWrite(t, root, "agent.py", agent)
+	compileTestWrite(t, root, "pyproject.toml", compileTestPySandboxPyproject)
+	return compileTestPyProject(root, "agent.py", "pyproject.toml")
+}
+
+func TestASandboxDeploymentRunsAsyncSubagentsInItsOneProgram(t *testing.T) {
+	project := compileTestPySandboxProjectWith(t,
+		"agent = define_deep_agent(name=\"lead\", model=\"openai:gpt-5\", subagents=[\n"+
+			"    {\"name\": \"researcher\", \"description\": \"d\", \"async\": True},\n"+
+			"])\n")
+	outDir := filepath.Join(project.Root, ".mda", "build")
+	summary, err := compileTestPyDeploy(project, outDir, DeployContext{Repo: "my-agent"})
+	summary = compileTestOK(t, summary, err)
+	for _, warning := range summary.Warnings {
+		if strings.Contains(warning, "async subagent") {
+			t.Errorf("unexpected warning: %q", warning)
+		}
+	}
+	graphs, _ := compileTestLookup(compileTestJSON(t, filepath.Join(outDir, "langgraph.json")), "graphs")
+	want := map[string]any{"agent": "./_mda_entry.py:agent"}
+	if !reflect.DeepEqual(graphs, want) {
+		t.Errorf("graphs = %v, want %v: a worker runs the same program, on a child thread", graphs, want)
+	}
+}
+
+func TestASandboxDeploymentRefusesTheAsyncSubagentKeysItCantHonour(t *testing.T) {
+	for _, tc := range []struct{ key, value, says string }{
+		{"notify_parent", "False", "always hears when a task ends"},
+		{"webhook", "\"https://example.com/hook\"", "calls no webhook"},
+		{"update_strategy", "\"enqueue\"", "`message_task`'s `delivery`"},
+	} {
+		t.Run(tc.key, func(t *testing.T) {
+			project := compileTestPySandboxProjectWith(t, fmt.Sprintf(
+				"agent = define_deep_agent(name=\"lead\", model=\"openai:gpt-5\", subagents=[\n"+
+					"    {\"name\": \"researcher\", \"description\": \"d\", \"async\": True, \"%s\": %s},\n])\n",
+				tc.key, tc.value))
+			summary, err := compileTestPyDeploy(project, filepath.Join(project.Root, ".mda", "build"), DeployContext{Repo: "my-agent"})
+			compileTestWant(t, compileTestFail(t, summary, err),
+				fmt.Sprintf("async subagent `researcher` sets `%s`", tc.key),
+				tc.says,
+				fmt.Sprintf("Remove `%s`", tc.key),
+			)
+			// `mda dev` and evals build for an Agent Server, which takes the key.
+			compileTestPyBuild(t, project, filepath.Join(project.Root, "dev"))
+		})
+	}
+}
+
+// Deploy runs CheckSandboxDeployment before its Context Hub plan, which
+// creates a missing repo.
+func TestASandboxDeploymentIsRefusedFromItsFilesBeforeAnythingIsCompiled(t *testing.T) {
+	check := func(project *Project) error {
+		t.Helper()
+		agent, err := ReadAgentStaticConfig(project)
+		if err != nil {
+			t.Fatalf("ReadAgentStaticConfig: %v", err)
+		}
+		return CheckSandboxDeployment(project, agent)
+	}
+
+	keyed := compileTestPySandboxProjectWith(t,
+		"agent = define_deep_agent(name=\"lead\", model=\"openai:gpt-5\", subagents=[\n"+
+			"    {\"name\": \"researcher\", \"description\": \"d\", \"async\": True, \"webhook\": \"https://example.com/hook\"},\n])\n")
+	if err := check(keyed); err == nil {
+		t.Error("an async subagent's `webhook` was accepted")
+	} else {
+		compileTestWant(t, err.Error(), "async subagent `researcher` sets `webhook`")
+	}
+
+	boxed := compileTestPyThreadBoxProject(t,
+		"from managed_deepagents import define_sandbox\nsandbox = define_sandbox(idle_ttl_seconds=600)\n")
+	if err := check(boxed); err == nil {
+		t.Error("a thread box's `idle_ttl_seconds` was accepted")
+	} else {
+		compileTestWant(t, err.Error(), "sets `idle_ttl_seconds`")
+	}
+
+	fine := compileTestPyThreadBoxProject(t,
+		"from managed_deepagents import define_sandbox\nsandbox = define_sandbox(default_timeout=30)\n")
+	if err := check(fine); err != nil {
+		t.Errorf("default_timeout=30: %v", err)
 	}
 }

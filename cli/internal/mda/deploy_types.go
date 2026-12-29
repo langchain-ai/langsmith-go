@@ -12,6 +12,11 @@ type Secret struct {
 	Name string `json:"name"`
 	// Value is the environment variable value.
 	Value string `json:"value"`
+	// Build and Runtime, when set, say whether the image build and the
+	// running deployment get the variable; unset keeps the deployment's
+	// setting for it.
+	Build   *bool `json:"build,omitempty"`
+	Runtime *bool `json:"runtime,omitempty"`
 }
 
 // DeploymentType is the Agent Server type `mda deploy --agent-server-type`

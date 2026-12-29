@@ -17,6 +17,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -169,7 +170,7 @@ func ProjectUsesSandbox(project *Project) (bool, error) {
 // its `setup.sh` or `sandbox/Dockerfile` alone is a recipe.
 //
 // Returns nil (and removes a stale file) when there is nothing to bake.
-func writeSandboxRecipeManifest(project *Project, outDir string, factory bool) (*SandboxRecipeManifest, error) {
+func writeSandboxRecipeManifest(project *Project, outDir string, factory bool, runtime AgentRuntime) (*SandboxRecipeManifest, error) {
 	path := filepath.Join(outDir, SandboxRecipeFile)
 	setup, _, err := readSetupScript(project)
 	if err != nil {
@@ -184,7 +185,7 @@ func writeSandboxRecipeManifest(project *Project, outDir string, factory bool) (
 	entry, hasEntry := findSandboxEntry(project)
 	switch {
 	case hasEntry:
-		bases, err = extractSandboxBases(project, entry, dockerfile != nil)
+		bases, err = extractSandboxBases(project, entry, dockerfile != nil, targetName(runtime))
 		if err != nil {
 			return nil, err
 		}
@@ -278,12 +279,37 @@ func (b bakeBases) hasBase() bool {
 
 func (b bakeBases) isEmpty() bool { return !b.hasBase() && b.registry == nil }
 
+// sandboxTarget is the build's target as deployment_runtime() names it, for
+// reading the branch of the sandbox declaration that target takes.
+func sandboxTarget(project *Project) (string, error) {
+	runtime, err := ProjectAgentRuntime(project)
+	if err != nil {
+		return "", err
+	}
+	return targetName(runtime), nil
+}
+
+// targetName is runtime as deployment_runtime() names it.
+func targetName(runtime AgentRuntime) string {
+	if runtime == AgentRuntimeSandbox {
+		return "sandbox"
+	}
+	return "agent-server"
+}
+
 // extractSandboxConfig reads the selected keys of the sandbox declaration.
-func extractSandboxConfig(source, entry string, language Language, keys []string) (*OrderedObject, error) {
-	if language == TypeScript {
+// target is the build's (sandboxTarget), or empty for the project's own.
+func extractSandboxConfig(project *Project, source, entry, target string, keys []string) (*OrderedObject, error) {
+	if project.Language == TypeScript {
 		return ExtractTypeScriptSelectedObjectConfig(source, entry, "sandbox", "defineSandbox", keys)
 	}
-	config, err := ExtractPythonSelectedKeywordConfig(source, entry, "sandbox", "define_sandbox", keys)
+	if target == "" {
+		var err error
+		if target, err = sandboxTarget(project); err != nil {
+			return nil, err
+		}
+	}
+	config, err := ExtractPythonSandboxConfig(source, entry, target, keys, true)
 	if err != nil {
 		return nil, err
 	}
@@ -294,7 +320,7 @@ func extractSandboxConfig(source, entry string, language Language, keys []string
 	return object, nil
 }
 
-func extractSandboxBases(project *Project, entry string, hasDockerfile bool) (bakeBases, error) {
+func extractSandboxBases(project *Project, entry string, hasDockerfile bool, target string) (bakeBases, error) {
 	path := filepath.Join(project.Root, entry)
 	source, err := readUTF8File(path)
 	if err != nil {
@@ -304,7 +330,7 @@ func extractSandboxBases(project *Project, entry string, hasDockerfile bool) (ba
 	if project.Language == Python {
 		keys = []string{"snapshot_name", "snapshot_id", "docker_image", "registry"}
 	}
-	config, err := extractSandboxConfig(source, entry, project.Language, keys)
+	config, err := extractSandboxConfig(project, source, entry, target, keys)
 	if err != nil {
 		return bakeBases{}, err
 	}
@@ -318,7 +344,7 @@ func extractSandboxBases(project *Project, entry string, hasDockerfile bool) (ba
 		)
 	}
 	if bases.dockerImage != nil || hasDockerfile {
-		bases.fsCapacityBytes, err = extractDockerFsCapacityBytes(source, entry, project.Language)
+		bases.fsCapacityBytes, err = extractDockerFsCapacityBytes(project, source, entry, target)
 		if err != nil {
 			return bakeBases{}, err
 		}
@@ -330,9 +356,10 @@ func extractSandboxBases(project *Project, entry string, hasDockerfile bool) (ba
 // `docker_image` or `sandbox/Dockerfile`.
 //
 // Read only for those bases so other sandboxes may still compute it.
-func extractDockerFsCapacityBytes(source, entry string, language Language) (*uint64, error) {
+func extractDockerFsCapacityBytes(project *Project, source, entry, target string) (*uint64, error) {
+	language := project.Language
 	key := language.ident("fsCapacityBytes", "fs_capacity_bytes")
-	config, err := extractSandboxConfig(source, entry, language, []string{key})
+	config, err := extractSandboxConfig(project, source, entry, target, []string{key})
 	if err != nil {
 		return nil, fmt.Errorf(
 			"sandbox %s sizes the %s or sandbox/Dockerfile snapshot, so it must be an integer literal or a top-level constant: %w",
@@ -396,7 +423,7 @@ func rejectRemovedSandboxScope(project *Project) error {
 	// A declaration compile cannot read statically is reported by recipe
 	// extraction later in this compile, and the runtime still rejects a
 	// dynamic `scope` at startup.
-	config, err := extractSandboxConfig(source, entry, project.Language, []string{"scope"})
+	config, err := extractSandboxConfig(project, source, entry, "", []string{"scope"})
 	if err != nil {
 		return nil
 	}
@@ -471,4 +498,215 @@ func basesFromConfig(config *OrderedObject, language Language) (bakeBases, error
 		dockerImage:  pick("dockerImage", "docker_image"),
 		registry:     registry,
 	}, nil
+}
+
+// DeployUsesSandbox reports whether a deploy needs LangSmith sandboxes:
+// ProjectUsesSandbox, unless the project runs as a thread program whose agent
+// works in the thread's own box, without `define_sandbox(separate=True)`.
+// `mda dev` and evals run on an Agent Server, so they keep the sandbox.
+func DeployUsesSandbox(project *Project) (bool, error) {
+	runtime, err := ProjectAgentRuntime(project)
+	if err != nil {
+		return false, err
+	}
+	if runtime == AgentRuntimeSandbox {
+		separate, err := sandboxIsSeparate(project)
+		if err != nil {
+			return false, err
+		}
+		if !separate {
+			return false, nil
+		}
+	}
+	return ProjectUsesSandbox(project)
+}
+
+// sandboxIsSeparate reports whether the sandbox declaration asks for a
+// LangSmith sandbox of the agent's own on a sandbox deployment:
+// `define_sandbox(separate=True)`. The build bakes and checks that sandbox, so
+// `separate` must be a literal. Only Python projects run as thread programs,
+// so a TypeScript one is never separate.
+func sandboxIsSeparate(project *Project) (bool, error) {
+	if project.Language != Python {
+		return false, nil
+	}
+	entry, ok := findSandboxEntry(project)
+	if !ok {
+		return false, nil
+	}
+	path := filepath.Join(project.Root, entry)
+	source, err := readUTF8File(path)
+	if err != nil {
+		return false, fmt.Errorf("failed to read %s: %w", path, err)
+	}
+	target, err := sandboxTarget(project)
+	if err != nil {
+		return false, err
+	}
+	config, err := ExtractPythonSandboxConfig(source, entry, target, []string{"separate"}, true)
+	if err != nil {
+		return false, fmt.Errorf(
+			"%s: `separate` decides whether the build bakes a LangSmith sandbox, so it must be True or False, written out: %w",
+			entry, err,
+		)
+	}
+	object, _ := config.(*OrderedObject)
+	if object == nil {
+		return false, nil
+	}
+	raw, present := object.Get("separate")
+	if !present {
+		return false, nil
+	}
+	switch value := raw.(type) {
+	case nil:
+		return false, nil
+	case bool:
+		return value, nil
+	default:
+		shown, _ := json.Marshal(value)
+		return false, fmt.Errorf("%s: `separate` must be True or False, not %s", entry, shown)
+	}
+}
+
+// threadBoxOptions are the sandbox options a thread box takes. On a sandbox
+// deployment the agent's tools act in the thread's own box, which the platform
+// creates and keeps, so only how long a command may run is the agent's to set;
+// every other option configures a LangSmith sandbox. Mirrors Python's
+// `THREAD_BOX_OPTIONS`.
+var threadBoxOptions = []string{"default_timeout", "run_config", "separate"}
+
+// threadBoxRunConfig are the `run_config` keys a thread box takes. Mirrors
+// Python's `THREAD_BOX_RUN_CONFIG`.
+var threadBoxRunConfig = []string{"env_vars"}
+
+// refusedRunConfig names what a thread box can't take in a static
+// `run_config`: each key but `env_vars`, or `run_config` itself when it isn't
+// an object. The runtime refuses the same (`check_thread_box_sandbox`).
+func refusedRunConfig(raw any) []string {
+	switch value := raw.(type) {
+	case nil:
+		return nil
+	case *OrderedObject:
+		var refused []string
+		for _, key := range value.Keys() {
+			if !slices.Contains(threadBoxRunConfig, key) {
+				refused = append(refused, "run_config."+key)
+			}
+		}
+		slices.Sort(refused)
+		return refused
+	default:
+		return []string{"run_config"}
+	}
+}
+
+// separateSandboxOptions are the options `define_sandbox` names that configure
+// a LangSmith sandbox, read one by one when the whole declaration isn't
+// static.
+var separateSandboxOptions = []string{
+	"idle_ttl_seconds",
+	"api_key",
+	"snapshot_name",
+	"snapshot_id",
+	"docker_image",
+	"registry",
+	"proxy_config",
+	"resolve",
+	"existing_sandbox",
+	"recreate_if_missing",
+	"vcpus",
+	"mem_bytes",
+	"fs_capacity_bytes",
+}
+
+// checkThreadBoxSandbox fails a thread program's build on a sandbox
+// declaration its thread box can't honour: a `sandbox/Dockerfile`, or any
+// `define_sandbox` option but `default_timeout` and `run_config`'s `env_vars`.
+// The runtime refuses the same at a run's start (`check_thread_box_sandbox`),
+// which also catches what compile can't read. `define_sandbox(separate=True)`
+// takes them all: its agent gets a LangSmith sandbox of its own.
+func checkThreadBoxSandbox(project *Project) error {
+	const remove = "or set `separate=True` in `define_sandbox` for a LangSmith sandbox of the agent's own"
+	separate, err := sandboxIsSeparate(project)
+	if err != nil {
+		return err
+	}
+	if separate {
+		return nil
+	}
+	if hasSandboxDockerfile(project) {
+		return fmt.Errorf(
+			"sandbox/Dockerfile builds the image a LangSmith sandbox starts from, but on a "+
+				"sandbox deployment the agent's tools act in the thread's own box, which runs the "+
+				"program's image. Move what it installs into sandbox/setup.sh, which runs in that "+
+				"image's build, %s",
+			remove,
+		)
+	}
+	entry, ok := findSandboxEntry(project)
+	if !ok {
+		return nil
+	}
+	path := filepath.Join(project.Root, entry)
+	source, err := readUTF8File(path)
+	if err != nil {
+		return fmt.Errorf("failed to read %s: %w", path, err)
+	}
+	target, err := sandboxTarget(project)
+	if err != nil {
+		return err
+	}
+	var refused []string
+	config, err := ExtractPythonSandboxConfig(source, entry, target, nil, false)
+	if err == nil {
+		if object, ok := config.(*OrderedObject); ok && object != nil {
+			for _, key := range object.Keys() {
+				if !slices.Contains(threadBoxOptions, key) {
+					refused = append(refused, key)
+				}
+			}
+			runConfig, _ := object.Get("run_config")
+			refused = append(refused, refusedRunConfig(runConfig)...)
+		}
+	} else {
+		// Some value isn't static: read the known options one at a time. One
+		// that can't be read is present, so it is refused too.
+		for _, key := range separateSandboxOptions {
+			config, err := ExtractPythonSandboxConfig(source, entry, target, []string{key}, true)
+			if err == nil {
+				object, _ := config.(*OrderedObject)
+				if object == nil {
+					// A config that isn't an object has no such key.
+					continue
+				}
+				if _, present := object.Get(key); !present {
+					continue
+				}
+			}
+			refused = append(refused, key)
+		}
+		// A `run_config` that can't be read is left to the runtime's check.
+		config, err := ExtractPythonSandboxConfig(source, entry, target, []string{"run_config"}, true)
+		if object, _ := config.(*OrderedObject); err == nil && object != nil {
+			runConfig, _ := object.Get("run_config")
+			refused = append(refused, refusedRunConfig(runConfig)...)
+		}
+	}
+	if len(refused) == 0 {
+		return nil
+	}
+	names := make([]string, len(refused))
+	for index, key := range refused {
+		names[index] = "`" + key + "`"
+	}
+	pronoun := "them"
+	if len(refused) == 1 {
+		pronoun = "it"
+	}
+	return fmt.Errorf(
+		"%s sets %s, which a sandbox deployment doesn't take: its agent's tools act in the "+
+			"thread's own box, so only `default_timeout` and `run_config`'s `env_vars` apply. Remove %s, %s",
+		entry, strings.Join(names, ", "), pronoun, remove,
+	)
 }

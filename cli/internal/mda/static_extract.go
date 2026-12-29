@@ -191,17 +191,26 @@ func extractTypeScriptConfig(source, rel, exportName, helperName string, selecte
 // ExtractPythonKeywordConfig extracts keyword args of
 // `exportName = helperName(...)` via a Python AST helper.
 func ExtractPythonKeywordConfig(source, rel, exportName, helperName string) (any, error) {
-	return extractPythonConfig(source, rel, exportName, helperName, nil, false)
+	return extractPythonConfig(source, rel, exportName, helperName, nil, false, "")
 }
 
 // ExtractPythonSelectedKeywordConfig extracts only selected keyword arguments
 // from an authored Python call. Dynamic values on unrelated runtime options
 // are deliberately ignored.
 func ExtractPythonSelectedKeywordConfig(source, rel, exportName, helperName string, selectedKeys []string) (any, error) {
-	return extractPythonConfig(source, rel, exportName, helperName, selectedKeys, true)
+	return extractPythonConfig(source, rel, exportName, helperName, selectedKeys, true, "")
 }
 
-func extractPythonConfig(source, rel, exportName, helperName string, selectedKeys []string, selected bool) (any, error) {
+// ExtractPythonSandboxConfig extracts the project's `sandbox =
+// define_sandbox(...)`, all of its keyword arguments, or only selectedKeys
+// when selected, for a build whose target is target (deployment_runtime()'s
+// value, "sandbox" or "agent-server"): a module-level `if
+// deployment_runtime() == "...":` contributes the branch that target takes.
+func ExtractPythonSandboxConfig(source, rel, target string, selectedKeys []string, selected bool) (any, error) {
+	return extractPythonConfig(source, rel, "sandbox", "define_sandbox", selectedKeys, selected, target)
+}
+
+func extractPythonConfig(source, rel, exportName, helperName string, selectedKeys []string, selected bool, target string) (any, error) {
 	selectedJSON := ""
 	if selected {
 		if selectedKeys == nil {
@@ -213,7 +222,7 @@ func extractPythonConfig(source, rel, exportName, helperName string, selectedKey
 		}
 		selectedJSON = string(encoded)
 	}
-	stdout, stderr, exitCode, err := runPython(source, "-c", pythonKeywordExtractor, exportName, selectedJSON)
+	stdout, stderr, exitCode, err := runPython(source, "-c", pythonKeywordExtractor, exportName, selectedJSON, target)
 	if err != nil {
 		return nil, fmt.Errorf("failed to run %s for static config extraction: %w", python3Program(), err)
 	}
@@ -419,6 +428,8 @@ import ast, json, sys
 
 export_name = sys.argv[1]
 selected = set(json.loads(sys.argv[2])) if len(sys.argv) > 2 and sys.argv[2] else None
+# The build's target, as deployment_runtime() names it at run time: "sandbox" or "agent-server".
+target = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else None
 
 try:
     tree = ast.parse(sys.stdin.read())
@@ -435,6 +446,48 @@ except SyntaxError as exc:
 bindings = {}
 
 
+def is_runtime_call(node):
+    return (
+        isinstance(node, ast.Call)
+        and not node.args
+        and not node.keywords
+        and (
+            (isinstance(node.func, ast.Name) and node.func.id == "deployment_runtime")
+            or (isinstance(node.func, ast.Attribute) and node.func.attr == "deployment_runtime")
+        )
+    )
+
+
+def runtime_branch(test):
+    """Whether the build's target takes an if on deployment_runtime() == "..."; None for any
+    other test."""
+    if not (isinstance(test, ast.Compare) and len(test.ops) == 1):
+        return None
+    left, op, right = test.left, test.ops[0], test.comparators[0]
+    if is_runtime_call(right):
+        left, right = right, left
+    if not is_runtime_call(left):
+        return None
+    if not (isinstance(right, ast.Constant) and isinstance(right.value, str)):
+        return None
+    if isinstance(op, ast.Eq):
+        return target == right.value
+    if isinstance(op, ast.NotEq):
+        return target != right.value
+    return None
+
+
+def module_nodes(body):
+    """The module's statements, with each module-level if on deployment_runtime() replaced by
+    the branch the build's target takes."""
+    for node in body:
+        taken = runtime_branch(node.test) if target and isinstance(node, ast.If) else None
+        if taken is None:
+            yield node
+        else:
+            yield from module_nodes(node.body if taken else node.orelse)
+
+
 def static_value(node):
     if isinstance(node, ast.Name) and node.id in bindings:
         return bindings[node.id]
@@ -449,7 +502,7 @@ def target_names(node):
     return []
 
 
-for node in ast.iter_child_nodes(tree):
+for node in module_nodes(tree.body):
     names = target_names(node)
     if not names or export_name in names:
         continue
@@ -464,7 +517,7 @@ for node in ast.iter_child_nodes(tree):
         bindings[name] = literal
 
 
-for node in ast.iter_child_nodes(tree):
+for node in module_nodes(tree.body):
     if export_name not in target_names(node):
         continue
     call = getattr(node, "value", None)

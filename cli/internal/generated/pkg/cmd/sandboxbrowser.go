@@ -74,6 +74,11 @@ var sandboxesBrowsersCreate = requestflag.WithInnerFlags(cli.Command{
 			Name:       "proxy-config.no-proxy",
 			InnerField: "no_proxy",
 		},
+		&requestflag.InnerFlag[map[string]any]{
+			Name:       "proxy-config.outbound",
+			Usage:      "Outbound is the sandbox's outbound handler: an endpoint the proxy asks what to do with HTTP(S) egress that no access list, rule or callback has decided. The handler answers tunnel, forward, inspect, respond or deny; it is never asked about LangSmith or the platform's own hosts.",
+			InnerField: "outbound",
+		},
 		&requestflag.InnerFlag[[]map[string]any]{
 			Name:       "proxy-config.rules",
 			InnerField: "rules",
