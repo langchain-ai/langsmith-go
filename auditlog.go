@@ -1314,6 +1314,8 @@ type AuditLogListResponseUnmappedOriginalAuditLogEnrichments struct {
 	DelegatedFromSandboxID string `json:"delegated_from_sandbox_id" api:"nullable"`
 	// Time the server took to handle the request, in milliseconds.
 	DurationMilliseconds int64 `json:"duration_milliseconds" api:"nullable"`
+	// Claims of a token minted for a federated agent without a deployment.
+	FederatedAgentAccessToken AuditLogListResponseUnmappedOriginalAuditLogEnrichmentsFederatedAgentAccessToken `json:"federated_agent_access_token" api:"nullable"`
 	// Workload that acted as a service account under a federation rule.
 	FederatedWorkload AuditLogListResponseUnmappedOriginalAuditLogEnrichmentsFederatedWorkload `json:"federated_workload" api:"nullable"`
 	// Managed Tools gateway a request went through.
@@ -1356,34 +1358,35 @@ type AuditLogListResponseUnmappedOriginalAuditLogEnrichments struct {
 // metadata for the struct
 // [AuditLogListResponseUnmappedOriginalAuditLogEnrichments]
 type auditLogListResponseUnmappedOriginalAuditLogEnrichmentsJSON struct {
-	AgentAccessToken        apijson.Field
-	AgentCheck              apijson.Field
-	Caller                  apijson.Field
-	ClientHost              apijson.Field
-	ClientPort              apijson.Field
-	DelegatedFromFunctionID apijson.Field
-	DelegatedFromSandboxID  apijson.Field
-	DurationMilliseconds    apijson.Field
-	FederatedWorkload       apijson.Field
-	Gateway                 apijson.Field
-	IsToolError             apijson.Field
-	RequestMethod           apijson.Field
-	RequestPath             apijson.Field
-	ResourceIDs             apijson.Field
-	ResourceOwnerLsUserID   apijson.Field
-	ResponseStatusCode      apijson.Field
-	SandboxCluster          apijson.Field
-	Server                  apijson.Field
-	Simulation              apijson.Field
-	SSOProvisioning         apijson.Field
-	ToolName                apijson.Field
-	Upstream                apijson.Field
-	UserAgent               apijson.Field
-	WorkloadTokenExchange   apijson.Field
-	WorkspaceIDs            apijson.Field
-	XForwardedFor           apijson.Field
-	raw                     string
-	ExtraFields             map[string]apijson.Field
+	AgentAccessToken          apijson.Field
+	AgentCheck                apijson.Field
+	Caller                    apijson.Field
+	ClientHost                apijson.Field
+	ClientPort                apijson.Field
+	DelegatedFromFunctionID   apijson.Field
+	DelegatedFromSandboxID    apijson.Field
+	DurationMilliseconds      apijson.Field
+	FederatedAgentAccessToken apijson.Field
+	FederatedWorkload         apijson.Field
+	Gateway                   apijson.Field
+	IsToolError               apijson.Field
+	RequestMethod             apijson.Field
+	RequestPath               apijson.Field
+	ResourceIDs               apijson.Field
+	ResourceOwnerLsUserID     apijson.Field
+	ResponseStatusCode        apijson.Field
+	SandboxCluster            apijson.Field
+	Server                    apijson.Field
+	Simulation                apijson.Field
+	SSOProvisioning           apijson.Field
+	ToolName                  apijson.Field
+	Upstream                  apijson.Field
+	UserAgent                 apijson.Field
+	WorkloadTokenExchange     apijson.Field
+	WorkspaceIDs              apijson.Field
+	XForwardedFor             apijson.Field
+	raw                       string
+	ExtraFields               map[string]apijson.Field
 }
 
 func (r *AuditLogListResponseUnmappedOriginalAuditLogEnrichments) UnmarshalJSON(data []byte) (err error) {
@@ -1475,26 +1478,32 @@ type AuditLogListResponseUnmappedOriginalAuditLogEnrichmentsAgentCheck struct {
 	// agent_service_account (a federated login as the agent's service account),
 	// access_token, or fleet_agent. For a refused token request, how the agent proved
 	// itself, as in ls_proof.
-	FoundBy         string                                                                `json:"found_by"`
-	LsAgentID       string                                                                `json:"ls_agent_id"`
-	LsAgentUuid     string                                                                `json:"ls_agent_uuid"`
-	LsEnv           string                                                                `json:"ls_env"`
-	LsEnvironmentID string                                                                `json:"ls_environment_id"`
-	JSON            auditLogListResponseUnmappedOriginalAuditLogEnrichmentsAgentCheckJSON `json:"-"`
+	FoundBy            string                                                                `json:"found_by"`
+	LsAgentID          string                                                                `json:"ls_agent_id"`
+	LsAgentUuid        string                                                                `json:"ls_agent_uuid"`
+	LsEnv              string                                                                `json:"ls_env"`
+	LsEnvironmentID    string                                                                `json:"ls_environment_id"`
+	LsFederationRuleID string                                                                `json:"ls_federation_rule_id"`
+	LsServiceAccountID string                                                                `json:"ls_service_account_id"`
+	LsUserID           string                                                                `json:"ls_user_id"`
+	JSON               auditLogListResponseUnmappedOriginalAuditLogEnrichmentsAgentCheckJSON `json:"-"`
 }
 
 // auditLogListResponseUnmappedOriginalAuditLogEnrichmentsAgentCheckJSON contains
 // the JSON metadata for the struct
 // [AuditLogListResponseUnmappedOriginalAuditLogEnrichmentsAgentCheck]
 type auditLogListResponseUnmappedOriginalAuditLogEnrichmentsAgentCheckJSON struct {
-	Outcome         apijson.Field
-	FoundBy         apijson.Field
-	LsAgentID       apijson.Field
-	LsAgentUuid     apijson.Field
-	LsEnv           apijson.Field
-	LsEnvironmentID apijson.Field
-	raw             string
-	ExtraFields     map[string]apijson.Field
+	Outcome            apijson.Field
+	FoundBy            apijson.Field
+	LsAgentID          apijson.Field
+	LsAgentUuid        apijson.Field
+	LsEnv              apijson.Field
+	LsEnvironmentID    apijson.Field
+	LsFederationRuleID apijson.Field
+	LsServiceAccountID apijson.Field
+	LsUserID           apijson.Field
+	raw                string
+	ExtraFields        map[string]apijson.Field
 }
 
 func (r *AuditLogListResponseUnmappedOriginalAuditLogEnrichmentsAgentCheck) UnmarshalJSON(data []byte) (err error) {
@@ -1502,6 +1511,48 @@ func (r *AuditLogListResponseUnmappedOriginalAuditLogEnrichmentsAgentCheck) Unma
 }
 
 func (r auditLogListResponseUnmappedOriginalAuditLogEnrichmentsAgentCheckJSON) RawJSON() string {
+	return r.raw
+}
+
+// Claims of a token minted for a federated agent without a deployment.
+type AuditLogListResponseUnmappedOriginalAuditLogEnrichmentsFederatedAgentAccessToken struct {
+	Aud                  string    `json:"aud" api:"required"`
+	Exp                  time.Time `json:"exp" api:"required" format:"date-time"`
+	Jti                  string    `json:"jti" api:"required"`
+	LsAgentEnvironmentID string    `json:"ls_agent_environment_id" api:"required"`
+	LsAgentID            string    `json:"ls_agent_id" api:"required"`
+	LsAgentUuid          string    `json:"ls_agent_uuid" api:"required"`
+	LsEnv                string    `json:"ls_env" api:"required"`
+	LsProof              string    `json:"ls_proof" api:"required"`
+	Sub                  string    `json:"sub" api:"required"`
+	// User the agent acts for, not the actor of the mint.
+	LsUserID string                                                                               `json:"ls_user_id"`
+	JSON     auditLogListResponseUnmappedOriginalAuditLogEnrichmentsFederatedAgentAccessTokenJSON `json:"-"`
+}
+
+// auditLogListResponseUnmappedOriginalAuditLogEnrichmentsFederatedAgentAccessTokenJSON
+// contains the JSON metadata for the struct
+// [AuditLogListResponseUnmappedOriginalAuditLogEnrichmentsFederatedAgentAccessToken]
+type auditLogListResponseUnmappedOriginalAuditLogEnrichmentsFederatedAgentAccessTokenJSON struct {
+	Aud                  apijson.Field
+	Exp                  apijson.Field
+	Jti                  apijson.Field
+	LsAgentEnvironmentID apijson.Field
+	LsAgentID            apijson.Field
+	LsAgentUuid          apijson.Field
+	LsEnv                apijson.Field
+	LsProof              apijson.Field
+	Sub                  apijson.Field
+	LsUserID             apijson.Field
+	raw                  string
+	ExtraFields          map[string]apijson.Field
+}
+
+func (r *AuditLogListResponseUnmappedOriginalAuditLogEnrichmentsFederatedAgentAccessToken) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r auditLogListResponseUnmappedOriginalAuditLogEnrichmentsFederatedAgentAccessTokenJSON) RawJSON() string {
 	return r.raw
 }
 
