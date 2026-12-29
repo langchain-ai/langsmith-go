@@ -95,7 +95,7 @@ var modelProviders = []modelProvider{
 	{
 		keys:      []string{"langsmith"},
 		npm:       Dependency{Name: "@langchain/openai", Version: "^1.5.5"},
-		pypi:      Dependency{Name: "langchain-openai", Version: ">=1.4.2"},
+		pypi:      Dependency{Name: "langchain-openai", Version: ">=1.8.10"},
 		apiKeyEnv: "",
 	},
 	{

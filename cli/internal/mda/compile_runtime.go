@@ -48,7 +48,7 @@ func vendorPythonRuntime(sourcePkg, target, version string) error {
 		"\"pydantic>=2.7.4,<2.15\",\n" +
 		"\"httpx>=0.28.1,<1\",\n" +
 		"\"typing-extensions>=4.12.2,<5\",\n" +
-		"\"deepagents>=0.7.45,<1\",\n" +
+		"\"deepagents>=0.7.50,<1\",\n" +
 		"\"langchain>=1.4.6,<2\",\n" +
 		"\"langchain-core>=1.9.0,<2\",\n" +
 		"\"langgraph>=1.2.20,<2\",\n" +
