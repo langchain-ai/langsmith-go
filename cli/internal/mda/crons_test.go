@@ -77,3 +77,72 @@ func TestCronsAreCreatedOnTheAgentServerWithLangSmithAuth(t *testing.T) {
 		}
 	}
 }
+
+func TestPoorwillScheduleReconcileAndDelete(t *testing.T) {
+	pageCalls := 0
+	stub := newStubServer(t, func(r recordedRequest) (int, string) {
+		switch {
+		case r.Method == "GET" && r.Path == "/schedules":
+			pageCalls++
+			if pageCalls == 1 {
+				return 200, `{"items":[{"id":"deploy-old","metadata":{"mda_managed":"true","mda_managed_by":"deploy","mda_schedule":"old"}},{"id":"runtime-1","metadata":{"mda_managed":"true","mda_managed_by":"runtime"}}],"next_cursor":"c2"}`
+			}
+			return 200, `{"items":[{"id":"user-1","metadata":{"owner":"alice"}}],"next_cursor":null}`
+		case r.Method == "DELETE" && r.Path == "/schedules/deploy-old":
+			return 204, ""
+		case r.Method == "POST" && r.Path == "/threads":
+			// Existing thread returns 409; reconcile treats that as already present.
+			return 409, `{"code":"thread_already_exists","status":409}`
+		case r.Method == "POST" && r.Path == "/schedules":
+			return 201, `{"id":"sched-new"}`
+		default:
+			t.Errorf("unexpected request %s %s", r.Method, r.Path)
+			return 500, "{}"
+		}
+	})
+	c := testClient(t, "http://unused.invalid", "http://unused.invalid", "tenant")
+	schedules := ScheduleCrons{
+		"nightly": stepsOrdered(t, `{
+			"graph": "agent",
+			"schedule": "30 2 * * *",
+			"timezone": "UTC",
+			"thread_id": "11111111-1111-1111-1111-111111111111",
+			"input": {"messages": [{"role": "user", "content": "Sweep."}]},
+			"context": {"team": "ops", "mda_schedule": {"name": "nightly"}}
+		}`),
+	}
+
+	removed, err := reconcilePoorwillSchedulesAtURL(context.Background(), c, stub.URL, schedules)
+	if err != nil {
+		t.Fatalf("reconcilePoorwillSchedulesAtURL: %v", err)
+	}
+	if removed != 1 {
+		t.Fatalf("removed = %d, want 1", removed)
+	}
+	requests := stub.recorded()
+	if len(requests) != 5 {
+		t.Fatalf("requests = %d, want 5: %+v", len(requests), requests)
+	}
+	if requests[2].Method != "DELETE" || requests[2].Path != "/schedules/deploy-old" {
+		t.Errorf("delete = %s %s", requests[2].Method, requests[2].Path)
+	}
+	if requests[3].Method != "POST" || requests[3].Path != "/threads" || requests[3].Body != `{"id":"11111111-1111-1111-1111-111111111111"}` {
+		t.Errorf("ensure thread = %s %s %s", requests[3].Method, requests[3].Path, requests[3].Body)
+	}
+	var created map[string]any
+	if err := json.Unmarshal([]byte(requests[4].Body), &created); err != nil {
+		t.Fatal(err)
+	}
+	if created["cron"] != "30 2 * * *" || created["timezone"] != "UTC" || created["thread_id"] != "11111111-1111-1111-1111-111111111111" {
+		t.Errorf("created = %v", created)
+	}
+	meta, _ := created["metadata"].(map[string]any)
+	if !reflect.DeepEqual(meta, map[string]any{"mda_managed": "true", "mda_managed_by": "deploy", "mda_schedule": "nightly"}) {
+		t.Errorf("metadata = %v", meta)
+	}
+	ev, _ := created["event"].(map[string]any)
+	evMeta, _ := ev["metadata"].(map[string]any)
+	if ev["type"] != "user.message" || evMeta["mda_schedule"] != `{"name":"nightly"}` || evMeta["mda_context"] != `{"team":"ops"}` {
+		t.Errorf("event = %v", ev)
+	}
+}

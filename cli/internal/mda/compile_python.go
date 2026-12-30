@@ -217,20 +217,12 @@ func parseRustU32(text string) (uint32, error) {
 // yet. Deploy checks it before it writes anything (Context Hub included), and
 // compile again. It reads only the project's files.
 //
-//   - Schedules: every schedule's runs carry context, which the sandbox
-//     deployments cron API refuses.
 //   - Slack on the Channel Service: its approval and sign-in cards, status and
 //     post-once reply records go through an in-process Agent Server, which a
 //     thread program doesn't have.
 //   - A browser: its handoff starts runs of a watcher graph on an in-process
 //     Agent Server, which a thread program doesn't have.
 func CheckSandboxRuntimeSupported(project *Project) error {
-	if len(languageDirEntries(project, "schedules")) > 0 {
-		return errors.New(
-			"a sandbox deployment can't run schedules yet: its cron API refuses the context " +
-				"a schedule's runs carry. Remove the schedules or the `[tool.mda] runtime = " +
-				"\"sandbox\"` setting")
-	}
 	if project.Language == Python {
 		channels, err := scanExportedChannels(project)
 		if err != nil {

@@ -198,6 +198,56 @@ func scheduleCron(name string, config any, assistantID string, channels []string
 	return entry, nil
 }
 
+// checkSandboxScheduleCrons refuses compiled schedules that poorwill's
+// POST /schedules endpoint cannot execute: ephemeral schedules (no persistent
+// thread_id) and inputs carrying non-messages state keys.
+func checkSandboxScheduleCrons(crons ScheduleCrons) error {
+	for _, name := range crons.Names() {
+		entry := crons[name]
+		if entry == nil {
+			continue
+		}
+		threadID, hasThread := entry.Get("thread_id")
+		if text, ok := threadID.(string); !hasThread || !ok || strings.TrimSpace(text) == "" {
+			return fmt.Errorf(
+				"schedule '%s' uses an ephemeral thread, which a sandbox deployment doesn't support yet; "+
+					"set thread={\"mode\": \"persistent\"} on define_schedule(...)",
+				name,
+			)
+		}
+		rawInput, _ := entry.Get("input")
+		inputObj, ok := rawInput.(*OrderedObject)
+		if !ok || inputObj == nil {
+			return fmt.Errorf("schedule '%s' input on a sandbox deployment must be an object with `messages`", name)
+		}
+		for _, key := range inputObj.Keys() {
+			if key != "messages" {
+				return fmt.Errorf("schedule '%s' input on a sandbox deployment must hold only `messages`, not `%s`", name, key)
+			}
+		}
+		messages, _ := inputObj.Get("messages")
+		if list, ok := messages.([]any); !ok || len(list) == 0 {
+			return fmt.Errorf("schedule '%s' input on a sandbox deployment requires a non-empty `messages` list", name)
+		}
+		if rawContext, hasCtx := entry.Get("context"); hasCtx {
+			if ctxObj, ok := rawContext.(*OrderedObject); ok && ctxObj != nil {
+				if rawSched, hasSched := ctxObj.Get("mda_schedule"); hasSched {
+					if schedObj, ok := rawSched.(*OrderedObject); ok && schedObj != nil {
+						if deliverTo, hasDeliver := schedObj.Get("deliver_to"); hasDeliver && deliverTo != nil {
+							return fmt.Errorf(
+								"schedule '%s' uses deliver_to/autoPost, which a sandbox deployment doesn't support yet; "+
+									"remove deliverTo/autoPost or set autoPost=false on define_schedule(...)",
+								name,
+							)
+						}
+					}
+				}
+			}
+		}
+	}
+	return nil
+}
+
 func firstPresent(object *OrderedObject, keys ...string) (any, bool) {
 	for _, key := range keys {
 		if value, ok := object.Get(key); ok {

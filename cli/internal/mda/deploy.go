@@ -665,7 +665,7 @@ func runDeploySession(ctx context.Context, opts DeployOptions, project *Project,
 		return err
 	}
 	if agentServerURL != "" {
-		reconcileSchedules(ctx, out, client, agentServerURL, summary.ScheduleCrons)
+		reconcileSchedules(ctx, out, client, agentServerURL, summary.ScheduleCrons, deploymentType == DeploymentTypeSandbox)
 	}
 	agentServerURL, err = requireTriggerRegistrationURL(agentServerURL, channels.needsLiveURL())
 	if err != nil {

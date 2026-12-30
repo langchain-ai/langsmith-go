@@ -782,15 +782,33 @@ func httpChannelLinks(agentServerURL string, requirements ChannelRequirements) [
 	return links
 }
 
-// reconcileSchedules reconciles MDA-owned schedules with the Agent Server's
-// crons.
+func isPoorwillDeployment(deployment map[string]any) bool {
+	sourceConfig, ok := deployment["source_config"].(map[string]any)
+	if !ok {
+		return false
+	}
+	existingType, _ := sourceConfig["deployment_type"].(string)
+	controller, _ := sourceConfig["sandbox_controller"].(string)
+	return existingType == DeploymentTypeSandbox.WireValue() && controller == threadProgramController
+}
+
+// reconcileSchedules reconciles MDA-owned schedules with the deployment's
+// schedule/cron API.
 //
-// The deployment is already live by this point, and the Agent Server it talks
-// to may still be cold, so a failure here degrades to a warning rather than
-// failing the deploy: the code is deployed either way, and rerunning
-// `mda deploy` reconciles again.
-func reconcileSchedules(ctx context.Context, out io.Writer, client *Client, deploymentURL string, scheduleCrons ScheduleCrons) {
-	removed, err := reconcileSchedulesAtURL(ctx, client, deploymentURL, scheduleCrons)
+// The deployment is already live by this point, and the server it talks to may
+// still be cold, so a failure here degrades to a warning rather than failing
+// the deploy: the code is deployed either way, and rerunning `mda deploy`
+// reconciles again.
+func reconcileSchedules(ctx context.Context, out io.Writer, client *Client, deploymentURL string, scheduleCrons ScheduleCrons, sandbox bool) {
+	var (
+		removed int
+		err     error
+	)
+	if sandbox {
+		removed, err = reconcilePoorwillSchedulesAtURL(ctx, client, deploymentURL, scheduleCrons)
+	} else {
+		removed, err = reconcileSchedulesAtURL(ctx, client, deploymentURL, scheduleCrons)
+	}
 	if err != nil {
 		logStepFailed(out, "Could not reconcile schedules")
 		logWarning(out, scheduleReconcileWarning(err, len(scheduleCrons)))

@@ -75,6 +75,9 @@ type deletePlan struct {
 	// runtime URL, which is the case for a deployment that never finished
 	// building.
 	deploymentURL string
+	// isSandbox is true when the deployment runs on the sandbox-deployments
+	// controller (poorwill), whose schedules live at /schedules.
+	isSandbox bool
 	// repos are Context Hub repo handles: the deploy repo plus its memory
 	// children.
 	repos []string
@@ -243,7 +246,7 @@ func runDeleteSession(ctx context.Context, opts DeleteOptions, project *Project)
 	// is no longer discoverable, so there would be no way back to it
 	// afterwards.
 	if plan.deploymentURL != "" {
-		deleteCrons(ctx, out, client, plan.deploymentURL)
+		deleteCrons(ctx, out, client, plan.deploymentURL, plan.isSandbox)
 	}
 	// The connections are found through the deployment ID, so they go first: a
 	// failure here leaves the deployment for a second run to find them by.
@@ -299,6 +302,7 @@ func resolveDeletePlan(ctx context.Context, out io.Writer, client *Client, hub *
 	}
 	if found {
 		plan.deploymentID, _ = deployment["id"].(string)
+		plan.isSandbox = isPoorwillDeployment(deployment)
 		// List responses are trimmed, so a live deployment can appear with an
 		// id but no runtime URL. Missing the URL would silently skip the cron
 		// sweep and leave the schedules firing for the whole teardown window,
@@ -474,8 +478,16 @@ func confirmDeleteAgent(term *Terminal, name string, yes bool) (bool, error) {
 // Best-effort: an Agent Server that is already unreachable means the crons
 // cannot fire either, and a deployment that failed to build may never have had
 // any. Neither should block tearing down the resources that do exist.
-func deleteCrons(ctx context.Context, out io.Writer, client *Client, deploymentURL string) {
-	deleted, err := deleteManagedCrons(ctx, client, deploymentURL)
+func deleteCrons(ctx context.Context, out io.Writer, client *Client, deploymentURL string, sandbox bool) {
+	var (
+		deleted int
+		err     error
+	)
+	if sandbox {
+		deleted, err = deleteManagedPoorwillSchedules(ctx, client, deploymentURL)
+	} else {
+		deleted, err = deleteManagedCrons(ctx, client, deploymentURL)
+	}
 	switch {
 	case err != nil:
 		logStep(out, "Could not delete schedules; they stop when the Agent Server is torn down")

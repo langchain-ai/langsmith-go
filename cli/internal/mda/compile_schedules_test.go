@@ -280,3 +280,29 @@ func TestRejectsInvalidFields(t *testing.T) {
 		}
 	}
 }
+
+func TestSandboxSchedulesRejectDeliverToAndAutoPost(t *testing.T) {
+	persistent := orderedObjectOf("mode", "persistent")
+	withDeliverTo := schedulesTestCron(t, schedulesTestBase(
+		"thread", persistent,
+		"deliverTo", orderedObjectOf("channel", "slack"),
+	))
+	err := checkSandboxScheduleCrons(ScheduleCrons{"daily": withDeliverTo})
+	if err == nil || !strings.Contains(err.Error(), "deliver_to/autoPost") {
+		t.Fatalf("expected deliver_to refusal, got %v", err)
+	}
+
+	withAutoPost := schedulesTestCron(t, schedulesTestBase(
+		"thread", persistent,
+		"autoPost", orderedObjectOf("provider", "slack", "conversationId", "C1"),
+	))
+	err = checkSandboxScheduleCrons(ScheduleCrons{"daily": withAutoPost})
+	if err == nil || !strings.Contains(err.Error(), "deliver_to/autoPost") {
+		t.Fatalf("expected autoPost refusal, got %v", err)
+	}
+
+	plain := schedulesTestCron(t, schedulesTestBase("thread", persistent, "autoPost", false))
+	if err := checkSandboxScheduleCrons(ScheduleCrons{"daily": plain}); err != nil {
+		t.Fatalf("expected persistent schedule without deliver_to to pass, got %v", err)
+	}
+}

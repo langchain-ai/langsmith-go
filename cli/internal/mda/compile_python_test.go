@@ -1446,19 +1446,39 @@ func TestCompileForDeployRejectsAMarkerOnAPythonLocalPackage(t *testing.T) {
 const compileTestPySandboxPyproject = "[project]\nname = \"example\"\nversion = \"0.0.0\"\ndependencies = [\"deepagents>=0.7.3\"]\n\n" +
 	"[tool.mda]\nruntime = \"sandbox\"\n"
 
-func TestCompileRefusesSchedulesOnASandboxDeployment(t *testing.T) {
+func TestCompileAllowsPersistentSchedulesAndRefusesEphemeralOnASandboxDeployment(t *testing.T) {
 	root := compileTestPyAgentRoot(t)
-	compileTestWrite(t, root, "schedules/nightly.py", "from managed_deepagents import define_schedule\n"+
+	compileTestWrite(t, root, "schedules/ephemeral.py", "from managed_deepagents import define_schedule\n"+
 		"schedule = define_schedule(\n"+
 		"    cron=\"30 2 * * *\",\n"+
 		"    input={\"messages\": [{\"role\": \"user\", \"content\": \"Sweep stale tickets.\"}]},\n"+
 		")\n")
 	compileTestWrite(t, root, "identity.py", compileTestPyIdentity)
 	compileTestWrite(t, root, "pyproject.toml", compileTestPySandboxPyproject)
-	project := compileTestPyProject(root, "identity.py", "agent.py", "schedules/nightly.py", "pyproject.toml")
+	project := compileTestPyProject(root, "identity.py", "agent.py", "schedules/ephemeral.py", "pyproject.toml")
 
 	summary, err := compileTestPyDeploy(project, filepath.Join(root, "build"), DeployContext{Repo: "my-agent"})
-	compileTestWant(t, compileTestFail(t, summary, err), "a sandbox deployment can't run schedules")
+	compileTestWant(t, compileTestFail(t, summary, err), "uses an ephemeral thread")
+
+	root2 := compileTestPyAgentRoot(t)
+	compileTestWrite(t, root2, "schedules/nightly.py", "from managed_deepagents import define_schedule\n"+
+		"schedule = define_schedule(\n"+
+		"    cron=\"30 2 * * *\",\n"+
+		"    prompt=\"Sweep stale tickets.\",\n"+
+		"    thread={\"mode\": \"persistent\"},\n"+
+		"    context={\"team\": \"ops\"},\n"+
+		")\n")
+	compileTestWrite(t, root2, "identity.py", compileTestPyIdentity)
+	compileTestWrite(t, root2, "pyproject.toml", compileTestPySandboxPyproject)
+	project2 := compileTestPyProject(root2, "identity.py", "agent.py", "schedules/nightly.py", "pyproject.toml")
+
+	summary2, err := compileTestPyDeploy(project2, filepath.Join(root2, "build"), DeployContext{Repo: "my-agent"})
+	if err != nil {
+		t.Fatalf("persistent schedule on sandbox deployment failed: %v", err)
+	}
+	if _, ok := summary2.ScheduleCrons["nightly"]; !ok {
+		t.Fatalf("expected nightly schedule in compiled crons: %v", summary2.ScheduleCrons)
+	}
 }
 
 func TestCompileRefusesABrowserOnASandboxDeployment(t *testing.T) {
@@ -1480,11 +1500,10 @@ func TestASandboxDeploymentSUnsupportedPartsAreFoundFromTheFileList(t *testing.T
 	if err := CheckSandboxRuntimeSupported(project("agent.py")); err != nil {
 		t.Errorf("agent.py alone: %v", err)
 	}
-	err := CheckSandboxRuntimeSupported(project("agent.py", "schedules/nightly.py"))
-	if err == nil || !strings.Contains(err.Error(), "can't run schedules") {
-		t.Errorf("schedules: %v", err)
+	if err := CheckSandboxRuntimeSupported(project("agent.py", "schedules/nightly.py")); err != nil {
+		t.Errorf("schedules should be allowed past file-list preflight: %v", err)
 	}
-	err = CheckSandboxRuntimeSupported(project("agent.py", "browser.py"))
+	err := CheckSandboxRuntimeSupported(project("agent.py", "browser.py"))
 	if err == nil || !strings.Contains(err.Error(), "can't hand off a browser") {
 		t.Errorf("browser: %v", err)
 	}

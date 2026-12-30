@@ -757,6 +757,11 @@ func compileInner(
 	if err != nil {
 		return nil, err
 	}
+	if agentRuntime == AgentRuntimeSandbox {
+		if err := checkSandboxScheduleCrons(scheduleCrons); err != nil {
+			return nil, err
+		}
+	}
 	if identityImport == "" && len(scheduleCrons) > 0 {
 		return nil, errors.New("schedules require a root identity.ts or identity.py declaration for managed execution")
 	}
