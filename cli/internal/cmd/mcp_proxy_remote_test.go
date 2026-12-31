@@ -147,8 +147,10 @@ func (s *fakeStreamableServer) ServeHTTP(w http.ResponseWriter, r *http.Request)
 	case "huge":
 		w.Header().Set("Content-Type", "text/event-stream")
 		fmt.Fprint(w, "data: {\"jsonrpc\":\"2.0\",\"id\":"+string(req.ID)+",\"result\":{\"text\":\"\n")
-		for range 8 {
-			fmt.Fprint(w, "data: "+strings.Repeat("a", mcpRemoteMaxMessageBytes/4)+"\n")
+		const chunkSize = 64 << 10
+		chunk := "data: " + strings.Repeat("a", chunkSize) + "\n"
+		for range mcpRemoteMaxMessageBytes / chunkSize {
+			_, _ = io.WriteString(w, chunk)
 		}
 		fmt.Fprint(w, "data: \"}}\n\n")
 		return
@@ -254,16 +256,27 @@ func TestMCPRemoteProxyPassesThroughJSONRPCErrorsInHTTPErrorBodies(t *testing.T)
 }
 
 func TestMCPRemoteProxyDropsOversizedSSEEvents(t *testing.T) {
-	server := &fakeStreamableServer{}
-	srv := httptest.NewServer(server)
+	srv := httptest.NewServer(&fakeStreamableServer{})
 	t.Cleanup(srv.Close)
+	u, err := url.Parse(srv.URL + "/mcp")
+	require.NoError(t, err)
 
-	out, _, runs, tracer := runRemoteProxyWithTracer(t, srv.URL+"/mcp", nil,
-		`{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"huge"}}`)
-	assert.Less(t, len(out), 1024, "the oversized event is not relayed")
-	assert.Contains(t, out, `"message":"remote MCP server sent a message over the size limit"`)
+	// Read the whole response without racing the shutdown timer triggered by stdin EOF.
+	var out bytes.Buffer
+	sink := &fakeRunSink{}
+	tracer := newMCPTracer(sink, mcpRunDestination{}, io.Discard)
+	proxy := newMCPRemoteProxy(u, nil, &out, io.Discard, tracer, mcpRemoteHTTPClient())
+	line := []byte(`{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"huge"}}`)
+	var msg mcpMessage
+	require.NoError(t, json.Unmarshal(line, &msg))
+	proxy.send(t.Context(), &sync.WaitGroup{}, line, msg, true)
+
+	assert.Less(t, out.Len(), 1024, "the oversized event is not relayed")
+	assert.Contains(t, out.String(), `"message":"remote MCP server sent a message over the size limit"`)
+	runs := sink.all()
 	require.Len(t, runs, 1)
-	assert.Contains(t, runs[0], "huge:remote MCP server sent a message over the size limit")
+	assert.Equal(t, "huge", runs[0].Name)
+	assert.Equal(t, "remote MCP server sent a message over the size limit", runs[0].Error)
 	assert.Empty(t, tracer.pending)
 }
 

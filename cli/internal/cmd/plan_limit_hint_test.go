@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,8 +16,16 @@ import (
 	lsconfig "github.com/langchain-ai/langsmith-go/cli/internal/config"
 )
 
+func paymentRequiredError() *langsmith.Error {
+	return &langsmith.Error{
+		StatusCode: http.StatusPaymentRequired,
+		Request:    httptest.NewRequest(http.MethodPost, "/api/v1/workspaces", nil),
+		Response:   &http.Response{StatusCode: http.StatusPaymentRequired},
+	}
+}
+
 func TestPlanLimitHint(t *testing.T) {
-	paymentRequired := fmt.Errorf("creating workspace: %w", &langsmith.Error{StatusCode: http.StatusPaymentRequired})
+	paymentRequired := fmt.Errorf("creating workspace: %w", paymentRequiredError())
 	tests := []struct {
 		name   string
 		err    error
@@ -49,8 +58,7 @@ func TestPlanLimitHint(t *testing.T) {
 // A 402 from a usage limit the organization set itself points at the usage
 // configuration, not at upgrading the plan.
 func TestPlanLimitHint_UserDefinedUsageLimit(t *testing.T) {
-	err := &langsmith.Error{StatusCode: http.StatusPaymentRequired}
-	userLimit := fmt.Errorf("%w: user-defined usage limit monthly_traces of 1000 exceeded. Check LangSmith usage configuration settings", err)
+	userLimit := fmt.Errorf("%w: user-defined usage limit monthly_traces of 1000 exceeded. Check LangSmith usage configuration settings", paymentRequiredError())
 	got := planLimitHint(userLimit, func() string { return "https://api.smith.langchain.com" })
 	if !strings.Contains(got, "usage configuration") || strings.Contains(got, "upgrade") {
 		t.Fatalf("hint = %q, want the usage configuration and no upgrade advice", got)
@@ -94,7 +102,7 @@ func TestPlanLimitHint_ResolvesTheURLOnlyFor402(t *testing.T) {
 	if calls != 0 {
 		t.Fatalf("resolved the API URL %d times for non-402 errors", calls)
 	}
-	planLimitHint(&langsmith.Error{StatusCode: http.StatusPaymentRequired}, apiURL)
+	planLimitHint(paymentRequiredError(), apiURL)
 	if calls != 1 {
 		t.Fatalf("resolved the API URL %d times for a 402, want 1", calls)
 	}

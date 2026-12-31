@@ -38,6 +38,11 @@ func TestFromHTTPStatus(t *testing.T) {
 }
 
 func TestFor(t *testing.T) {
+	notFound := &langsmith.Error{
+		StatusCode: http.StatusNotFound,
+		Request:    httptest.NewRequest(http.MethodGet, "/api/v1/sessions", nil),
+		Response:   &http.Response{StatusCode: http.StatusNotFound},
+	}
 	tests := []struct {
 		name string
 		err  error
@@ -45,7 +50,7 @@ func TestFor(t *testing.T) {
 	}{
 		{"nil", nil, OK},
 		{"plain error", errors.New("--limit must be positive"), Input},
-		{"SDK API error", fmt.Errorf("listing projects: %w", &langsmith.Error{StatusCode: 404}), NotFound},
+		{"SDK API error", fmt.Errorf("listing projects: %w", notFound), NotFound},
 		{"SDK rate limit", &langsmith.Error{StatusCode: 429}, RateLimited},
 		{"SDK server error", &langsmith.Error{StatusCode: 502}, Unavailable},
 		{"lookup with no match", fmt.Errorf("project %w: demo", client.ErrNotFound), NotFound},
@@ -54,7 +59,7 @@ func TestFor(t *testing.T) {
 		{"invalid URL", &url.Error{Op: "parse", URL: "://bad", Err: errors.New("missing protocol scheme")}, Input},
 		{"request timeout", &url.Error{Op: "Get", URL: "https://example.invalid", Err: context.DeadlineExceeded}, Unavailable},
 		{"explicit code", WithCode(errors.New("timed out waiting"), Timeout), Timeout},
-		{"explicit code wins over the status", WithCode(&langsmith.Error{StatusCode: 404}, Auth), Auth},
+		{"explicit code wins over the status", WithCode(notFound, Auth), Auth},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
