@@ -5,6 +5,7 @@ package agentserver
 // resolve_variables in dotenv/main.py, as dotenv_values runs them.
 
 import (
+	"iter"
 	"strings"
 )
 
@@ -241,6 +242,29 @@ func expandDotenvVariables(value string, lookup func(name string) (string, bool)
 	}
 	out.WriteString(value)
 	return out.String()
+}
+
+// DotenvLines yields each Python dotenv binding and its original statement.
+// A quote only starts a multiline value at the beginning of the value.
+func DotenvLines(text string) iter.Seq2[string, string] {
+	return func(yield func(string, string) bool) {
+		r := &dotenvReader{text: []rune(strings.TrimPrefix(text, "\ufeff"))}
+		for r.hasNext() {
+			start := r.pos
+			binding, _, failed := parseDotenvBinding(r)
+			if failed {
+				continue
+			}
+			line := strings.TrimRight(string(r.text[start:r.pos]), "\r\n")
+			// Bare declarations do not assign an empty value to the child.
+			if !binding.hasValue {
+				binding.key = ""
+			}
+			if !yield(binding.key, line) {
+				return
+			}
+		}
+	}
 }
 
 // parseDotenv is dotenv_values on a file's text, without the keys that have

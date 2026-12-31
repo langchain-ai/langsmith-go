@@ -188,8 +188,7 @@ func runDeploySession(ctx context.Context, opts DeployOptions, project *Project,
 		}
 	}
 	envPath := ProjectEnvPath(root, opts.EnvFile)
-	envVars := ParseEnvFile(envPath)
-	environment, agentMode, err := agentEnvironment(opts.AgentEnvironment, envVars)
+	environment, agentMode, err := agentEnvironment(opts.AgentEnvironment, ParseEnvFile(envPath))
 	if err != nil {
 		return err
 	}
@@ -198,20 +197,31 @@ func runDeploySession(ctx context.Context, opts DeployOptions, project *Project,
 		return err
 	}
 
-	env := Env{File: envVars, Process: opts.Process, Warn: out}
-	endpoints := ResolveEndpoints(env, opts.Auth, opts.HostURL)
+	// The project can choose the destination. Keep shell values out of both
+	// deployment secrets and the builder sandbox, not just the credentials.
+	credEnv := CredentialEnv(envPath, opts.Process, out)
+	envVars := credEnv.File
+	endpoints := ResolveEndpoints(credEnv, opts.Auth, opts.HostURL)
 	source, err := selectImageSource(requiresExternalImage(endpoints.HostURL), opts.PushTo)
 	if err != nil {
 		return err
 	}
-	resolved, err := ResolveContext(env, envPath, opts.Auth, opts.HostURL, opts.WorkspaceID, WorkspaceFlagHint)
+	resolved, err := ResolveContext(credEnv, envPath, opts.Auth, opts.HostURL, opts.WorkspaceID, WorkspaceFlagHint)
 	if err != nil {
 		return err
 	}
 	platformAPIURL := resolved.Endpoints.PlatformAPIURL
 	workspaceID := resolved.WorkspaceID
+	if credEnv.Unresolved[WorkspaceIDEnv] {
+		// Resolution succeeded only because an explicit override won.
+		envVars[WorkspaceIDEnv] = workspaceID
+		delete(credEnv.Unresolved, WorkspaceIDEnv)
+	}
+	if err := validateUploadSecrets(credEnv); err != nil {
+		return err
+	}
 	// Channel setup reads its own settings; they were already warned about.
-	env.Warn = io.Discard
+	env := Env{File: envVars, Process: opts.Process, Warn: io.Discard}
 
 	if envVars[agentIDEnv] != "" {
 		logWarning(out, fmt.Sprintf("Not uploading %s. The Agent Server name is the agent ID.", agentIDEnv))

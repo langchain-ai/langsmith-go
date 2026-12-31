@@ -49,7 +49,7 @@ func ResolveAPIBases(endpoint string) (host, platform string) {
 		}
 	case isLocalLangSmithNginx(endpoint):
 		host, platform = DefaultLocalHostBackendURL, endpoint
-	case strings.Contains(endpoint, "host.langchain.com"):
+	case IsLangSmithHostBackendHostname(ParseHostURL(endpoint).Hostname):
 		// Allow pointing at the host backend directly; derive the platform.
 		host, platform = endpoint, endpoint
 		if derived, ok := LangsmithAPIBaseURL(host); ok {

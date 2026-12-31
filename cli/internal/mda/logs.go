@@ -99,7 +99,7 @@ func resolveDeploymentName(opts LogsOptions) (string, error) {
 // RunLogs runs the logs command end to end.
 func RunLogs(ctx context.Context, opts LogsOptions) error {
 	envPath := ProjectEnvPath(opts.Path, opts.EnvFile)
-	env := Env{File: ParseEnvFile(envPath), Process: opts.Process, Warn: opts.Stderr}
+	env := CredentialEnv(envPath, opts.Process, opts.Stderr)
 	name, err := resolveDeploymentName(opts)
 	if err != nil {
 		return err

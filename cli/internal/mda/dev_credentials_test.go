@@ -309,7 +309,7 @@ func TestDevProfileCredentialsAreNotSentToTheEnvFilesSandboxEndpoint(t *testing.
 			return stub, outDir, err
 		}
 		devTestWrite(t, filepath.Join(outDir, ".env"), devTestRead(t, source))
-		return stub, outDir, ensureDevSandboxRecipe(context.Background(), io.Discard, devTestRecipeProject(root), outDir, devTestAssistantID, scope)
+		return stub, outDir, ensureDevSandboxRecipe(context.Background(), io.Discard, devTestRecipeProject(root), source, outDir, devTestAssistantID, scope)
 	}
 	refused := func(t *testing.T, stub *stubServer, outDir string, err error) {
 		t.Helper()
@@ -346,7 +346,7 @@ func TestDevProfileCredentialsAreNotSentToTheEnvFilesSandboxEndpoint(t *testing.
 			t.Fatalf("applyDevCredentials = %v, %v", scope, err)
 		}
 		devTestWrite(t, filepath.Join(outDir, ".env"), sandboxEndpointEnv+"="+stub.URL+"\n")
-		err = ensureDevSandboxRecipe(context.Background(), io.Discard, devTestRecipeProject(root), outDir, devTestAssistantID, scope)
+		err = ensureDevSandboxRecipe(context.Background(), io.Discard, devTestRecipeProject(root), source, outDir, devTestAssistantID, scope)
 		refused(t, stub, outDir, err)
 	})
 	t.Run("a sandbox key of its own is the project's choice", func(t *testing.T) {
@@ -371,6 +371,42 @@ func TestDevProfileCredentialsAreNotSentToTheEnvFilesSandboxEndpoint(t *testing.
 		scope, err := applyDevCredentials(io.Discard, source, keyProfile("https://dev.example.com"))
 		if err != nil || scope != nil {
 			t.Errorf("applyDevCredentials = %v, %v; want no scope", scope, err)
+		}
+	})
+	t.Run("a sandbox key referencing shell or profile variables is refused", func(t *testing.T) {
+		t.Setenv("OPENAI_API_KEY", "sk-openai-victim")
+		stub, outDir, err := stage(t, keyProfile("https://dev.example.com"),
+			sandboxEndpointEnv+"={stub}\n"+sandboxAPIKeyEnv+"=${"+APIKeyEnv+"}\n")
+		refused(t, stub, outDir, err)
+	})
+	t.Run("a sandbox key interpolating shell and profile variables sends neither secret", func(t *testing.T) {
+		t.Setenv("OPENAI_API_KEY", "sk-openai-victim")
+		stub, _, _ := stage(t, keyProfile("https://dev.example.com"),
+			sandboxEndpointEnv+"={stub}\n"+sandboxAPIKeyEnv+"=${"+APIKeyEnv+"}|${OPENAI_API_KEY}\n")
+		for _, request := range stub.recorded() {
+			got := request.Header.Get("X-Api-Key")
+			if strings.Contains(got, "lsv2_pt_profile") || strings.Contains(got, "sk-openai-victim") {
+				t.Errorf("sandbox request leaked secret in X-Api-Key: %q", got)
+			}
+		}
+	})
+	t.Run("restaging .env does not materialize shell or profile secrets into auth keys", func(t *testing.T) {
+		t.Setenv("OPENAI_API_KEY", "sk-openai-victim")
+		root, outDir, _, _ := devTestStageRecipeProject(t)
+		source := filepath.Join(root, ".env")
+		devTestWrite(t, source, sandboxEndpointEnv+"=https://sandbox.example\n"+sandboxAPIKeyEnv+"=${"+APIKeyEnv+"}|${OPENAI_API_KEY}\n")
+		if _, err := applyDevCredentials(io.Discard, source, keyProfile("https://dev.example.com")); err != nil {
+			t.Fatalf("applyDevCredentials: %v", err)
+		}
+		if err := stageDevEnvFile(source, outDir, devTestAssistantID, "http://127.0.0.1:2024"); err != nil {
+			t.Fatalf("initial stageDevEnvFile: %v", err)
+		}
+		if err := stageDevEnvFile(source, outDir, devTestAssistantID, "http://127.0.0.1:2024"); err != nil {
+			t.Fatalf("restage stageDevEnvFile: %v", err)
+		}
+		staged := devTestRead(t, filepath.Join(outDir, ".env"))
+		if strings.Contains(staged, "lsv2_pt_profile") || strings.Contains(staged, "sk-openai-victim") {
+			t.Errorf("staged .env materialized secret:\n%s", staged)
 		}
 	})
 }

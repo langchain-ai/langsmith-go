@@ -58,6 +58,32 @@ func TestExplainSandboxAccessError(t *testing.T) {
 	}
 }
 
+func TestCredentialEnvReportsFileDefaultsWithoutValues(t *testing.T) {
+	t.Setenv("CI_TOKEN", "ambient")
+	path := envWriteTestFile(t, "SERVICE_TOKEN=${CI_TOKEN:-placeholder}\n")
+	var out bytes.Buffer
+	env := CredentialEnv(path, nil, &out)
+	if env.File["SERVICE_TOKEN"] != "placeholder" || !strings.Contains(out.String(), "SERVICE_TOKEN") || strings.Contains(out.String(), "placeholder") || strings.Contains(out.String(), "ambient") {
+		t.Error("expected a file-only default with a name-only warning")
+	}
+}
+
+func TestDeployDoesNotSourceSetupSecretsFromShellReferences(t *testing.T) {
+	root := compileTestPyAgentRoot(t)
+	t.Setenv(hostBuildsImagesEnv, "true")
+	t.Setenv("SHELL_ONLY", "ambient")
+	compileTestWrite(t, root, "pyproject.toml", strings.Replace(setupSecretsTestToml, "%s", `"FROM_FILE", "FROM_SHELL"`, 1))
+	compileTestWrite(t, root, ".env", "LANGSMITH_ENDPOINT=http://127.0.0.1:1\nLANGSMITH_API_KEY=test-key\n"+
+		"LOCAL=supplied\nFROM_FILE=${LOCAL}\nFROM_SHELL=${SHELL_ONLY}\nPARTIAL=prefix-${SHELL_ONLY}\n")
+	term, _ := secretsTestTerminal()
+	opts := DeployOptions{Terminal: term, Process: func(string) string { return "" }}
+	var client *Client
+	err := runDeploySession(t.Context(), opts, compileTestPyProject(root, "agent.py", "pyproject.toml"), nil, &client)
+	if err == nil || client != nil || !strings.Contains(err.Error(), "FROM_SHELL, PARTIAL") || strings.Contains(err.Error(), "ambient") || strings.Contains(err.Error(), "prefix-") {
+		t.Error("expected a preflight error naming unresolved secrets without their values")
+	}
+}
+
 func TestClaimSecretFromLocalSources(t *testing.T) {
 	// A key present only in the process environment must not be claimed.
 	t.Setenv("OPENAI_API_KEY", "sk-ambient-from-shell")

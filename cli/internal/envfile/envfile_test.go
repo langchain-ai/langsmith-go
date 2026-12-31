@@ -1,14 +1,14 @@
 package envfile
 
 import (
+	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
 )
 
-func noProcessEnv(string) (string, bool) { return "", false }
-
 func TestParseEnv(t *testing.T) {
+	noProcessEnv := func(string) (string, bool) { return "", false }
 	cases := []struct {
 		name string
 		data string
@@ -33,6 +33,41 @@ func TestParseEnv(t *testing.T) {
 			name: "escapes and multi-line quotes",
 			data: "ESC=\"a\\nb \\\"q\\\" \\$x\"\nMULTI=\"line one\nline two\"\nAFTER=ok\r\n",
 			want: map[string]string{"ESC": "a\nb \"q\" $x", "MULTI": "line one\nline two", "AFTER": "ok"},
+		},
+		{
+			name: "embedded bindings and comments remain part of a complete fragment",
+			data: "CONFIG=prefix\"first\nMODE=prod\n# a comment\nlast\"suffix\n",
+			want: map[string]string{"CONFIG": "prefixfirst\nMODE=prod\n# a comment\nlastsuffix"},
+		},
+		{
+			name: "single quoted multiline fragment with embedded assignment",
+			data: "AGENT_CONFIG=prefix'first\nMODE=prod\nlast'\n",
+			want: map[string]string{"AGENT_CONFIG": "prefixfirst\nMODE=prod\nlast"},
+		},
+		{
+			name: "independent apostrophes cannot enclose credentials",
+			data: "LABEL=O'Brien\nLANGSMITH_API_KEY=literal\nSERVICE_TOKEN=abc\nexport\tAUTHOR=Bob's\n",
+			want: map[string]string{"LANGSMITH_API_KEY": "literal", "SERVICE_TOKEN": "abc"},
+		},
+		{
+			name: "apostrophe before a quoted assignment",
+			data: "LABEL=O'Reilly\nLANGSMITH_API_KEY='literal'\n",
+			want: map[string]string{"LANGSMITH_API_KEY": "literal"},
+		},
+		{
+			name: "apostrophe before a later comment",
+			data: "LABEL=O'Brien\nSERVICE_TOKEN=abc\n# don't remove\nAFTER=ok\n",
+			want: map[string]string{"SERVICE_TOKEN": "abc", "AFTER": "ok"},
+		},
+		{
+			name: "quoted bare references and prefixed multiline fragments",
+			data: "BASE_URL=https://file.example\nENDPOINT=\"$BASE_URL\"\nCONFIG=prefix\"first\nsecond\"\n",
+			want: map[string]string{"BASE_URL": "https://file.example", "ENDPOINT": "https://file.example", "CONFIG": "prefixfirst\nsecond"},
+		},
+		{
+			name: "line endings inside quoted secrets are data",
+			data: "CONFIG=\"first\r\nsecond\rthird\"\rAFTER=ok\r\n",
+			want: map[string]string{"CONFIG": "first\r\nsecond\rthird", "AFTER": "ok"},
 		},
 		{
 			name: "substitution from earlier keys and braces",
@@ -70,5 +105,27 @@ func TestParseEnvSubstitutesTheProcessEnvironmentFirst(t *testing.T) {
 func TestParseEnvFileMissingIsEmpty(t *testing.T) {
 	if got := ParseFile(filepath.Join(t.TempDir(), ".env")); len(got) != 0 {
 		t.Errorf("missing file = %#v", got)
+	}
+	if got := ParseFileWithoutProcessEnv(filepath.Join(t.TempDir(), ".env")); len(got) != 0 {
+		t.Errorf("missing file without process env = %#v", got)
+	}
+}
+
+func TestParseFileWithoutProcessEnvIgnoresShell(t *testing.T) {
+	t.Setenv("SHELL_SECRET", "sk-secret")
+	path := filepath.Join(t.TempDir(), ".env")
+	content := "LOCAL=ok\nFROM_LOCAL=${LOCAL}\nFROM_SHELL=${SHELL_SECRET}\nCOMBINED=${LOCAL}-${SHELL_SECRET}\n"
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got := ParseFileWithoutProcessEnv(path)
+	want := map[string]string{
+		"LOCAL":      "ok",
+		"FROM_LOCAL": "ok",
+		"FROM_SHELL": "",
+		"COMBINED":   "ok-",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ParseFileWithoutProcessEnv = %#v, want %#v", got, want)
 	}
 }

@@ -453,6 +453,19 @@ func sortedEnvNames(envVars map[string]string) []string {
 	return names
 }
 
+func validateUploadSecrets(env Env) error {
+	var names []string
+	for _, name := range sortedKeys(env.Unresolved) {
+		if env.Unresolved[name] && !isReservedEnvVar(name) {
+			names = append(names, name)
+		}
+	}
+	if len(names) > 0 {
+		return fmt.Errorf("unresolved references in %s: define referenced variables earlier in the env file, not in the shell", strings.Join(names, ", "))
+	}
+	return nil
+}
+
 // secretsFromEnv converts env vars into deployment secrets, in name order,
 // dropping reserved and empty values.
 func secretsFromEnv(envVars map[string]string) []Secret {

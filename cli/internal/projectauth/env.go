@@ -18,6 +18,8 @@ import (
 type Env struct {
 	// File is the parsed project env file (see ParseEnvFile).
 	File map[string]string
+	// Unresolved marks file values that depend on missing substitutions.
+	Unresolved map[string]bool
 	// Process reads a process environment variable; os.Getenv when nil.
 	Process func(string) string
 	// Warn receives warnings; os.Stderr when nil.

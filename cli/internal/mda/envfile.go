@@ -6,8 +6,10 @@ package mda
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/langchain-ai/langsmith-go/cli/internal/envfile"
 )
@@ -41,6 +43,23 @@ func ResolveEnvFileFlag(path string) (string, error) {
 // ParseEnvFile parses a .env file into KEY=VALUE pairs (see envfile.ParseFile).
 func ParseEnvFile(path string) map[string]string {
 	return envfile.ParseFile(path)
+}
+
+// CredentialEnv keeps unresolved workspace selections from falling back to a profile.
+func CredentialEnv(path string, process func(string) string, warn io.Writer) Env {
+	values, unresolved, defaulted := envfile.ParseProjectFile(path)
+	env := Env{File: values, Process: process, Warn: warn, Unresolved: unresolved}
+	if len(defaulted) > 0 {
+		fmt.Fprintf(env.WarnWriter(), "warning: using env-file defaults for %s; substitutions ignore shell exports. Define referenced variables earlier in the file.\n", strings.Join(sortedKeys(defaulted), ", "))
+	}
+	return env
+}
+
+// ParseEnvFileCredentials parses a .env file without expanding variables from
+// the process environment, so a project's .env cannot redirect a shell secret
+// into a LangSmith credential or endpoint.
+func ParseEnvFileCredentials(path string) map[string]string {
+	return envfile.ParseFileWithoutProcessEnv(path)
 }
 
 func parseEnv(data string, processEnv func(string) (string, bool)) map[string]string {

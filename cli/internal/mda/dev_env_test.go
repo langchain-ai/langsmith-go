@@ -114,7 +114,7 @@ func TestDevPlainSandboxStagesPlatformEndpointWithoutRecipeOrLangsmithKey(t *tes
 			mdaSandboxRecipeSnapshotEnv+"=stale-recipe\n")
 	project := devTestProject(root, TypeScript, "agent.ts", "sandbox/index.ts")
 
-	if err := ensureDevSandboxRecipe(context.Background(), io.Discard, project, outDir, devTestAssistantID, nil); err != nil {
+	if err := ensureDevSandboxRecipe(context.Background(), io.Discard, project, devTestDefaultEnv(root), outDir, devTestAssistantID, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -135,7 +135,7 @@ func TestDevProjectWithoutSandboxRemovesStaleSandboxRuntimeEnv(t *testing.T) {
 			mdaSandboxRecipeSnapshotEnv+"=stale-recipe\n")
 	project := devTestProject(root, TypeScript, "agent.ts")
 
-	if err := ensureDevSandboxRecipe(context.Background(), io.Discard, project, outDir, devTestAssistantID, nil); err != nil {
+	if err := ensureDevSandboxRecipe(context.Background(), io.Discard, project, devTestDefaultEnv(root), outDir, devTestAssistantID, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -299,7 +299,7 @@ func TestEnsureDevSandboxRecipeDeletesStaleSnapshotsAfterStaging(t *testing.T) {
 	)
 	devTestWrite(t, filepath.Join(outDir, ".env"), APIKeyEnv+"=test-key\n"+EndpointEnv+"="+stub.URL+"\n")
 
-	if err := ensureDevSandboxRecipe(context.Background(), io.Discard, devTestRecipeProject(root), outDir, devTestAssistantID, nil); err != nil {
+	if err := ensureDevSandboxRecipe(context.Background(), io.Discard, devTestRecipeProject(root), devTestDefaultEnv(root), outDir, devTestAssistantID, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -316,6 +316,28 @@ func TestEnsureDevSandboxRecipeDeletesStaleSnapshotsAfterStaging(t *testing.T) {
 	}
 	if got := env[mdaDeploymentNameEnv]; got != deployment {
 		t.Errorf("%s = %q, want %q", mdaDeploymentNameEnv, got, deployment)
+	}
+}
+
+func TestDevBakeForwardsOnlyProjectFileValues(t *testing.T) {
+	root, outDir, _, _ := devTestStageRecipeProject(t)
+	t.Setenv("SHELL_ONLY", "ambient")
+	stub := sequenceStub(t, cannedResponse{200, emptySnapshotList}, cannedResponse{404, ""}, cannedResponse{400, `{"detail":"stop at builder creation"}`})
+	source := filepath.Join(root, "custom.env")
+	devTestWrite(t, source, "LOCAL=supplied\nFROM_FILE=${LOCAL}\nFROM_SHELL=${SHELL_ONLY}\n")
+	devTestWrite(t, filepath.Join(outDir, ".env"), APIKeyEnv+"=test-key\n"+EndpointEnv+"="+stub.URL+"\nFROM_SHELL=ambient\n")
+	err := ensureDevSandboxRecipe(t.Context(), io.Discard, devTestRecipeProject(root), source, outDir, devTestAssistantID, nil)
+	if err == nil || !strings.Contains(err.Error(), "FROM_SHELL") || len(stub.recorded()) != 0 {
+		t.Fatalf("expected unresolved secret error before builder requests, got %v", err)
+	}
+	devTestWrite(t, source, "LOCAL=supplied\nFROM_FILE=${LOCAL}\n")
+	err = ensureDevSandboxRecipe(t.Context(), io.Discard, devTestRecipeProject(root), source, outDir, devTestAssistantID, nil)
+	requests := stub.recorded()
+	if err == nil || len(requests) != 3 || requests[2].Method != "POST" {
+		t.Fatalf("expected builder creation to fail, got %d requests, %v", len(requests), err)
+	}
+	if body := requests[2].Body; !strings.Contains(body, `"FROM_FILE":"supplied"`) || strings.Contains(body, "ambient") {
+		t.Errorf("unexpected builder environment: %s", body)
 	}
 }
 
@@ -336,7 +358,7 @@ func TestEnsureDevSandboxRecipeBakesInTheSandboxLangsmith(t *testing.T) {
 				sandboxEndpointEnv+"="+stub.URL+"/v2/sandboxes/\n"+
 				sandboxAPIKeyEnv+"=test-key\n")
 
-		if err := ensureDevSandboxRecipe(context.Background(), io.Discard, devTestRecipeProject(root), outDir, devTestAssistantID, nil); err != nil {
+		if err := ensureDevSandboxRecipe(context.Background(), io.Discard, devTestRecipeProject(root), devTestDefaultEnv(root), outDir, devTestAssistantID, nil); err != nil {
 			t.Fatal(err)
 		}
 
@@ -388,7 +410,7 @@ func TestEnsureDevSandboxRecipeWarnsWhenStaleDeleteFails(t *testing.T) {
 	devTestWrite(t, filepath.Join(outDir, ".env"), APIKeyEnv+"=test-key\n"+EndpointEnv+"="+stub.URL+"\n")
 
 	var out bytes.Buffer
-	if err := ensureDevSandboxRecipe(context.Background(), &out, devTestRecipeProject(root), outDir, devTestAssistantID, nil); err != nil {
+	if err := ensureDevSandboxRecipe(context.Background(), &out, devTestRecipeProject(root), devTestDefaultEnv(root), outDir, devTestAssistantID, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -408,7 +430,7 @@ func TestEnsureDevSandboxRecipeNeedsALangsmithKey(t *testing.T) {
 	root, outDir, _, _ := devTestStageRecipeProject(t)
 	devTestWrite(t, filepath.Join(outDir, ".env"), "OPENAI_API_KEY=test\n")
 
-	err := ensureDevSandboxRecipe(context.Background(), io.Discard, devTestRecipeProject(root), outDir, devTestAssistantID, nil)
+	err := ensureDevSandboxRecipe(context.Background(), io.Discard, devTestRecipeProject(root), devTestDefaultEnv(root), outDir, devTestAssistantID, nil)
 	want := "This project declares a sandbox recipe, so `mda dev` needs LANGSMITH_API_KEY to bake " +
 		"it. Add the key to .env (or export it), then run `mda dev` again."
 	if err == nil || err.Error() != want {
@@ -425,6 +447,156 @@ func TestStageDevEnvFileCopiesRootEnvIntoBuild(t *testing.T) {
 
 	if got := devTestRead(t, filepath.Join(outDir, ".env")); got != "OPENAI_API_KEY=test\nMDA_CHANNEL_API_URL=http://localhost:2024\n" {
 		t.Fatalf("got %q", got)
+	}
+}
+
+func TestStageDevEnvFileResolvesAuthOnlyFromFile(t *testing.T) {
+	devTestIsolate(t)
+	t.Setenv("OPENAI_API_KEY", "shell-value")
+	t.Setenv("BASE", "shell-base")
+	root, outDir := devTestOutDir(t)
+	source := devTestDefaultEnv(root)
+	staged := filepath.Join(outDir, ".env")
+	const body = "BASE=https://file.example\nLANGSMITH_ENDPOINT=${BASE}\n" +
+		"export LANGSMITH_API_KEY=${OPENAI_API_KEY}\nLANGSMITH_API_KEY=${UNSET_KEY}\n" +
+		"X=1\rLANGSMITH_SANDBOX_API_KEY=${OPENAI_API_KEY}\r\nSETTING=${BASE}\n"
+	devTestUnsetenv(t, "UNSET_KEY")
+	devTestWrite(t, source, body)
+	for _, stage := range []string{"first", "repeat", "previously copied"} {
+		if stage == "previously copied" {
+			devTestWrite(t, staged, body)
+		}
+		devTestStage(t, source, outDir)
+		contents := devTestRead(t, staged)
+		if strings.Contains(contents, "\r") || strings.Contains(contents, "shell-value") ||
+			strings.Contains(contents, "${OPENAI_API_KEY}") || strings.Contains(contents, "${UNSET_KEY}") {
+			t.Errorf("%s: auth references remain for LangGraph to interpolate", stage)
+		}
+		values := ParseEnvFile(staged)
+		if values[APIKeyEnv] != "" || values[sandboxAPIKeyEnv] != "" || values[EndpointEnv] != "https://file.example" || values["SETTING"] != "shell-base" {
+			t.Errorf("%s: wrong staged settings", stage)
+		}
+	}
+}
+
+func TestRestageKeepsMultilineSettingsInOneAssignment(t *testing.T) {
+	devTestIsolate(t)
+	t.Setenv("SHELL_ONLY", "from-shell")
+	root, outDir := devTestOutDir(t)
+	source := devTestDefaultEnv(root)
+	devTestWrite(t, source, "SETTING=before\n")
+	devTestStage(t, source, outDir)
+	devTestWrite(t, source, `SETTING="first\nLANGSMITH_API_KEY=${SHELL_ONLY}\nlast"`+"\n")
+	devTestStage(t, source, outDir)
+	staged := filepath.Join(outDir, ".env")
+	values := ParseEnvFile(staged)
+	if strings.Contains(devTestRead(t, staged), "\nLANGSMITH_API_KEY=") || values[APIKeyEnv] != "" || values["SETTING"] != "first\nLANGSMITH_API_KEY=from-shell\nlast" {
+		t.Error("multiline setting did not round trip as one assignment")
+	}
+}
+
+func TestDevRestagePreservesQuotedProjectSettings(t *testing.T) {
+	devTestIsolate(t)
+	root, outDir := devTestOutDir(t)
+	source := devTestDefaultEnv(root)
+	for _, literal := range []string{"original", "original", "hello ${name}"} {
+		devTestWrite(t, source, "CERT=\"first\r\nsecond\r\nthird\"\r\nLABEL='"+literal+"'\r\n")
+		devTestStage(t, source, outDir)
+		values := ParseEnvFile(filepath.Join(outDir, ".env"))
+		if values["CERT"] != "first\nsecond\nthird" || values["LABEL"] != literal {
+			t.Error("expected normalized dev newlines and unchanged quoted literal")
+		}
+	}
+}
+
+func TestDevReloadKeepsReferencesForPythonDotenv(t *testing.T) {
+	devTestIsolate(t)
+	devTestUnsetenv(t, "OPENAI_BASE_URL")
+	devTestUnsetenv(t, "OPENAI_API_KEY")
+	t.Setenv("TEAM_OPENAI_KEY", "local-value")
+	root, outDir := devTestOutDir(t)
+	source := devTestDefaultEnv(root)
+	devTestWrite(t, source, "OPENAI_API_KEY=before\n")
+	devTestStage(t, source, outDir)
+	devTestWrite(t, source, `OPENAI_API_KEY=$TEAM_OPENAI_KEY
+OPENAI_BASE_URL=${TEAM_OPENAI_KEY}
+LOCAL_SETTING=$TEAM_OPENAI_KEY
+LITERAL='$TEAM_OPENAI_KEY'
+SCRIPT='
+export PATH=$HOME/bin:$PATH
+'
+LOCAL_URL=${TEAM_URL:-https://$HOST/v1}
+MDA_CHANNEL_API_URL=https://local.example
+MDA_PUBLIC_API_URL=${MDA_CHANNEL_API_URL}
+`)
+	devTestStage(t, source, outDir)
+	staged := filepath.Join(outDir, ".env")
+	text := devTestRead(t, staged)
+	devTestWantContains(t, text, "OPENAI_API_KEY=\n", "OPENAI_BASE_URL=\n", "LOCAL_SETTING=${TEAM_OPENAI_KEY}", "LITERAL='$TEAM_OPENAI_KEY'",
+		"export PATH=$HOME/bin:$PATH", "LOCAL_URL=${TEAM_URL:-https://$HOST/v1}")
+	if strings.Contains(text, "local-value") || ParseEnvFile(staged)["MDA_PUBLIC_API_URL"] != "https://local.example" {
+		t.Error("lost a staged reference")
+	}
+}
+
+func TestDevStagesPythonDotenvAssignmentsAfterApostrophes(t *testing.T) {
+	devTestIsolate(t)
+	t.Setenv("SHELL_SECRET", "shell-only")
+	root, outDir := devTestOutDir(t)
+	source := devTestDefaultEnv(root)
+	devTestWrite(t, source, "NAME=O'Brien\nLANGSMITH_API_KEY=${SHELL_SECRET}\n"+
+		"LANGCHAIN_API_KEY=$SHELL_SECRET\nLANGCHAIN_ENDPOINT=${SHELL_SECRET}\n"+
+		"LANGSMITH_GATEWAY_API_KEY=$SHELL_SECRET\nOPENAI_API_KEY=from-file \t")
+	for range 2 {
+		devTestStage(t, source, outDir)
+		text := devTestRead(t, filepath.Join(outDir, ".env"))
+		devTestWantContains(t, text, "NAME=O'Brien", "OPENAI_API_KEY=from-file", "LANGCHAIN_API_KEY=\n", "LANGCHAIN_ENDPOINT=\n")
+		if strings.Contains(text, "SHELL_SECRET") || strings.Contains(text, "shell-only") {
+			t.Error("staged a shell-dependent credential")
+		}
+	}
+}
+
+func TestDevStagesResolvedAuthWithoutBlankingBareDeclarations(t *testing.T) {
+	devTestIsolate(t)
+	root, outDir := devTestOutDir(t)
+	source := devTestDefaultEnv(root)
+	staged := filepath.Join(outDir, ".env")
+	devTestWrite(t, source, "NAME=O'Brien\nLANGSMITH_API_KEY=literal\nBASE=https://file.example\nLANGSMITH_ENDPOINT=\"${BASE}\"/api \t")
+	devTestStage(t, source, outDir)
+	values := ParseEnvFileCredentials(staged)
+	if values[APIKeyEnv] != "literal" || values[EndpointEnv] != "https://file.example/api" {
+		t.Error("lost a resolved auth assignment")
+	}
+	t.Setenv(APIKeyEnv, "inherited")
+	devTestWrite(t, source, "LANGSMITH_API_KEY\n")
+	devTestStage(t, source, outDir)
+	if strings.Contains(devTestRead(t, staged), "LANGSMITH_API_KEY=") {
+		t.Error("bare declaration shadowed the inherited key")
+	}
+}
+
+func TestDevProviderOverrides(t *testing.T) {
+	devTestIsolate(t)
+	t.Setenv("PROVIDER_URL", "https://shell.example")
+	t.Setenv("AZURE_OPENAI_ENDPOINT", "https://direct.example")
+	root, outDir := devTestOutDir(t)
+	source := devTestDefaultEnv(root)
+	devTestWrite(t, source, "\ufeff'OPENAI_BASE_URL'=${PROVIDER_URL:-http://localhost:11434/v1}\nAZURE_OPENAI_ENDPOINT=$AZURE_OPENAI_ENDPOINT\n")
+	devTestStage(t, source, outDir)
+	text := devTestRead(t, filepath.Join(outDir, ".env"))
+	devTestWantContains(t, text, "OPENAI_BASE_URL=http://localhost:11434/v1\n")
+	if strings.Contains(text, "AZURE_OPENAI_ENDPOINT") || strings.Contains(text, "shell.example") {
+		t.Error("provider override shadowed or expanded from the shell")
+	}
+}
+
+func TestDevRejectsAmbiguousAuthWhitespace(t *testing.T) {
+	root, outDir := devTestOutDir(t)
+	source := devTestDefaultEnv(root)
+	devTestWrite(t, source, "export\x1cLANGSMITH_API_KEY=${SHELL_ONLY}\n")
+	if err := stageDevEnvFile(source, outDir, devTestAssistantID, ""); err == nil || devTestExists(filepath.Join(outDir, ".env")) {
+		t.Error("ambiguous file staged")
 	}
 }
 
@@ -756,6 +928,7 @@ func TestEnsureDevLangsmithEnvNeverWritesTheShellKeyToAnEnvFile(t *testing.T) {
 }
 
 func TestEnsureDevTracingDestinationPrefersTheLocalEnvironmentProject(t *testing.T) {
+	t.Setenv("TRACE_PROJECT", "dev-traces")
 	const generated = "LANGSMITH_PROJECT=research-local\n"
 	const picked = "LANGSMITH_PROJECT=research-env\nMDA_DEV_TRACING_PROJECT=research-env\n"
 	for _, tc := range []struct {
@@ -774,6 +947,8 @@ func TestEnsureDevTracingDestinationPrefersTheLocalEnvironmentProject(t *testing
 		{generated, true, "research-env", "research-env"},
 		{generated, false, "research-env", "research-local"},
 		{"LANGSMITH_PROJECT=custom\n", true, "research-env", "custom"},
+		{"LANGSMITH_PROJECT=${TRACE_PROJECT}\n", true, "research-env", "dev-traces"},
+		{"LANGCHAIN_PROJECT=${TRACE_PROJECT}\n", true, "research-env", ""},
 		{"LANGCHAIN_PROJECT=legacy\n", true, "research-env", ""},
 	} {
 		root := t.TempDir()

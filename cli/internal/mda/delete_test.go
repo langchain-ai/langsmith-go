@@ -14,6 +14,26 @@ import (
 	"testing"
 )
 
+func TestDeleteRefusesUnresolvedWorkspace(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("TEAM_WORKSPACE", "other")
+	compileTestWrite(t, root, ".env", "SELECTED=${TEAM_WORKSPACE}\nLANGSMITH_WORKSPACE_ID=${SELECTED}\n")
+	stub := sequenceStub(t)
+	auth := CLIAuth{APIKeyFlag: "test", APIURLFlag: stub.URL, ProfileAPIURL: stub.URL, ProfileWorkspaceID: "profile"}
+	target := HubTargetOptions{Name: "support-agent", Auth: auth, Process: func(string) string { return "" }}
+	opts := DeleteOptions{Path: root, Target: target, Yes: true, Terminal: &Terminal{}}
+	err := runDeleteSession(t.Context(), opts, nil)
+	if err == nil || !strings.Contains(err.Error(), WorkspaceIDEnv) || len(stub.recorded()) != 0 {
+		t.Fatalf("expected workspace error before any request, got %v", err)
+	}
+	path := ProjectEnvPath(root, "")
+	env := CredentialEnv(path, target.Process, nil)
+	resolved, err := ResolveContext(env, path, auth, "", "explicit", WorkspaceFlagHint)
+	if err != nil || resolved.WorkspaceID != "explicit" {
+		t.Fatalf("explicit workspace: %v, %v", resolved, err)
+	}
+}
+
 func TestDeploymentReposSelectsTheDeployRepoAndItsMemoryChildren(t *testing.T) {
 	all := []string{"my-agent", "my-agent--u--user-1", "my-agent--a--assistant-1", "my-agent--t--tenant-1", "other-agent"}
 	want := []string{"my-agent--a--assistant-1", "my-agent--t--tenant-1", "my-agent--u--user-1", "my-agent"}

@@ -14,9 +14,15 @@ func TestResolveAPIBases(t *testing.T) {
 		{"http://localhost:1980/", DefaultLocalHostBackendURL, "http://localhost:1980"},
 		{"https://beta.api.smith.langchain.com", "https://beta.api.host.langchain.com", "https://beta.api.smith.langchain.com"},
 		{"https://eu.api.host.langchain.com", "https://eu.api.host.langchain.com", "https://eu.api.smith.langchain.com"},
+		{"https://api.host.langchain.com.", "https://api.host.langchain.com.", "https://api.smith.langchain.com"},
+		{"https://eu.api.smith.langchain.com.", "https://eu.api.host.langchain.com", "https://eu.api.smith.langchain.com."},
 		{"http://langsmith.localhost/", "http://langsmith.localhost/api-host", "http://langsmith.localhost"},
 		{"http://localhost:21980", "http://localhost:21980/api-host", "http://localhost:21980"},
 		{"https://langsmith.example.com/api/v1/", "https://langsmith.example.com/api-host", "https://langsmith.example.com/api/v1"},
+		// host.langchain.com outside the hostname must not skip self-hosted /api-host derivation.
+		{"http://127.0.0.1:9100/host.langchain.com/secret", "http://127.0.0.1:9100/host.langchain.com/secret/api-host", "http://127.0.0.1:9100/host.langchain.com/secret"},
+		{"https://host.langchain.com.attacker.example", "https://host.langchain.com.attacker.example/api-host", "https://host.langchain.com.attacker.example"},
+		{"https://evilhost.langchain.com", "https://evilhost.langchain.com/api-host", "https://evilhost.langchain.com"},
 	}
 	for _, tc := range cases {
 		host, platform := ResolveAPIBases(tc.endpoint)
@@ -43,12 +49,16 @@ func TestResolvePlatformAPIURL(t *testing.T) {
 
 func TestURLDerivation(t *testing.T) {
 	apiBase := map[string]string{
-		"https://api.host.langchain.com":      "https://api.smith.langchain.com",
-		"https://eu.api.host.langchain.com/":  "https://eu.api.smith.langchain.com",
-		"https://beta.api.host.langchain.com": "https://beta.api.smith.langchain.com",
-		"https://dev.api.host.langchain.com":  "https://dev.api.smith.langchain.com",
-		"http://localhost:8080":               "",
-		"https://example.com":                 "",
+		"https://api.host.langchain.com":              "https://api.smith.langchain.com",
+		"https://eu.api.host.langchain.com/":          "https://eu.api.smith.langchain.com",
+		"https://beta.api.host.langchain.com":         "https://beta.api.smith.langchain.com",
+		"https://dev.api.host.langchain.com":          "https://dev.api.smith.langchain.com",
+		"http://localhost:8080":                       "",
+		"https://example.com":                         "",
+		"https://evilhost.langchain.com":              "",
+		"https://evilhost.langchain.com.":             "",
+		"https://api.host.langchain.com..":            "",
+		"https://host.langchain.com.attacker.example": "",
 	}
 	for input, want := range apiBase {
 		if got, _ := LangsmithAPIBaseURL(input); got != want {

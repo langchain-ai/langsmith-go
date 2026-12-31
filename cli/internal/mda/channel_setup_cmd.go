@@ -119,13 +119,13 @@ func runChannelSetupSession(ctx context.Context, opts ChannelSetupOptions, proje
 	out := term.Stderr
 	envPath := ProjectEnvPath(project.Root, opts.EnvFile)
 	envVars := ParseEnvFile(envPath)
-	env := Env{File: envVars, Process: opts.Process, Warn: out}
-	resolved, err := ResolveVerifiedContext(ctx, env, envPath, opts.Auth, opts.HostURL, opts.WorkspaceID, WorkspaceFlagHint)
+	credEnv := CredentialEnv(envPath, opts.Process, out)
+	resolved, err := ResolveVerifiedContext(ctx, credEnv, envPath, opts.Auth, opts.HostURL, opts.WorkspaceID, WorkspaceFlagHint)
 	if err != nil {
 		return err
 	}
 	// Channel setup reads its own settings; they were already warned about.
-	env.Warn = io.Discard
+	env := Env{File: envVars, Process: opts.Process, Warn: io.Discard}
 	// Channel ingress invokes runs by the agent's assistant ID, never a --name
 	// override, as in deploy.
 	assistantID, err := AgentAssistantID(project)

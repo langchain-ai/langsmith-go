@@ -310,6 +310,20 @@ func TestDevApplyStagedLangsmithEnvNormalizesAgentEnvironment(t *testing.T) {
 	}
 }
 
+func TestDevApplyStagedLangsmithEnvIgnoresShellReferences(t *testing.T) {
+	devTestIsolate(t)
+	t.Setenv("OPENAI_API_KEY", "shell-value")
+	_, outDir := devTestOutDir(t)
+	devTestWrite(t, filepath.Join(outDir, ".env"),
+		"LANGSMITH_API_KEY=${OPENAI_API_KEY}\nLANGSMITH_ENDPOINT=https://example.test\n")
+
+	var env envList
+	applyStagedLangsmithEnv(&env, outDir)
+	if _, set := devTestEnvValue(env, APIKeyEnv); set {
+		t.Error("child received a shell-derived API key")
+	}
+}
+
 func TestDevApplyStagedLangsmithEnvInjectsRuntimeAuthContext(t *testing.T) {
 	devTestIsolate(t)
 	_, outDir := devTestOutDir(t)

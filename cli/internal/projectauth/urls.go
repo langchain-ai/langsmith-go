@@ -40,16 +40,27 @@ func ParseHostURL(hostURL string) HostURLParts {
 	return HostURLParts{Scheme: scheme, Hostname: hostname, Trimmed: trimmed}
 }
 
+func canonicalHostname(hostname string) string {
+	return strings.ToLower(strings.TrimSuffix(hostname, "."))
+}
+
+// IsLangSmithHostBackendHostname reports whether hostname is
+// host.langchain.com or a subdomain of it.
+func IsLangSmithHostBackendHostname(hostname string) bool {
+	host := canonicalHostname(hostname)
+	return host == "host.langchain.com" || strings.HasSuffix(host, ".host.langchain.com")
+}
+
 // LangsmithAPIBaseURL derives the LangSmith API base
 // (https://api.smith.langchain.com) from the host backend URL, preserving any
 // regional prefix. It reports false for hosts that are not
 // *.host.langchain.com, where the platform API location is unknown.
 func LangsmithAPIBaseURL(hostURL string) (string, bool) {
 	parts := ParseHostURL(hostURL)
-	if !strings.HasSuffix(parts.Hostname, "host.langchain.com") {
+	if !IsLangSmithHostBackendHostname(parts.Hostname) {
 		return "", false
 	}
-	smith := strings.Replace(parts.Hostname, "host.langchain.com", "smith.langchain.com", 1)
+	smith := strings.TrimSuffix(canonicalHostname(parts.Hostname), "host.langchain.com") + "smith.langchain.com"
 	return parts.Scheme + "://" + smith, true
 }
 
@@ -58,10 +69,11 @@ func LangsmithAPIBaseURL(hostURL string) (string, bool) {
 // dashboard hosts like smith.langchain.com.
 func LangsmithHostBackendURL(platformURL string) (string, bool) {
 	parts := ParseHostURL(platformURL)
-	if parts.Hostname != "api.smith.langchain.com" && !strings.HasSuffix(parts.Hostname, ".api.smith.langchain.com") {
+	hostname := canonicalHostname(parts.Hostname)
+	if hostname != "api.smith.langchain.com" && !strings.HasSuffix(hostname, ".api.smith.langchain.com") {
 		return "", false
 	}
-	host := strings.Replace(parts.Hostname, "smith.langchain.com", "host.langchain.com", 1)
+	host := strings.TrimSuffix(hostname, "smith.langchain.com") + "host.langchain.com"
 	return parts.Scheme + "://" + host, true
 }
 

@@ -66,7 +66,7 @@ func (c ConnectionIO) stderr() io.Writer {
 }
 
 func (c ConnectionIO) env(target ConnectionTarget) Env {
-	return Env{File: ParseEnvFile(target.envPath()), Process: c.Process, Warn: c.Terminal.Stderr}
+	return CredentialEnv(target.envPath(), c.Process, c.Terminal.Stderr)
 }
 
 // CreateConnectionOptions are the options for `connections create`.

@@ -45,6 +45,9 @@ type Handoff struct {
 // An env file's LANGSMITH_SANDBOX_ENDPOINT is held to the same rule unless a
 // LANGSMITH_SANDBOX_API_KEY comes with it (checkProfileCredentialsSandboxTarget).
 func ResolveHandoff(env Env, envPath string, auth CLIAuth, hostOverride, workspaceFlag string) (Handoff, error) {
+	if err := checkWorkspaceSelection(env, auth, workspaceFlag); err != nil {
+		return Handoff{}, err
+	}
 	var out Handoff
 	endpoint, source := ResolvePlatformEndpoint(env, auth)
 

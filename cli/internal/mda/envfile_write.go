@@ -31,6 +31,15 @@ func setEnvKey(path, key, value string) error {
 		return nil
 	}
 	lines := rustLines(string(existing))
+	// Keep each update on one physical line for both dotenv readers.
+	// Python interpolates ${...} even inside quotes, so it cannot be
+	// safely emitted as literal text.
+	if strings.Contains(value, "${") || strings.ContainsRune(value, '\r') {
+		return fmt.Errorf("cannot safely write %s: unresolved interpolation or carriage return", key)
+	}
+	if strings.ContainsAny(value, "\n\"\\") {
+		value = `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`).Replace(value) + `"`
+	}
 	newLine := key + "=" + value
 	replaced := false
 	for i, line := range lines {

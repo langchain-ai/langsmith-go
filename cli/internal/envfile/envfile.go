@@ -22,17 +22,66 @@ func ParseFile(path string) map[string]string {
 	return Parse(string(data), os.LookupEnv)
 }
 
+// ParseFileWithoutProcessEnv parses a .env file like ParseFile, except `$VAR`
+// and `${VAR}` substitutions read only earlier keys in the file and never the
+// process environment.
+func ParseFileWithoutProcessEnv(path string) map[string]string {
+	values, _, _ := ParseProjectFile(path)
+	return values
+}
+
+// ParseProjectFile also reports which values depend on missing substitutions,
+// including through earlier assignments. An explicit empty value is resolved.
+func ParseProjectFile(path string) (values map[string]string, unresolved, defaulted map[string]bool) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return map[string]string{}, nil, nil
+	}
+	unresolved, defaulted = map[string]bool{}, map[string]bool{}
+	values = parse(string(data), nil, unresolved, defaulted)
+	return values, unresolved, defaulted
+}
+
 // Parse parses the text of a .env file. processEnv is consulted first when a
 // value substitutes `$VAR`.
 func Parse(data string, processEnv func(string) (string, bool)) map[string]string {
+	return parse(data, processEnv, nil, nil)
+}
+
+func parse(data string, processEnv func(string) (string, bool), unresolved, defaulted map[string]bool) map[string]string {
 	out := map[string]string{}
-	// substitution holds every key seen so far; a key with no value is
-	// present with ok=false, which substitutes as empty.
-	substitution := map[string]*string{}
+	missing, usedDefault := false, false
+	lookup := func(expression string) string {
+		name, fallback, hasDefault := strings.Cut(expression, ":-")
+		if processEnv != nil {
+			if value, ok := processEnv(name); ok {
+				return value
+			}
+		}
+		if value, ok := out[name]; ok {
+			missing = missing || unresolved[name]
+			usedDefault = usedDefault || defaulted[name]
+			return value
+		}
+		if name != "" && !hasDefault {
+			missing = true
+		}
+		usedDefault = usedDefault || hasDefault
+		return fallback
+	}
 	for _, line := range quotedLines(data) {
-		key, value, ok := parseEnvLine(line, substitution, processEnv)
+		missing, usedDefault = false, false
+		key, value, ok := parseEnvLine(line, lookup)
 		if ok {
 			out[key] = value
+			if unresolved != nil {
+				unresolved[key] = missing
+				if usedDefault {
+					defaulted[key] = true
+				} else {
+					delete(defaulted, key)
+				}
+			}
 		}
 	}
 	return out
@@ -56,18 +105,27 @@ const (
 // as dotenvy reports it as an error.
 func quotedLines(data string) []string {
 	var lines []string
-	rest := data
+	rest := strings.TrimPrefix(data, "\ufeff")
 	for rest != "" {
 		var buf strings.Builder
 		state := envComplete
+		var retry string
 		done := false
 		for !done {
 			if rest == "" {
-				// EOF inside a quote or after an escape: an error line.
-				return lines
+				if retry == "" {
+					return lines
+				}
+				rest = retry
+				break
 			}
 			physical := rest
-			if i := strings.IndexByte(rest, '\n'); i >= 0 {
+			// Keep the original line ending inside quoted secrets. Only trim
+			// the terminator once the entire assignment is complete.
+			if i := strings.IndexAny(rest, "\r\n"); i >= 0 {
+				if strings.HasPrefix(rest[i:], "\r\n") {
+					i++
+				}
 				physical, rest = rest[:i+1], rest[i+1:]
 			} else {
 				rest = ""
@@ -80,23 +138,52 @@ func quotedLines(data string) []string {
 				break
 			}
 			pos, next := evalEnvEndState(state, physical)
-			state = next
-			switch state {
-			case envComplete:
-				line := buf.String()
-				if strings.HasSuffix(line, "\n") {
-					line = strings.TrimSuffix(line, "\n")
-					line = strings.TrimSuffix(line, "\r")
+			// Recover an unmatched quote in an unquoted word without
+			// splitting valid multiline fragments such as prefix"a\nb".
+			if bufPos == 0 && (next == envStrongOpen || next == envWeakOpen) {
+				_, value, _ := strings.Cut(physical, "=")
+				value = strings.TrimSpace(value)
+				if !strings.HasPrefix(value, "'") && !strings.HasPrefix(value, `"`) {
+					retry = rest
 				}
-				lines = append(lines, line)
-				done = true
-			case envComment:
-				lines = append(lines, buf.String()[:bufPos+pos])
-				done = true
 			}
+			// In an ambiguous prefixed fragment, an apostrophe in another
+			// assignment or comment belongs to that statement, not this one.
+			if retry != "" && bufPos > 0 && state == envStrongOpen && next != envStrongOpen && independentStatement(physical) {
+				rest = retry
+				break
+			}
+			state = next
+			var candidate string
+			switch state {
+			case envComplete, envWhiteSpace:
+				candidate = strings.TrimRight(buf.String(), "\r\n")
+			case envComment:
+				candidate = buf.String()[:bufPos+pos]
+			default:
+				continue
+			}
+			done = true
+			if retry != "" {
+				// Only consume subsequent lines if the complete fragment parses.
+				if _, _, ok := parseEnvLine(candidate, func(string) string { return "" }); !ok {
+					rest = retry
+					continue
+				}
+			}
+			lines = append(lines, candidate)
 		}
 	}
 	return lines
+}
+
+func independentStatement(line string) bool {
+	line = strings.TrimSpace(line)
+	if strings.HasPrefix(line, "#") {
+		return true
+	}
+	_, _, ok := splitAssignment(line)
+	return ok
 }
 
 func evalEnvEndState(prev envParseState, buf string) (int, envParseState) {
@@ -154,7 +241,7 @@ func evalEnvEndState(prev envParseState, buf string) (int, envParseState) {
 	return pos, state
 }
 
-func parseEnvLine(original string, substitution map[string]*string, processEnv func(string) (string, bool)) (string, string, bool) {
+func splitAssignment(original string) (string, string, bool) {
 	line := strings.TrimRightFunc(original, unicode.IsSpace)
 	line = strings.TrimLeftFunc(line, unicode.IsSpace)
 	if line == "" || strings.HasPrefix(line, "#") {
@@ -178,21 +265,38 @@ func parseEnvLine(original string, substitution map[string]*string, processEnv f
 	if !strings.HasPrefix(line, "=") {
 		return "", "", false
 	}
-	line = strings.TrimLeftFunc(line[1:], unicode.IsSpace)
+	return key, strings.TrimLeftFunc(line[1:], unicode.IsSpace), true
+}
 
-	if line == "" || strings.HasPrefix(line, "#") {
-		substitution[key] = nil
-		return key, "", true
-	}
-	value, ok := parseEnvValue(line, substitution, processEnv)
+func parseEnvLine(original string, lookup func(string) string) (string, string, bool) {
+	key, line, ok := splitAssignment(original)
 	if !ok {
 		return "", "", false
 	}
-	substitution[key] = &value
+
+	if line == "" || strings.HasPrefix(line, "#") {
+		return key, "", true
+	}
+	value, ok := parseEnvValue(line, lookup)
+	if !ok {
+		return "", "", false
+	}
 	return key, value, true
 }
 
 func parseEnvKey(line string) (key, rest string, ok bool) {
+	if strings.HasPrefix(line, "'") {
+		name, suffix, closed := strings.Cut(line[1:], "'")
+		if !closed || name == "" {
+			return "", line, false
+		}
+		for i := range len(name) {
+			if !(isASCIILetter(name[i]) || isASCIIDigit(name[i]) || name[i] == '_' || name[i] == '.') {
+				return "", line, false
+			}
+		}
+		return name, suffix, true
+	}
 	if line == "" || !(isASCIILetter(line[0]) || line[0] == '_') {
 		return "", line, false
 	}
@@ -215,23 +319,41 @@ const (
 	envSubEscapedBlock
 )
 
-func parseEnvValue(input string, substitution map[string]*string, processEnv func(string) (string, bool)) (string, bool) {
+func parseEnvValue(input string, lookup func(string) string) (string, bool) {
 	strongQuote, weakQuote, escaped, expectingEnd := false, false, false, false
 	var output, name strings.Builder
 	mode := envSubNone
 
 	apply := func() {
-		key := name.String()
+		output.WriteString(lookup(name.String()))
 		name.Reset()
-		if value, ok := processEnv(key); ok {
-			output.WriteString(value)
-		} else if stored := substitution[key]; stored != nil {
-			output.WriteString(*stored)
-		}
 	}
 
 loop:
 	for _, c := range input {
+		switch mode {
+		case envSubEscapedBlock:
+			if c == '}' {
+				apply()
+				mode = envSubNone
+			} else {
+				name.WriteRune(c)
+			}
+			continue
+		case envSubBlock:
+			if c == '{' && name.Len() == 0 {
+				mode = envSubEscapedBlock
+				continue
+			}
+			if c == '_' || unicode.IsLetter(c) || unicode.IsNumber(c) {
+				name.WriteRune(c)
+				continue
+			}
+			// The delimiter belongs to the surrounding value (e.g. the
+			// closing quote of "$BASE_URL"), not the variable name.
+			apply()
+			mode = envSubNone
+		}
 		switch {
 		case expectingEnd:
 			// Permits `k=v #comment` without affecting `k=v#comment`, and
@@ -260,32 +382,6 @@ loop:
 			} else {
 				output.WriteRune(c)
 			}
-		case mode != envSubNone:
-			if unicode.IsLetter(c) || unicode.IsNumber(c) {
-				name.WriteRune(c)
-				continue
-			}
-			switch mode {
-			case envSubBlock:
-				if c == '{' && name.Len() == 0 {
-					mode = envSubEscapedBlock
-				} else {
-					apply()
-					if c == '$' {
-						mode = envSubBlock
-					} else {
-						mode = envSubNone
-						output.WriteRune(c)
-					}
-				}
-			case envSubEscapedBlock:
-				if c == '}' {
-					mode = envSubNone
-					apply()
-				} else {
-					name.WriteRune(c)
-				}
-			}
 		case c == '$':
 			mode = envSubBlock
 		case weakQuote:
@@ -313,7 +409,9 @@ loop:
 	if mode == envSubEscapedBlock || strongQuote || weakQuote {
 		return "", false
 	}
-	apply()
+	if mode == envSubBlock {
+		apply()
+	}
 	return output.String(), true
 }
 

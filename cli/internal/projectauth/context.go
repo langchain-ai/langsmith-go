@@ -335,10 +335,20 @@ func ResolveContext(env Env, envPath string, auth CLIAuth, hostOverride, workspa
 	return &Context{Endpoints: endpoints, Credentials: credentials, WorkspaceID: workspaceID}, nil
 }
 
+func checkWorkspaceSelection(env Env, auth CLIAuth, workspaceFlag string) error {
+	if env.Unresolved[WorkspaceIDEnv] && strings.TrimSpace(workspaceFlag) == "" && strings.TrimSpace(auth.WorkspaceFlag) == "" && strings.TrimSpace(env.Getenv(WorkspaceIDEnv)) == "" {
+		return fmt.Errorf("%s contains an unresolved reference; define it earlier in the env file or export %s directly", WorkspaceIDEnv, WorkspaceIDEnv)
+	}
+	return nil
+}
+
 // ResolveWorkspaceID resolves the workspace in the order ResolveContext
 // documents. profileCredentials reports that the credentials are the
 // profile's own.
 func ResolveWorkspaceID(env Env, auth CLIAuth, hostOverride string, profileCredentials bool, workspaceFlag, workspaceHint string) (string, error) {
+	if err := checkWorkspaceSelection(env, auth, workspaceFlag); err != nil {
+		return "", err
+	}
 	override := strings.TrimSpace(workspaceFlag)
 	if override == "" {
 		override = strings.TrimSpace(auth.WorkspaceFlag)

@@ -144,7 +144,7 @@ func runPackagedMDA(cmd *cobra.Command, args []string) error {
 	// none reach a launcher that has no use for them.
 	if !mdaRunsWithoutCredentials(args) {
 		envPath := mdaPassthroughEnvPath(cwd, args)
-		env, err = mdaHandoffEnv(cmd, env, envPath, "", "")
+		env, err = mdaHandoffEnv(cmd, env, envPath, "", mdaPassthroughWorkspace(args))
 		if err != nil {
 			return err
 		}
@@ -172,6 +172,34 @@ func mdaRunsWithoutCredentials(args []string) bool {
 		return true
 	}
 	return false
+}
+
+// Only packaged commands that take --workspace-id can override the file.
+func mdaPassthroughWorkspace(args []string) string {
+	if len(args) == 0 {
+		return ""
+	}
+	switch args[0] {
+	case "init", "deploy", "logs", "delete", "destroy", "connection", "connections":
+	case "channel", "channels":
+		if len(args) < 2 || args[1] != "setup" {
+			return ""
+		}
+	default:
+		return ""
+	}
+	for i, arg := range args {
+		if arg == "--" {
+			break
+		}
+		if arg == "--workspace-id" && i+1 < len(args) && args[i+1] != "--" {
+			return args[i+1]
+		}
+		if value, ok := strings.CutPrefix(arg, "--workspace-id="); ok {
+			return value
+		}
+	}
+	return ""
 }
 
 // mdaPassthroughEnvPath is the env file the packaged mda will read for args:
@@ -211,7 +239,7 @@ func mdaHandoffEnv(cmd *cobra.Command, environ []string, envPath, hostURL, works
 	if err != nil {
 		return nil, err
 	}
-	env := mda.Env{File: mda.ParseEnvFile(envPath), Warn: cmd.ErrOrStderr()}
+	env := mda.CredentialEnv(envPath, nil, cmd.ErrOrStderr())
 	handoff, err := mda.ResolveHandoff(env, envPath, auth, hostURL, workspaceID)
 	if err != nil {
 		return nil, err

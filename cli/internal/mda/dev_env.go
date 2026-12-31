@@ -19,9 +19,11 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/langchain-ai/langsmith-go/cli/internal/agentserver"
 	"github.com/langchain-ai/langsmith-go/cli/internal/client"
 	"github.com/langchain-ai/langsmith-go/cli/internal/exitcode"
 	"github.com/langchain-ai/langsmith-go/cli/internal/projectauth"
@@ -83,11 +85,30 @@ func stagedAPIKey(staged map[string]string) (string, bool) {
 	return processEnvValue(APIKeyEnv)
 }
 
+// devAuthEnvKeys are LangSmith and provider credential and endpoint keys whose
+// .env values must not expand process environment variables.
+var devProviderEnvKeys = append([]string{
+	"OPENAI_BASE_URL", "ANTHROPIC_BASE_URL", "GOOGLE_GEMINI_BASE_URL",
+	"AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_API_KEY", "OPENROUTER_API_KEY",
+}, ProviderAPIKeyEnvs()...)
+
+var devAuthEnvKeys = append([]string{
+	"LANGCHAIN_API_KEY",
+	"LANGCHAIN_ENDPOINT",
+	legacyGatewayAPIKeyEnv,
+	APIKeyEnv,
+	EndpointEnv,
+	WorkspaceIDEnv,
+	sandboxEndpointEnv,
+	sandboxAPIKeyEnv,
+	sandboxWorkspaceIDEnv,
+}, devProviderEnvKeys...)
+
 // devLangsmithAPIKeyAvailable reports whether the dev server will see a
 // LANGSMITH_API_KEY, staged in `.mda/dev/.env` or inherited from this
 // process.
 func devLangsmithAPIKeyAvailable(outDir string) bool {
-	_, ok := stagedAPIKey(ParseEnvFile(filepath.Join(outDir, ".env")))
+	_, ok := stagedAPIKey(ParseEnvFileCredentials(filepath.Join(outDir, ".env")))
 	return ok
 }
 
@@ -98,10 +119,9 @@ func devLangsmithAPIKeyAvailable(outDir string) bool {
 // in. LangGraph loads the staged file over the environment it inherits, so
 // staging that placeholder would hide a key the developer already exports.
 func blankKeysShadowingShell(incoming map[string]string, processEnv func(string) (string, bool)) []string {
-	providerKeys := ProviderAPIKeyEnvs()
 	var keys []string
 	for _, key := range sortedKeys(incoming) {
-		if strings.TrimSpace(incoming[key]) != "" || !slices.Contains(providerKeys, key) {
+		if strings.TrimSpace(incoming[key]) != "" || !slices.Contains(devProviderEnvKeys, key) {
 			continue
 		}
 		if value, ok := processEnv(key); ok && strings.TrimSpace(value) != "" {
@@ -141,81 +161,169 @@ func isShellMirroredEnvEntry(key, value string) bool {
 	return ok && shell == value
 }
 
-// stageDevEnvFile stages the project env file where `langgraph dev` expects
-// it.
-//
-// projectEnv is --env-file when given, else `.env`, falling back to
-// `.env.local`. A missing file stages no project keys. assistantID preserves
-// the generated tracing project while removing a custom tracing project
-// deleted from the source env. The final local URL is resolved before merging
-// so source-only rebuilds do not rewrite the watched file.
+// devEnvValues keeps normal expansion for project settings, not credentials.
+func devEnvValues(path string) map[string]string {
+	data, _ := os.ReadFile(path)
+	return parseDevEnv(string(data))
+}
+
+func parseDevEnv(data string) map[string]string {
+	values := parseEnv(data, os.LookupEnv)
+	credentials := parseEnv(data, func(string) (string, bool) { return "", false })
+	for _, key := range devAuthEnvKeys {
+		if value, ok := credentials[key]; ok {
+			values[key] = value
+		} else {
+			delete(values, key)
+		}
+	}
+	return values
+}
+
+var bareDevReference = regexp.MustCompile(`^\$[A-Za-z_][A-Za-z_0-9]*`)
+
+// Python dotenv expands only braced references. Preserve the expression,
+// not its shell value, and leave single-quoted and escaped dollars alone.
+func braceDevReferences(line string) string {
+	_, value, ok := strings.Cut(line, "=")
+	if !ok || !strings.Contains(value, "$") {
+		return line
+	}
+	var result strings.Builder
+	start := 0
+	var quote byte
+	for i := len(line) - len(value); i < len(line); i++ {
+		c := line[i]
+		switch {
+		case c == '\\':
+			i++
+		case quote != 0 && c == quote:
+			quote = 0
+		case quote == 0 && (c == '\'' || c == '"'):
+			quote = c
+		case quote == 0 && c == '#' && (line[i-1] == ' ' || line[i-1] == '\t'):
+			return result.String() + line[start:]
+		case quote != '\'' && c == '$':
+			// The first closing brace ends a Python dotenv default. Do
+			// not introduce nested braces into the default itself.
+			if strings.HasPrefix(line[i:], "${") {
+				end := strings.IndexByte(line[i:], '}')
+				if end < 0 {
+					return result.String() + line[start:]
+				}
+				i += end
+				continue
+			}
+			if ref := bareDevReference.FindStringIndex(line[i:]); ref != nil {
+				result.WriteString(line[start:i] + "${" + line[i+1:i+ref[1]] + "}")
+				i += ref[1] - 1
+				start = i + 1
+			}
+		}
+	}
+	return result.String() + line[start:]
+}
+
+// Always start from source text. Re-serializing expanded project settings
+// on reload would materialize shell values and change quoted literals.
 func stageDevEnvFile(projectEnv, outDir, assistantID, localAPIURL string) error {
 	dst := filepath.Join(outDir, ".env")
 	hasSrc := isRegularFile(projectEnv)
-
+	var source string
 	incoming := map[string]string{}
 	if hasSrc {
-		incoming = ParseEnvFile(projectEnv)
+		data, err := os.ReadFile(projectEnv)
+		if err != nil {
+			return fmt.Errorf("failed to read %s: %w", projectEnv, err)
+		}
+		// Match Python's universal newlines only in the dev copy.
+		source = strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(string(data))
+		if strings.ContainsAny(source, "\x1c\x1d\x1e\x1f") {
+			return errors.New("cannot stage env file with ambiguous control-character whitespace")
+		}
+		incoming = parseDevEnv(source)
+		for _, key := range devAuthEnvKeys {
+			if strings.ContainsAny(incoming[key], "$\r\n") {
+				return fmt.Errorf("cannot safely stage %s: use a single-line value without literal dollar signs", key)
+			}
+		}
 	}
 	shadowing := blankKeysShadowingShell(incoming, processEnvLookup)
 	shadowing = append(shadowing, blankLangsmithKeysShadowingShell(incoming, processEnvLookup)...)
-	for _, key := range shadowing {
-		delete(incoming, key)
+	loopback := devLoopbackAPIURL(localAPIURL, incoming, processEnvLookup)
+	if strings.ContainsAny(loopback, "\r\n$") {
+		return fmt.Errorf("cannot safely stage %s", mdaChannelAPIURLEnv)
 	}
-	// Resolve from source settings before merging. A removed override must not
-	// be recovered from the previous build, and an unchanged URL must not be
-	// removed and re-added while LangGraph watches the staged env file.
-	loopbackURL := devLoopbackAPIURL(localAPIURL, incoming, processEnvLookup)
-	incoming[mdaChannelAPIURLEnv] = loopbackURL
-	if hasSrc && !isRegularFile(dst) {
-		contents, err := os.ReadFile(projectEnv)
-		if err == nil {
-			err = os.WriteFile(dst, contents, 0o600)
+	previous, err := os.ReadFile(dst)
+	if err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("failed to read %s: %w", dst, err)
+	}
+	staged := parseDevEnv(string(previous))
+	_, hasProject := envFileValue(incoming, langsmithProjectEnv)
+	_, hasLegacy := envFileValue(incoming, langchainProjectEnv)
+	generated, selected := staged[langsmithProjectEnv]
+	preserveGenerated := hasSrc && !hasProject && !hasLegacy && selected && isGeneratedTracingProject(staged, assistantID, generated)
+
+	var result strings.Builder
+	loopbackLine := mdaChannelAPIURLEnv + "=" + loopback + "\n"
+	written := map[string]bool{}
+	for key, line := range agentserver.DotenvLines(source) {
+		if key == mdaChannelAPIURLEnv {
+			result.WriteString(loopbackLine)
+			loopbackLine = ""
+			continue
 		}
-		if err != nil {
-			return fmt.Errorf("failed to copy %s to %s: %w", projectEnv, dst, err)
+		if slices.Contains(shadowing, key) || (key == langsmithProjectEnv && preserveGenerated) {
+			continue
 		}
-		for _, key := range shadowing {
-			if err := removeEnvKey(dst, key); err != nil {
-				return err
+		// LangGraph interpolates independently, including duplicate assignments.
+		if slices.Contains(devAuthEnvKeys, key) {
+			value, parsed := incoming[key]
+			if !parsed {
+				return fmt.Errorf("cannot safely parse %s in %s; use a plain assignment", key, projectEnv)
+			}
+			line = key + "=" + value
+			written[key] = true
+		} else if key != "" {
+			line = braceDevReferences(line)
+		}
+		result.WriteString(line + "\n")
+	}
+	// MDA also accepts adjacent quoted and unquoted fragments that
+	// python-dotenv skips. Emit the already validated file-only value.
+	for _, key := range devAuthEnvKeys {
+		if value, ok := incoming[key]; ok && !written[key] && !slices.Contains(shadowing, key) {
+			written[key] = true
+			result.WriteString(key + "=" + value + "\n")
+		}
+	}
+	// Preserve injected settings in their original order to avoid waking the
+	// watcher when nothing changed. Never copy an old auth expression.
+	if hasSrc {
+		for key, line := range agentserver.DotenvLines(string(previous)) {
+			if key == mdaChannelAPIURLEnv {
+				result.WriteString(loopbackLine)
+				loopbackLine = ""
+				continue
+			}
+			value, present := staged[key]
+			if !present || strings.ContainsAny(line, "\r$") {
+				continue
+			}
+			if _, supplied := incoming[key]; supplied && !(key == langsmithProjectEnv && preserveGenerated) {
+				continue
+			}
+			if strings.HasPrefix(key, "MDA_") || (key == langsmithProjectEnv && preserveGenerated) || isShellMirroredEnvEntry(key, value) {
+				result.WriteString(line + "\n")
 			}
 		}
-		return setEnvKey(dst, mdaChannelAPIURLEnv, loopbackURL)
 	}
-	staged := ParseEnvFile(dst)
-	sourceSelectsTracingProject := false
-	for _, key := range []string{langsmithProjectEnv, langchainProjectEnv} {
-		if _, ok := envFileValue(incoming, key); ok {
-			sourceSelectsTracingProject = true
-		}
+	result.WriteString(loopbackLine)
+	if result.String() == string(previous) {
+		return nil
 	}
-	stagedProject, hasStagedProject := staged[langsmithProjectEnv]
-	preserveGenerated := !sourceSelectsTracingProject && hasStagedProject &&
-		isGeneratedTracingProject(staged, assistantID, stagedProject)
-	for _, key := range sortedKeys(staged) {
-		value := staged[key]
-		// Keep injected values while a source env exists. If it disappears,
-		// remove all old settings except the newly resolved loopback URL.
-		if _, ok := incoming[key]; ok {
-			continue
-		}
-		if hasSrc && (strings.HasPrefix(key, "MDA_") ||
-			(key == langsmithProjectEnv && preserveGenerated) ||
-			isShellMirroredEnvEntry(key, value)) {
-			continue
-		}
-		if err := removeEnvKey(dst, key); err != nil {
-			return err
-		}
-	}
-	for _, key := range sortedKeys(incoming) {
-		value := incoming[key]
-		if key == langsmithProjectEnv && strings.TrimSpace(value) == "" && preserveGenerated {
-			continue
-		}
-		if err := setEnvKey(dst, key, value); err != nil {
-			return err
-		}
+	if err := os.WriteFile(dst, []byte(result.String()), 0o600); err != nil {
+		return fmt.Errorf("failed to write %s: %w", dst, err)
 	}
 	return nil
 }
@@ -227,7 +335,7 @@ func ensureDevLangsmithEnv(warn io.Writer, projectEnv, outDir string) error {
 	staged := filepath.Join(outDir, ".env")
 	// Compare against the project file, not the staged copy: the staged one
 	// also holds values the CLI wrote itself (e.g. LANGSMITH_PROJECT).
-	env := Env{File: ParseEnvFile(projectEnv), Warn: warn}
+	env := Env{File: ParseEnvFileCredentials(projectEnv), Warn: warn}
 	for _, key := range devLangsmithStagedEnvKeys {
 		// setEnvKey no-ops on an unchanged value, so restages do not wake
 		// LangGraph's `.env` watcher.
@@ -277,12 +385,12 @@ func devClient(env map[string]string, endpoints *Endpoints, apiKey, workspaceID 
 // as VerifyAPIKey does when LangSmith refuses it. No key is not an error
 // here: the caller decides whether one is required.
 func verifyStagedLangsmithAPIKey(ctx context.Context, projectEnv, outDir string) error {
-	staged := ParseEnvFile(filepath.Join(outDir, ".env"))
+	staged := ParseEnvFileCredentials(filepath.Join(outDir, ".env"))
 	key, ok := stagedAPIKey(staged)
 	if !ok {
 		return nil
 	}
-	envVars := ParseEnvFile(projectEnv)
+	envVars := ParseEnvFileCredentials(projectEnv)
 	source := CredentialSource{Kind: SourceProcessEnv}
 	if fileKey, inFile := envFileValue(envVars, APIKeyEnv); inFile && fileKey == key {
 		source = CredentialSource{Kind: SourceEnvFile, EnvPath: projectEnv}
@@ -305,7 +413,7 @@ func ensureDevWorkspaceConnections(ctx context.Context, term *Terminal, outDir s
 	if len(ReferencedConnectionSlugs(requirements)) == 0 {
 		return nil
 	}
-	env := ParseEnvFile(filepath.Join(outDir, ".env"))
+	env := ParseEnvFileCredentials(filepath.Join(outDir, ".env"))
 	workspaceID, err := projectauth.ResolveWorkspaceID(Env{File: env, Warn: io.Discard}, CLIAuth{}, "", false, "",
 		". Set LANGSMITH_WORKSPACE_ID in .env (or export it)")
 	if err != nil {
@@ -415,7 +523,7 @@ func ensureDevDeveloperPrincipal(ctx context.Context, outDir string, needed bool
 		return nil
 	}
 	staged := filepath.Join(outDir, ".env")
-	env := ParseEnvFile(staged)
+	env := ParseEnvFileCredentials(staged)
 	apiKey, ok := stagedAPIKey(env)
 	if !ok {
 		return exitcode.WithCode(errors.New(
@@ -463,7 +571,6 @@ func ensureDevTracingDestination(outDir, assistantID string, recheck bool, local
 	if err := removeEnvKey(staged, agentEnvironmentEnv); err != nil {
 		return err
 	}
-	delete(env, agentEnvironmentEnv)
 	current, hasCurrent := envFileValue(env, langsmithProjectEnv)
 	if _, ok := envFileValue(env, langchainProjectEnv); ok {
 		return nil
@@ -471,7 +578,7 @@ func ensureDevTracingDestination(outDir, assistantID string, recheck bool, local
 	if hasCurrent && (!recheck || !isGeneratedTracingProject(env, assistantID, current)) {
 		return nil
 	}
-	project, ok := localEnvironmentProject(env, assistantID)
+	project, ok := localEnvironmentProject(ParseEnvFileCredentials(staged), assistantID)
 	if !ok {
 		project = current
 		if !hasCurrent {
@@ -678,7 +785,7 @@ func (s sandboxLangSmith) workspace(env map[string]string) string {
 // profile's credentials (applyDevCredentials). Those are not sent to a
 // LANGSMITH_SANDBOX_ENDPOINT only the env file chose, here or by the server,
 // so that fails before the endpoint is staged or asked anything.
-func ensureDevSandboxRecipe(ctx context.Context, out io.Writer, project *Project, outDir, assistantID string, profile *projectauth.ProfileCredentialsScope) error {
+func ensureDevSandboxRecipe(ctx context.Context, out io.Writer, project *Project, projectEnv, outDir, assistantID string, profile *projectauth.ProfileCredentialsScope) error {
 	staged := filepath.Join(outDir, ".env")
 	spec, err := recipeSpecFromProject(project, outDir)
 	if err != nil {
@@ -697,7 +804,7 @@ func ensureDevSandboxRecipe(ctx context.Context, out io.Writer, project *Project
 		}
 	}
 
-	env := ParseEnvFile(staged)
+	env := ParseEnvFileCredentials(staged)
 	sandbox := resolveSandboxLangSmith(env)
 	if fileEndpoint, inFile := envFileValue(env, sandboxEndpointEnv); inFile {
 		_, inShell := processEnvValue(sandboxEndpointEnv)
@@ -735,7 +842,17 @@ func ensureDevSandboxRecipe(ctx context.Context, out io.Writer, project *Project
 	if err != nil {
 		return err
 	}
-	outcome, registryPasswordEnv, err := bakeSandboxRecipeStep(ctx, out, c, deployment, env, spec)
+	// The staged file can contain values expanded or injected for local use.
+	// Only forward secrets supplied by the original project env file.
+	bakeEnv := CredentialEnv(projectEnv, nil, out)
+	if bakeEnv.Unresolved[WorkspaceIDEnv] && strings.TrimSpace(os.Getenv(WorkspaceIDEnv)) != "" {
+		delete(bakeEnv.File, WorkspaceIDEnv)
+		delete(bakeEnv.Unresolved, WorkspaceIDEnv)
+	}
+	if err := validateUploadSecrets(bakeEnv); err != nil {
+		return err
+	}
+	outcome, registryPasswordEnv, err := bakeSandboxRecipeStep(ctx, out, c, deployment, bakeEnv.File, spec)
 	if err != nil {
 		return err
 	}

@@ -186,7 +186,7 @@ func fetchFleetAgent(ctx context.Context, out io.Writer, cwd string, source Flee
 	// API key or an OAuth profile), nothing is asked for, and nothing is
 	// written to an env file.
 	envPath := ProjectEnvPath(cwd, source.EnvFile)
-	env := Env{File: ParseEnvFile(envPath), Warn: out}
+	env := CredentialEnv(envPath, nil, out)
 	resolved, err := ResolveVerifiedContext(ctx, env, envPath, source.Auth, source.HostURL, source.WorkspaceID, WorkspaceFlagHint)
 	if err != nil {
 		return "", nil, err

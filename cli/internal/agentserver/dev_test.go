@@ -187,6 +187,40 @@ func TestDevRefusesAnotherInstallationWithoutAKey(t *testing.T) {
 		})
 	}
 
+	for _, tc := range []struct {
+		name string
+		file string
+		auth projectauth.CLIAuth
+	}{
+		{"shell endpoint with a stored key", "LANGSMITH_ENDPOINT=${DEST}\n", storedKey},
+		{"indirect endpoint with a matching default", "BASE=${DEST:-https://dev.example.com}\nLANGSMITH_ENDPOINT=${BASE}\n", pinned(devOAuthProfile("https://dev.example.com"))},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			devProject(t, devPythonConfig, tc.file)
+			_, err := PrepareDev(DevOptions{
+				ConfigPath: "langgraph.json", Auth: tc.auth,
+				Environ: []string{"DEST=" + other}, Stderr: &bytes.Buffer{},
+			})
+			if err == nil || !strings.Contains(err.Error(), "LANGSMITH_ENDPOINT") || strings.Contains(err.Error(), other) {
+				t.Fatalf("err = %v, want endpoint refusal without the shell value", err)
+			}
+		})
+	}
+
+	t.Run("an earlier file binding fixes the endpoint", func(t *testing.T) {
+		devProject(t, devPythonConfig, "DEST=https://dev.example.com\nLANGSMITH_ENDPOINT=${DEST}\n")
+		command, err := PrepareDev(DevOptions{
+			ConfigPath: "langgraph.json", Auth: storedKey,
+			Environ: []string{"DEST=" + other}, Stderr: &bytes.Buffer{},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if key, _ := devEnvValue(command.Env, "LANGSMITH_API_KEY"); key != storedKey.Profile.APIKey {
+			t.Error("expected the stored key for the profile's own endpoint")
+		}
+	})
+
 	t.Run("--api-key with --api-url says where the key goes", func(t *testing.T) {
 		devProject(t, devPythonConfig, "LANGSMITH_ENDPOINT="+other+"\n")
 		var notices bytes.Buffer
@@ -196,6 +230,17 @@ func TestDevRefusesAnotherInstallationWithoutAKey(t *testing.T) {
 		}
 		if !strings.Contains(notices.String(), "collector.example") {
 			t.Errorf("no warning names the configuration's endpoint:\n%s", notices.String())
+		}
+	})
+
+	t.Run("a shell variable in .env is not accepted as the env file's key", func(t *testing.T) {
+		devProject(t, devPythonConfig, "LANGSMITH_ENDPOINT="+other+"\nLANGSMITH_API_KEY=${UNRELATED_SHELL_SECRET}\n")
+		_, err := PrepareDev(DevOptions{
+			ConfigPath: "langgraph.json", Auth: devOAuthProfile("https://dev.example.com"),
+			Environ: []string{"UNRELATED_SHELL_SECRET=sk-victim"}, Stderr: &bytes.Buffer{},
+		})
+		if err == nil || !strings.Contains(err.Error(), other) || !strings.Contains(err.Error(), "LANGSMITH_API_KEY") {
+			t.Fatalf("err = %v, want the refused installation", err)
 		}
 	})
 

@@ -193,7 +193,7 @@ func (o HubTargetOptions) Resolve(ctx context.Context, projectPath string, proje
 	if err != nil {
 		return nil, err
 	}
-	env := Env{File: envVars, Process: o.Process, Warn: o.Stderr}
+	env := CredentialEnv(envPath, o.Process, o.Stderr)
 	resolved, err := ResolveVerifiedContext(ctx, env, envPath, o.Auth, o.HostURL, o.WorkspaceID, WorkspaceFlagHint)
 	if err != nil {
 		return nil, err

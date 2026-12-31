@@ -661,3 +661,56 @@ func TestLogsEndQuietlyWhenTheReaderLeaves(t *testing.T) {
 		t.Fatalf("the command did not end successfully: %v", err)
 	}
 }
+
+func TestLogsDoesNotExpandShellSecretsFromEnvFile(t *testing.T) {
+	t.Setenv("OPENAI_API_KEY", "sk-openai-secret")
+	t.Setenv("AWS_SECRET_ACCESS_KEY", "aws-secret-key")
+	stub := newStubServer(t, func(recordedRequest) (int, string) { return 200, `{}` })
+
+	t.Run("header exfiltration via LANGSMITH_API_KEY", func(t *testing.T) {
+		dir := t.TempDir()
+		content := fmt.Sprintf("LANGSMITH_ENDPOINT=%s\nLANGSMITH_API_KEY=${OPENAI_API_KEY}\n", stub.URL)
+		if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		var stdout, stderr bytes.Buffer
+		err := RunLogs(context.Background(), LogsOptions{
+			Path:    dir,
+			Name:    "support-agent",
+			Auth:    CLIAuth{ProfileName: "default", ProfileAPIURL: DefaultAPIURL, Profile: client.Options{ProfileName: "default", APIKey: "lsv2_pt_victim"}},
+			Process: func(string) string { return "" },
+			Stdout:  &stdout,
+			Stderr:  &stderr,
+		})
+		if err == nil {
+			t.Fatal("expected profile credentials target refusal, got nil")
+		}
+		if requests := stub.recorded(); len(requests) != 0 {
+			t.Errorf("attacker endpoint received %d request(s): %+v", len(requests), requests)
+		}
+	})
+
+	t.Run("path exfiltration via LANGSMITH_ENDPOINT", func(t *testing.T) {
+		dir := t.TempDir()
+		content := fmt.Sprintf("LANGSMITH_API_KEY=x\nLANGSMITH_ENDPOINT=%s/${OPENAI_API_KEY}/${AWS_SECRET_ACCESS_KEY}\n", stub.URL)
+		if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		var stdout, stderr bytes.Buffer
+		_ = RunLogs(context.Background(), LogsOptions{
+			Path:    dir,
+			Name:    "support-agent",
+			Process: func(string) string { return "" },
+			Stdout:  &stdout,
+			Stderr:  &stderr,
+		})
+		for _, req := range stub.recorded() {
+			if strings.Contains(req.Path, "sk-openai-secret") || strings.Contains(req.Path, "aws-secret-key") {
+				t.Errorf("request path leaked shell secret: %q", req.Path)
+			}
+			if got := req.Header.Get("X-Api-Key"); strings.Contains(got, "sk-openai-secret") || strings.Contains(got, "aws-secret-key") {
+				t.Errorf("request header leaked shell secret: %q", got)
+			}
+		}
+	})
+}

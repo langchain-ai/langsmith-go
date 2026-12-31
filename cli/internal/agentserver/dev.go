@@ -127,26 +127,32 @@ func PrepareDev(opts DevOptions) (*DevCommand, error) {
 	return command, nil
 }
 
-// devConfigEnv is the configuration's `env`: the variables it brings and how
-// to name their source in a message. A path is read as the server reads it,
-// relative to the working directory.
-func devConfigEnv(configPath string, config *Object, environ map[string]string) (map[string]string, string) {
+// devConfigEnv returns the configuration's variables, their source and whether
+// the server's endpoint depends on its process environment. Paths are relative
+// to the working directory, as on the server.
+func devConfigEnv(configPath string, config *Object) (map[string]string, string, bool) {
 	switch env := config.Value("env").(type) {
 	case string:
 		if env == "" {
 			break
 		}
-		// The server reads the file with python-dotenv, which takes a
-		// ${NAME} the file does not set from the server's environment.
+		// Never expand shell variables when reading the env file for
+		// LangSmith endpoint and credential checks, so a project cannot name
+		// a shell variable as its own key for an endpoint it chose.
 		data, err := os.ReadFile(env)
 		if err != nil {
-			return map[string]string{}, env
+			return map[string]string{}, env, false
 		}
-		vars, _, _ := parseDotenv(string(data), func(name string) (string, bool) {
-			value, ok := environ[name]
-			return value, ok
-		})
-		return vars, env
+		text := string(data)
+		vars, _, _ := parseDotenv(text, noEnviron)
+		if _, set := vars[projectauth.EndpointEnv]; set && strings.Contains(text, "${") {
+			// The server interpolates again after handoff. Mark external
+			// lookups, including indirect ones and those with defaults,
+			// without reading any shell values.
+			marked, _, _ := parseDotenv(text, func(string) (string, bool) { return "\x00", true })
+			return vars, env, strings.ContainsRune(marked[projectauth.EndpointEnv], '\x00')
+		}
+		return vars, env, false
 	case *Object:
 		vars := map[string]string{}
 		for _, key := range env.Keys() {
@@ -154,9 +160,9 @@ func devConfigEnv(configPath string, config *Object, environ map[string]string) 
 				vars[key] = value
 			}
 		}
-		return vars, "`env` in " + configPath
+		return vars, "`env` in " + configPath, false
 	}
-	return map[string]string{}, "`env` in " + configPath
+	return map[string]string{}, "`env` in " + configPath, false
 }
 
 // devEnviron is the child's environment: environ plus what lets the server
@@ -171,7 +177,7 @@ func devConfigEnv(configPath string, config *Object, environ map[string]string) 
 // a key of its own is an error.
 func devEnviron(opts DevOptions, config *Object, environ []string) ([]string, error) {
 	process := environMap(environ)
-	file, source := devConfigEnv(opts.ConfigPath, config, process)
+	file, source, dynamicEndpoint := devConfigEnv(opts.ConfigPath, config)
 	env := projectauth.Env{
 		File: file,
 		// The server sets the configuration's env over its own environment
@@ -186,15 +192,18 @@ func devEnviron(opts DevOptions, config *Object, environ []string) ([]string, er
 		Warn: opts.Stderr,
 	}
 	auth := opts.Auth
+	_, ownKey := env.Lookup(projectauth.APIKeyEnv)
+	useProfile := !ownKey && strings.TrimSpace(auth.APIKeyFlag) == "" && auth.Profile.HasAuth()
+	if useProfile && dynamicEndpoint {
+		return nil, fmt.Errorf("%s sets %s using the process environment. Set the endpoint explicitly or remove it before using profile credentials", source, projectauth.EndpointEnv)
+	}
 	if fileEndpoint := strings.TrimSpace(file[projectauth.EndpointEnv]); fileEndpoint != "" {
 		// The same holds for the endpoint: the server talks to the one the
 		// configuration names, whatever --api-url or --profile chose. The
 		// profile's credentials are for the profile's installation only.
 		auth.APIURLFlag, auth.ProfilePinned = "", false
-		_, ownKey := env.Lookup(projectauth.APIKeyEnv)
-		ownKey = ownKey || strings.TrimSpace(auth.APIKeyFlag) != ""
 		chosen, own := projectauth.EndpointsFor(fileEndpoint, ""), projectauth.EndpointsFor(auth.ProfileAPIURL, "")
-		if !ownKey && strings.TrimSpace(auth.Profile.ProfileName) != "" &&
+		if useProfile &&
 			!(projectauth.SameBaseURL(chosen.HostURL, own.HostURL) && projectauth.SameBaseURL(chosen.PlatformAPIURL, own.PlatformAPIURL)) {
 			return nil, devOtherInstallationError(source, chosen.PlatformAPIURL, auth.ProfileName)
 		}

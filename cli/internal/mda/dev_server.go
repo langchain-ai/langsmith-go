@@ -185,7 +185,7 @@ func (e *envList) remove(key string) {
 // Project selection stays in staged `.env` so LangGraph can apply edits when
 // it restarts workers without an immutable process value overriding them.
 func applyStagedLangsmithEnv(env *envList, outDir string) {
-	staged := ParseEnvFile(filepath.Join(outDir, ".env"))
+	staged := devEnvValues(filepath.Join(outDir, ".env"))
 	env.remove(agentEnvironmentEnv)
 	if _, ok := envFileValue(staged, agentIDEnv); ok {
 		env.set(agentEnvironmentEnv, "local")

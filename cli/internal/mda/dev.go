@@ -155,7 +155,7 @@ type devProfileHandoff = projectauth.ProfileHandoff
 // look like the shell's own, so ensureDevSandboxRecipe is given the scope to
 // keep them from a LANGSMITH_SANDBOX_ENDPOINT only the env file chose.
 func applyDevCredentials(out io.Writer, projectEnv string, auth CLIAuth) (*projectauth.ProfileCredentialsScope, error) {
-	env := Env{File: ParseEnvFile(projectEnv), Warn: out}
+	env := CredentialEnv(projectEnv, nil, out)
 	handoff, err := ResolveHandoff(env, projectEnv, auth, "", "")
 	if err != nil {
 		return nil, err
@@ -267,7 +267,7 @@ func prepareDev(ctx context.Context, installation *Installation, project *Projec
 	if err := ensureDevTracingProject(ctx, outDir, summary.AssistantID, true); err != nil {
 		return devPrepared{}, err
 	}
-	if err := ensureDevSandboxRecipe(ctx, out, project, outDir, summary.AssistantID, opts.profileCredentials); err != nil {
+	if err := ensureDevSandboxRecipe(ctx, out, project, projectEnv, outDir, summary.AssistantID, opts.profileCredentials); err != nil {
 		return devPrepared{}, err
 	}
 	// There is no sign-in prompt to fall back on, so say it at startup too.
@@ -652,7 +652,7 @@ func (s *devWatchSession) restageEnv() error {
 	if err := ensureDevTracingProject(s.ctx, outDir, assistantID, false); err != nil {
 		return err
 	}
-	if err := ensureDevSandboxRecipe(s.ctx, out, project, outDir, assistantID, opts.profileCredentials); err != nil {
+	if err := ensureDevSandboxRecipe(s.ctx, out, project, projectEnv, outDir, assistantID, opts.profileCredentials); err != nil {
 		return err
 	}
 	shown := projectEnv
@@ -771,7 +771,7 @@ func (s *devWatchSession) recompile() error {
 	if err := ensureDevTracingProject(ctx, outDir, summary.AssistantID, false); err != nil {
 		return err
 	}
-	if err := ensureDevSandboxRecipe(ctx, out, project, outDir, summary.AssistantID, opts.profileCredentials); err != nil {
+	if err := ensureDevSandboxRecipe(ctx, out, project, projectEnv, outDir, summary.AssistantID, opts.profileCredentials); err != nil {
 		return err
 	}
 	if err := ensureDevHandoffSecret(outDir); err != nil {

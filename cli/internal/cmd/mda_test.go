@@ -353,6 +353,22 @@ func TestMDALeavesTheEndpointToTheProjectEnvFile(t *testing.T) {
 	wantLines(t, got, "arg=dev", "LANGSMITH_API_KEY=lsv2_pt_shell\n", "LANGSMITH_ENDPOINT=\n", "LANGSMITH_WORKSPACE_ID=\n")
 }
 
+func TestMDAPackagedWorkspaceOverride(t *testing.T) {
+	for _, args := range [][]string{{"--workspace-id", "explicit"}, {"--workspace-id=explicit"}} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			resetClaudeGlobals(t)
+			t.Setenv("LANGSMITH_API_KEY", "test-key")
+			t.Setenv("LANGSMITH_WORKSPACE_ID", "")
+			t.Chdir(mdaProject(t, "LANGSMITH_WORKSPACE_ID=${TEAM_WORKSPACE}\n"))
+			got := runFakeMDA(t, append([]string{"mda", "--", "deploy"}, args...)...)
+			wantLines(t, got, "LANGSMITH_WORKSPACE_ID=explicit\n")
+		})
+	}
+	if mdaPassthroughWorkspace([]string{"deploy", "--", "--workspace-id=positional"}) != "" {
+		t.Error("positional argument treated as a workspace flag")
+	}
+}
+
 // A key in the project's .env is the project's: the profile's key, endpoint
 // and workspace stay out of mda's environment, so mda reads all three there.
 func TestMDAPrefersTheProjectEnvFileKeyOverTheProfile(t *testing.T) {
