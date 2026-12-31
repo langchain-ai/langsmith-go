@@ -1509,18 +1509,17 @@ func TestASandboxDeploymentSUnsupportedPartsAreFoundFromTheFileList(t *testing.T
 	}
 }
 
-func TestASandboxDeploymentRefusesSlackOnTheChannelService(t *testing.T) {
+func TestASandboxDeploymentSupportsSlackOnTheChannelService(t *testing.T) {
 	root := compileTestPyRoot(t)
 	compileTestWrite(t, root, "channels/slack.py",
 		"from managed_deepagents import channels\nchannel = channels.slack(transport=\"channel_service\")\n")
 	project := compileTestPyProject(root, "agent.py", "channels/slack.py")
 
-	err := CheckSandboxRuntimeSupported(project)
-	if err == nil || !strings.Contains(err.Error(), "not yet supported on the sandbox runtime") {
+	if err := CheckSandboxRuntimeSupported(project); err != nil {
 		t.Errorf("channel service: %v", err)
 	}
 
-	// The default channel, on the Trigger Server, is fine.
+	// The default channel, on the Trigger Server, is fine too.
 	compileTestWrite(t, root, "channels/slack.py", "from managed_deepagents import channels\nchannel = channels.slack()\n")
 	if err := CheckSandboxRuntimeSupported(project); err != nil {
 		t.Errorf("default transport: %v", err)

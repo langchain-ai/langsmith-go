@@ -217,25 +217,9 @@ func parseRustU32(text string) (uint32, error) {
 // yet. Deploy checks it before it writes anything (Context Hub included), and
 // compile again. It reads only the project's files.
 //
-//   - Slack on the Channel Service: its approval and sign-in cards, status and
-//     post-once reply records go through an in-process Agent Server, which a
-//     thread program doesn't have.
 //   - A browser: its handoff starts runs of a watcher graph on an in-process
 //     Agent Server, which a thread program doesn't have.
 func CheckSandboxRuntimeSupported(project *Project) error {
-	if project.Language == Python {
-		channels, err := scanExportedChannels(project)
-		if err != nil {
-			return err
-		}
-		if channels.slackChannelService {
-			return errors.New(
-				"Slack on the Channel Service (`channels.slack(transport=\"channel_service\")`) " +
-					"is not yet supported on the sandbox runtime, coming soon. Use the default " +
-					"Trigger Server Slack channel, or remove the `[tool.mda] runtime = \"sandbox\"` " +
-					"setting")
-		}
-	}
 	if _, ok := findBrowserEntry(project); ok {
 		return errors.New(
 			"a sandbox deployment can't hand off a browser yet: the handoff runs on an " +
