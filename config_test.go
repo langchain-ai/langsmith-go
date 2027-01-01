@@ -1485,7 +1485,7 @@ func TestProfileMissingKeychainEntryFailsRequest(t *testing.T) {
 	clearAuthEnv(t)
 	useMockKeychain(t)
 	ts, _ := apiKeyRefServer(t)
-	writeProfileConfig(t, `{"current_profile": "prod", "profiles": {"prod": {"secret_store": "keychain"}}}`)
+	writeProfileConfig(t, `{"current_profile": "prod", "profiles": {"prod": {"secret_store": "keychain", "api_url": "`+ts.URL+`"}}}`)
 
 	client := NewClient(option.WithBaseURL(ts.URL), option.WithMaxRetries(0))
 	_, err := client.Info.List(context.Background())

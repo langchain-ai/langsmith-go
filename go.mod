@@ -20,7 +20,7 @@ require (
 	github.com/moby/patternmatcher v0.6.1
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/muesli/reflow v0.3.0
-	github.com/odvcencio/gotreesitter v1.0.0-rc.2
+	github.com/odvcencio/gotreesitter v1.0.0-rc.4
 	github.com/olekukonko/tablewriter v1.1.5
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/sashabaranov/go-openai v1.44.0
