@@ -11,14 +11,15 @@ import (
 )
 
 const (
-	connectorEnvEndpoint     = "LANGSMITH_ENDPOINT"
-	connectorEnvAPIKey       = "LANGSMITH_API_KEY"
-	connectorEnvAPIKeyFile   = "LANGSMITH_API_KEY_FILE"
-	connectorEnvConnectionID = "LANGSMITH_CONNECTION_ID"
-	connectorEnvTargets      = "LANGSMITH_CONNECTOR_TARGETS"
-	connectorEnvRelayMode    = "LANGSMITH_CONNECTOR_RELAY_MODE"
-	connectorEnvRelayAllow   = "LANGSMITH_CONNECTOR_RELAY_ALLOW"
-	connectorEnvRelayDeny    = "LANGSMITH_CONNECTOR_RELAY_DENY"
+	connectorEnvEndpoint       = "LANGSMITH_ENDPOINT"
+	connectorEnvAPIKey         = "LANGSMITH_API_KEY"
+	connectorEnvAPIKeyFile     = "LANGSMITH_API_KEY_FILE"
+	connectorEnvConnectionID   = "LANGSMITH_CONNECTION_ID"
+	connectorEnvTargets        = "LANGSMITH_CONNECTOR_TARGETS"
+	connectorEnvRelayMode      = "LANGSMITH_CONNECTOR_RELAY_MODE"
+	connectorEnvRelayAllow     = "LANGSMITH_CONNECTOR_RELAY_ALLOW"
+	connectorEnvRelayDeny      = "LANGSMITH_CONNECTOR_RELAY_DENY"
+	connectorEnvRelayAllowOnly = "LANGSMITH_CONNECTOR_RELAY_ALLOW_ONLY"
 )
 
 type connectorFileConfig struct {
@@ -31,9 +32,10 @@ type connectorFileConfig struct {
 }
 
 type connectorFileRelayConfig struct {
-	Enabled bool     `yaml:"enabled"`
-	Allow   []string `yaml:"allow"`
-	Deny    []string `yaml:"deny"`
+	Enabled   bool     `yaml:"enabled"`
+	Allow     []string `yaml:"allow"`
+	Deny      []string `yaml:"deny"`
+	AllowOnly bool     `yaml:"allow_only"`
 }
 
 // loadConnectorConfig resolves connector settings from the environment,
@@ -53,6 +55,7 @@ type connectorFileRelayConfig struct {
 //	                              leaves from this connector's network
 //	LANGSMITH_CONNECTOR_RELAY_ALLOW  relay allow rules, comma separated
 //	LANGSMITH_CONNECTOR_RELAY_DENY   relay deny rules, comma separated
+//	LANGSMITH_CONNECTOR_RELAY_ALLOW_ONLY  disable implicit public HTTP/HTTPS access
 //
 // path may be empty, in which case the environment must supply everything.
 func loadConnectorConfig(path string) (connector.Config, error) {
@@ -76,12 +79,13 @@ func loadConnectorConfig(path string) (connector.Config, error) {
 // resolveConnectorSettings overlays environment variables onto file values.
 func resolveConnectorSettings(file connectorFileConfig, getenv func(string) string) (connector.Settings, error) {
 	settings := connector.Settings{
-		Endpoint:     firstNonEmptyString(getenv(connectorEnvEndpoint), file.Endpoint),
-		ConnectionID: firstNonEmptyString(getenv(connectorEnvConnectionID), file.ConnectionID),
-		Targets:      file.Targets,
-		Relay:        file.Relay.Enabled,
-		RelayAllow:   file.Relay.Allow,
-		RelayDeny:    file.Relay.Deny,
+		Endpoint:       firstNonEmptyString(getenv(connectorEnvEndpoint), file.Endpoint),
+		ConnectionID:   firstNonEmptyString(getenv(connectorEnvConnectionID), file.ConnectionID),
+		Targets:        file.Targets,
+		Relay:          file.Relay.Enabled,
+		RelayAllow:     file.Relay.Allow,
+		RelayDeny:      file.Relay.Deny,
+		RelayAllowOnly: file.Relay.AllowOnly,
 	}
 	if settings.ConnectionID == "" {
 		return connector.Settings{}, fmt.Errorf("connection ID is required (set %s or connection_id)", connectorEnvConnectionID)
@@ -125,8 +129,12 @@ func resolveConnectorSettings(file connectorFileConfig, getenv func(string) stri
 	if fromEnv := getenv(connectorEnvRelayDeny); fromEnv != "" {
 		settings.RelayDeny = splitCommaList(fromEnv)
 	}
-	if !settings.Relay && (len(settings.RelayAllow) > 0 || len(settings.RelayDeny) > 0) {
-		return connector.Settings{}, fmt.Errorf("relay allow and deny rules require relay mode (set %s=true or relay.enabled)", connectorEnvRelayMode)
+	if fromEnv := strings.TrimSpace(getenv(connectorEnvRelayAllowOnly)); fromEnv != "" {
+		allowOnly, err := strconv.ParseBool(fromEnv)
+		if err != nil {
+			return connector.Settings{}, fmt.Errorf("%s must be true or false", connectorEnvRelayAllowOnly)
+		}
+		settings.RelayAllowOnly = allowOnly
 	}
 	return settings, nil
 }

@@ -62,6 +62,8 @@ type Settings struct {
 	Relay      bool
 	RelayAllow []string
 	RelayDeny  []string
+	// RelayAllowOnly denies destinations not explicitly matched by RelayAllow.
+	RelayAllowOnly bool
 }
 
 var (
@@ -121,12 +123,12 @@ func NewConfig(settings Settings) (Config, error) {
 // relayPolicy returns the relay policy, or nil when relay mode is off.
 func relayPolicy(settings Settings) (*ProxyPolicy, error) {
 	if !settings.Relay {
-		if len(settings.RelayAllow) > 0 || len(settings.RelayDeny) > 0 {
+		if settings.RelayAllowOnly || len(settings.RelayAllow) > 0 || len(settings.RelayDeny) > 0 {
 			return nil, errRelayRulesNeedRelay
 		}
 		return nil, nil
 	}
-	policy, err := ParseProxyPolicy(settings.RelayAllow, settings.RelayDeny)
+	policy, err := parseProxyPolicy(settings.RelayAllow, settings.RelayDeny, settings.RelayAllowOnly)
 	if err != nil {
 		return nil, err
 	}

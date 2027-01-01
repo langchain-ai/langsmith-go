@@ -19,7 +19,7 @@ func clearConnectorEnv(t *testing.T) {
 	for _, name := range []string{
 		connectorEnvEndpoint, connectorEnvAPIKey, connectorEnvAPIKeyFile, connectorEnvConnectionID,
 		connectorEnvTargets, connectorEnvRelayMode, connectorEnvRelayAllow, connectorEnvRelayDeny,
-		connectorEnvConfig, connectorEnvLogLevel,
+		connectorEnvRelayAllowOnly, connectorEnvConfig, connectorEnvLogLevel,
 	} {
 		t.Setenv(name, "")
 	}
@@ -210,6 +210,18 @@ func TestResolveConnectorSettingsRejectsIncompleteSettings(t *testing.T) {
 			wantErr: "require relay mode",
 		},
 		{
+			name:    "allow-only without relay mode",
+			file:    connectorFileConfig{ConnectionID: testConnectionID, APIKey: "placeholder", Targets: targets},
+			env:     map[string]string{connectorEnvRelayAllowOnly: "true"},
+			wantErr: "require relay mode",
+		},
+		{
+			name:    "invalid allow-only setting",
+			file:    connectorFileConfig{ConnectionID: testConnectionID, APIKey: "placeholder"},
+			env:     map[string]string{connectorEnvRelayMode: "true", connectorEnvRelayAllowOnly: "sometimes"},
+			wantErr: connectorEnvRelayAllowOnly + " must be true or false",
+		},
+		{
 			name:    "relay mode that is not a boolean",
 			file:    connectorFileConfig{ConnectionID: testConnectionID, APIKey: "placeholder"},
 			env:     map[string]string{connectorEnvRelayMode: "sometimes"},
@@ -229,13 +241,34 @@ func TestResolveConnectorSettingsRelayFromTheEnvironment(t *testing.T) {
 	t.Parallel()
 
 	config, err := resolveConnectorConfig(t, connectorFileConfig{}, map[string]string{
-		connectorEnvConnectionID: testConnectionID,
-		connectorEnvAPIKey:       "placeholder",
-		connectorEnvRelayMode:    "true",
-		connectorEnvRelayAllow:   "10.0.0.0/8, *.corp.internal:5432",
+		connectorEnvConnectionID:   testConnectionID,
+		connectorEnvAPIKey:         "placeholder",
+		connectorEnvRelayMode:      "true",
+		connectorEnvRelayAllow:     "10.0.0.0/8, *.corp.internal:5432",
+		connectorEnvRelayAllowOnly: "true",
 	})
 	require.NoError(t, err)
 	require.Equal(t, []string{connector.ProxyTargetName}, config.Targets.Names())
+}
+
+func TestLoadConnectorConfigRelayAllowOnlyPrecedence(t *testing.T) {
+	clearConnectorEnv(t)
+	t.Setenv(connectorEnvConnectionID, testConnectionID)
+	t.Setenv(connectorEnvAPIKey, "placeholder")
+	path := writeConnectorTestFile(t, "connector.yaml", "relay:\n  enabled: true\n  allow_only: true\n")
+	fromFile, err := loadConnectorConfig(path)
+	require.NoError(t, err)
+
+	t.Setenv(connectorEnvRelayAllowOnly, "false")
+	open, err := loadConnectorConfig(path)
+	require.NoError(t, err)
+	require.NotEqual(t, fromFile.Targets.Hash(), open.Targets.Hash())
+
+	t.Setenv(connectorEnvRelayMode, "true")
+	t.Setenv(connectorEnvRelayAllowOnly, "true")
+	fromEnv, err := loadConnectorConfig("")
+	require.NoError(t, err)
+	require.Equal(t, fromFile.Targets.Hash(), fromEnv.Targets.Hash())
 }
 
 func TestParseConnectorTargetListRejectsMalformedEntries(t *testing.T) {

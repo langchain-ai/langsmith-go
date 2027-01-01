@@ -68,6 +68,7 @@ Environment variables win over file values:
   LANGSMITH_CONNECTOR_RELAY_MODE   true to serve a relay
   LANGSMITH_CONNECTOR_RELAY_ALLOW  relay allow rules, comma separated
   LANGSMITH_CONNECTOR_RELAY_DENY   relay deny rules, comma separated
+  LANGSMITH_CONNECTOR_RELAY_ALLOW_ONLY  disable implicit public HTTP/HTTPS access
   LANGSMITH_CONNECTOR_CONFIG       the YAML file, instead of --config
   LOG_LEVEL                        debug, info, warn, or error (default info)
 

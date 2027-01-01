@@ -25,9 +25,10 @@ var errDestinationDenied = errors.New("destination denied by relay policy")
 // default it allows public addresses on ports 80 and 443; Allow rules widen
 // that and Deny rules narrow it. Cloud metadata is always refused.
 type ProxyPolicy struct {
-	allow []proxyRule
-	deny  []proxyRule
-	spec  string
+	allow     []proxyRule
+	deny      []proxyRule
+	allowOnly bool
+	spec      string
 }
 
 // proxyRule matches a destination by CIDR or by hostname (exact or "*.suffix"),
@@ -44,18 +45,23 @@ type proxyRule struct {
 // wildcard ("*.reddit.com"), optionally followed by ":PORT". An IPv6 address or
 // range takes a port only in brackets ("[2001:db8::1]:443").
 func ParseProxyPolicy(allow, deny []string) (ProxyPolicy, error) {
-	allowRules, err := parseProxyRules(allow)
+	return parseProxyPolicy(allow, deny, false)
+}
+
+func parseProxyPolicy(allow, deny []string, allowOnly bool) (ProxyPolicy, error) {
+	allowRules, err := parseProxyRules(allow, allowOnly)
 	if err != nil {
 		return ProxyPolicy{}, fmt.Errorf("relay allow: %w", err)
 	}
-	denyRules, err := parseProxyRules(deny)
+	denyRules, err := parseProxyRules(deny, allowOnly)
 	if err != nil {
 		return ProxyPolicy{}, fmt.Errorf("relay deny: %w", err)
 	}
 	return ProxyPolicy{
-		allow: allowRules,
-		deny:  denyRules,
-		spec:  "allow=" + canonicalRules(allowRules) + ";deny=" + canonicalRules(denyRules),
+		allowOnly: allowOnly,
+		allow:     allowRules,
+		deny:      denyRules,
+		spec:      "allow=" + canonicalRules(allowRules) + ";deny=" + canonicalRules(denyRules),
 	}, nil
 }
 
@@ -73,13 +79,16 @@ func canonicalRules(rules []proxyRule) string {
 // String describes the policy in a stable form; it feeds the target map hash
 // so replicas of one connector must agree on their relay policy.
 func (p ProxyPolicy) String() string {
+	if p.allowOnly {
+		return p.spec + ";allow-only=true"
+	}
 	return p.spec
 }
 
-func parseProxyRules(raw []string) ([]proxyRule, error) {
+func parseProxyRules(raw []string, allowOnly bool) ([]proxyRule, error) {
 	rules := make([]proxyRule, 0, len(raw))
 	for _, entry := range raw {
-		rule, err := parseProxyRule(strings.TrimSpace(entry))
+		rule, err := parseProxyRule(strings.TrimSpace(entry), allowOnly)
 		if err != nil {
 			return nil, fmt.Errorf("%q: %w", entry, err)
 		}
@@ -88,7 +97,7 @@ func parseProxyRules(raw []string) ([]proxyRule, error) {
 	return rules, nil
 }
 
-func parseProxyRule(entry string) (proxyRule, error) {
+func parseProxyRule(entry string, allowOnly bool) (proxyRule, error) {
 	if entry == "" {
 		return proxyRule{}, errors.New("rule must not be empty")
 	}
@@ -114,6 +123,13 @@ func parseProxyRule(entry string) (proxyRule, error) {
 		return rule, nil
 	}
 	host := strings.ToLower(pattern)
+	// Relay destinations omit the DNS root dot. Preserve legacy rules and hashes.
+	if allowOnly {
+		host = strings.TrimSuffix(host, ".")
+		if host == "" {
+			return proxyRule{}, errors.New("host must not be empty")
+		}
+	}
 	if suffix, ok := strings.CutPrefix(host, "*."); ok {
 		if suffix == "" || strings.Contains(suffix, "*") {
 			return proxyRule{}, errors.New("wildcard must be *.domain")
@@ -255,7 +271,7 @@ func (p ProxyPolicy) allowsAddress(ip net.IP, port int, hostAllowed bool) bool {
 	if slices.ContainsFunc(p.allow, func(rule proxyRule) bool { return rule.matchesIP(ip, port) }) {
 		return true
 	}
-	return slices.Contains(defaultProxyPorts, port) && isPublicAddress(ip)
+	return !p.allowOnly && slices.Contains(defaultProxyPorts, port) && isPublicAddress(ip)
 }
 
 func lookupAddresses(ctx context.Context, lookup Resolver, host string) ([]net.IP, error) {

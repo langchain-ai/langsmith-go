@@ -55,11 +55,19 @@ func TestProxyPolicyDial(t *testing.T) {
 	tests := []struct {
 		name        string
 		allow, deny []string
+		allowOnly   bool
 		destination string
 		wantDialed  string
 		wantDenied  bool
 	}{
 		{name: "public host on 443 by default", destination: "www.reddit.com:443", wantDialed: "151.101.1.140:443"},
+		{name: "allow-only rejects an unlisted public host", allowOnly: true, destination: "www.reddit.com:443", wantDenied: true},
+		{name: "allow-only rejects an unlisted public IP", allowOnly: true, destination: "151.101.1.140:80", wantDenied: true},
+		{name: "allow-only accepts the listed HTTPS host", allowOnly: true, allow: []string{"www.reddit.com:443"}, destination: "www.reddit.com:443", wantDialed: "151.101.1.140:443"},
+		{name: "allow-only accepts absolute DNS names", allowOnly: true, allow: []string{"www.reddit.com.:443"}, destination: "www.reddit.com:443", wantDialed: "151.101.1.140:443"},
+		{name: "allow-only honors absolute wildcard deny", allowOnly: true, allow: []string{"www.reddit.com:443"}, deny: []string{"*.reddit.com.:443"}, destination: "www.reddit.com:443", wantDenied: true},
+		{name: "allow-only still checks the port", allowOnly: true, allow: []string{"www.reddit.com:443"}, destination: "www.reddit.com:80", wantDenied: true},
+		{name: "allow-only still honors a deny", allowOnly: true, allow: []string{"www.reddit.com:443"}, deny: []string{"151.101.1.140"}, destination: "www.reddit.com:443", wantDenied: true},
 		{name: "public IP literal on 80 by default", destination: "93.184.216.34:80", wantDialed: "93.184.216.34:80"},
 		{name: "public host on other port needs allow", destination: "www.reddit.com:25", wantDenied: true},
 		{name: "private host denied by default", destination: "db.corp.internal:443", wantDenied: true},
@@ -134,7 +142,7 @@ func TestProxyPolicyDial(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			policy, err := ParseProxyPolicy(test.allow, test.deny)
+			policy, err := parseProxyPolicy(test.allow, test.deny, test.allowOnly)
 			require.NoError(t, err)
 			dialer := &recordingDialer{}
 
@@ -233,6 +241,11 @@ func TestTargetMapHashChangesWithProxyPolicy(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.NotEqual(t, openMap.Hash(), restrictedMap.Hash())
+	allowOnly, err := parseProxyPolicy(nil, nil, true)
+	require.NoError(t, err)
+	allowOnlyMap, err := newTargetMap(nil, &allowOnly)
+	require.NoError(t, err)
+	assert.NotEqual(t, openMap.Hash(), allowOnlyMap.Hash())
 	assert.Equal(t, []transport.TargetDescriptor{{Name: ProxyTargetName, Kind: transport.TargetKindProxy}},
 		openMap.RegistrationMetadata().Targets)
 }
@@ -296,6 +309,21 @@ func TestFlowHandlerProxyFlows(t *testing.T) {
 			assert.Equal(t, test.wantDialed, dialer.addresses)
 		})
 	}
+}
+
+func TestProxyPolicyAbsoluteDNSNames(t *testing.T) {
+	t.Parallel()
+
+	allow, deny := []string{"*.example.com.:443"}, []string{"db.example.com."}
+	legacy, err := ParseProxyPolicy(allow, deny)
+	require.NoError(t, err)
+	assert.Equal(t, "allow=*.example.com.:443;deny=db.example.com.", legacy.String())
+
+	absolute, err := parseProxyPolicy(allow, deny, true)
+	require.NoError(t, err)
+	canonical, err := parseProxyPolicy([]string{"*.example.com:443"}, []string{"db.example.com"}, true)
+	require.NoError(t, err)
+	assert.Equal(t, canonical.String(), absolute.String())
 }
 
 func TestProxyPolicyStringIgnoresCaseOrderAndDuplicates(t *testing.T) {
